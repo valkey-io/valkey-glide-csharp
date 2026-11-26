@@ -7,14 +7,14 @@
 
 When a maintainer picks up your pull request for review, they evaluate it against several criteria:
 
-| Area                        | What's checked                                                                                                                         | Reference                            |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| **Code quality**            | Readability, structure, naming conventions, and adherence to the project's coding style                                                |                                      |
-| **Test coverage**           | New or changed functionality has corresponding tests that pass                                                                         | [coverage.md](coverage.md)           |
-| **Documentation**           | All public and protected members have XML doc comments (`CS1591` produces zero warnings)                                               | [documentation.md](documentation.md) |
-| **API compatibility**       | Public API surface maintains compatibility with StackExchange.Redis (target version 2.8.58) where possible                             |                                      |
-| **Contribution guidelines** | DCO signoff is present, conventional commit format is used for commits and the pull request title, pull request template is filled out | [DEVELOPER.md](../DEVELOPER.md)      |
-| **CI status**               | All automated checks (build, lint, tests) are passing                                                                                  |                                      |
+| Area                                     | What's checked                                                                                             | Reference                                                               |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Code quality**                         | Readability, structure, naming conventions, and adherence to the project's coding style                    |                                                                         |
+| **Test coverage**                        | New or changed functionality has corresponding tests that pass                                             | [coverage.md](coverage.md)                                              |
+| **Documentation**                        | All public and protected members have XML doc comments (`CS1591` produces zero warnings)                   | [documentation.md](documentation.md)                                    |
+| **API compatibility**                    | Public API surface maintains compatibility with StackExchange.Redis (target version 2.8.58) where possible |                                                                         |
+| **Contributor and developer guidelines** | Adherence to developer and contributor guidelines                                                          | [DEVELOPER.md](../DEVELOPER.md) / [CONTRIBUTING.md](../CONTRIBUTING.md) |
+| **CI status**                            | All automated checks (build, lint, tests) are passing                                                      |                                                                         |
 
 Maintainers may request changes, ask clarifying questions, or suggest alternative approaches. This is a normal part of the process — it's collaborative, not adversarial.
 
@@ -63,6 +63,10 @@ Pull requests that go quiet for an extended period may be closed by a maintainer
 Maintainers may sometimes take over a pull request to get it across the finish line. This most often happens when the original contributor has become unresponsive or the pull request has gone stale for too long.
 
 Before taking over, a maintainer will leave a comment on the pull request indicating their intent and allow the original contributor a reasonable period to respond. If there is no response, maintainers reserve the right to complete or close the pull request.
+
+## Release Notes
+
+Release notes are drafted from pull request titles by a workflow shared with valkey-glide. See [Release Notes](https://github.com/valkey-io/valkey-glide/blob/main/.github/DEVELOPER.md#release-notes) for how the drafts work and how to publish a release.
 
 ## Related Resources
 
