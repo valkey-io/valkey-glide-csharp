@@ -235,7 +235,7 @@ internal interface IBatchSortedSetCommands
     /// <summary>
     /// Iterates elements of Sorted Set key and their associated scores using a cursor (single page).
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/zscan"/>
+    /// <seealso href="https://valkey.io/commands/zscan/"/>
     /// <param name="key">The key of the sorted set.</param>
     /// <param name="cursor">The cursor position to start at (use 0 to start a new iteration).</param>
     /// <param name="options">Optional scan options including pattern and count hint.</param>
