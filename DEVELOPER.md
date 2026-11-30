@@ -32,7 +32,7 @@ Dependencies for building the [GLIDE core](./valkey-glide/glide-core/README.md):
 - [cmake](https://cmake.org/)
 - [gcc](https://gcc.gnu.org/)
 - [openssl](https://www.openssl.org/)
-- [pkg-config](https://www.freedesktop.org/wiki/Software/pkg-config/)
+- [pkg-config](https://wiki.freedesktop.org/Software/pkg-config/)
 - [protobuf](https://github.com/protocolbuffers/protobuf)
 - [rustup](https://rustup.rs/)
 - [ziglang](https://ziglang.org/) (GNU Linux only)
@@ -42,7 +42,7 @@ Developer tools:
 - [actionlint](https://github.com/rhysd/actionlint)
 - [cargo-deny](https://github.com/EmbarkStudios/cargo-deny)
 - [lychee](https://github.com/lycheeverse/lychee)
-- [Node.js](https://nodejs.org/)
+- [Node.js](https://nodejs.org/en)
 - [pyflakes](https://pypi.org/project/pyflakes/)
 - [Python 3](https://www.python.org/)
 - [shellcheck](https://github.com/koalaman/shellcheck)
@@ -106,7 +106,7 @@ cargo install --locked cargo-deny lychee
 
 # 3. Install uv and packages:
 # See https://github.com/astral-sh/uv for other install methods.
-curl -LsSf https://astral.sh/uv/install.sh | sh
+curl -LsSf https://releases.astral.sh/installers/uv/latest/uv-installer.sh | sh
 source "$HOME/.local/bin/env"
 uv tool install pyflakes
 
@@ -118,7 +118,7 @@ curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionl
 # Download a binary from https://github.com/protocolbuffers/protobuf/releases/tag/v25.1, then: sudo cp protoc /usr/bin/
 
 # 6. Install Task:
-# See https://taskfile.dev/installation/ for other methods.
+# See https://taskfile.dev/docs/installation for other methods.
 curl -1sLf 'https://dl.cloudsmith.io/public/task/task/setup.deb.sh' | sudo -E bash
 sudo apt install task
 ```

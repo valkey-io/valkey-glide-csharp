@@ -19,7 +19,7 @@ public interface ISubscriber
     /// The number of clients that received the message *on the destination server*,
     /// note that this doesn't mean much in a cluster as clients can get the message through other nodes.
     /// </returns>
-    /// <remarks><seealso href="https://valkey.io/commands/publish"/></remarks>
+    /// <remarks><seealso href="https://valkey.io/commands/publish/"/></remarks>
     Task<long> PublishAsync(ValkeyChannel channel, ValkeyValue message, CommandFlags flags = CommandFlags.None);
 
     /// <summary>
@@ -31,9 +31,9 @@ public interface ISubscriber
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
     /// <remarks>
     /// See
-    /// <seealso href="https://valkey.io/commands/subscribe"/>,
-    /// <seealso href="https://valkey.io/commands/psubscribe"/>.
-    /// <seealso href="https://valkey.io/commands/ssubscribe"/>.
+    /// <seealso href="https://valkey.io/commands/subscribe/"/>,
+    /// <seealso href="https://valkey.io/commands/psubscribe/"/>.
+    /// <seealso href="https://valkey.io/commands/ssubscribe/"/>.
     /// </remarks>
     Task SubscribeAsync(ValkeyChannel channel, Action<ValkeyChannel, ValkeyValue> handler, CommandFlags flags = CommandFlags.None);
 
@@ -46,9 +46,9 @@ public interface ISubscriber
     /// <returns>A channel that represents this source.</returns>
     /// <remarks>
     /// See
-    /// <seealso href="https://valkey.io/commands/subscribe"/>,
-    /// <seealso href="https://valkey.io/commands/psubscribe"/>.
-    /// <seealso href="https://valkey.io/commands/ssubscribe"/>.
+    /// <seealso href="https://valkey.io/commands/subscribe/"/>,
+    /// <seealso href="https://valkey.io/commands/psubscribe/"/>.
+    /// <seealso href="https://valkey.io/commands/ssubscribe/"/>.
     /// </remarks>
     Task<ChannelMessageQueue> SubscribeAsync(ValkeyChannel channel, CommandFlags flags = CommandFlags.None);
 
@@ -63,9 +63,9 @@ public interface ISubscriber
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
     /// <remarks>
     /// See
-    /// <seealso href="https://valkey.io/commands/unsubscribe"/>,
-    /// <seealso href="https://valkey.io/commands/punsubscribe"/>.
-    /// <seealso href="https://valkey.io/commands/sunsubscribe"/>.
+    /// <seealso href="https://valkey.io/commands/unsubscribe/"/>,
+    /// <seealso href="https://valkey.io/commands/punsubscribe/"/>.
+    /// <seealso href="https://valkey.io/commands/sunsubscribe/"/>.
     /// </remarks>
     Task UnsubscribeAsync(ValkeyChannel channel, Action<ValkeyChannel, ValkeyValue>? handler = null, CommandFlags flags = CommandFlags.None);
 
@@ -76,9 +76,9 @@ public interface ISubscriber
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
     /// <remarks>
     /// See
-    /// <seealso href="https://valkey.io/commands/unsubscribe"/>,
-    /// <seealso href="https://valkey.io/commands/punsubscribe"/>.
-    /// <seealso href="https://valkey.io/commands/sunsubscribe"/>.
+    /// <seealso href="https://valkey.io/commands/unsubscribe/"/>,
+    /// <seealso href="https://valkey.io/commands/punsubscribe/"/>.
+    /// <seealso href="https://valkey.io/commands/sunsubscribe/"/>.
     /// </remarks>
     Task UnsubscribeAllAsync(CommandFlags flags = CommandFlags.None);
 }

@@ -118,7 +118,7 @@ internal interface IBatchSetCommands
     /// <summary>
     /// Iterates elements over a set (single page).
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/sscan"/>
+    /// <seealso href="https://valkey.io/commands/sscan/"/>
     /// <param name="key">The key of the set.</param>
     /// <param name="cursor">The cursor position to start at (use 0 to start a new iteration).</param>
     /// <param name="options">Optional scan options including pattern and count hint.</param>
