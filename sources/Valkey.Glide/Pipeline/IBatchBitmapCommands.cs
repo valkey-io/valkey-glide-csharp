@@ -35,6 +35,12 @@ internal interface IBatchBitmapCommands
     /// <param name="first">The first source key.</param>
     /// <param name="second">The second source key.</param>
     /// <returns>Command Response - The size of the string stored in the destination key.</returns>
+    /// <remarks>
+    /// <para>
+    /// Not supported when compression is enabled.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// </para>
+    /// </remarks>
     IBatch BitOp(Bitwise operation, ValkeyKey destination, ValkeyKey first, ValkeyKey second);
 
     /// <inheritdoc cref="IBaseClient.BitOpAsync(Bitwise, ValkeyKey, IEnumerable{ValkeyKey})"/>

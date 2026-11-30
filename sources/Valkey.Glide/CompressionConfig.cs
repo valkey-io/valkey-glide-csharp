@@ -7,6 +7,10 @@ namespace Valkey.Glide;
 /// Enables automatic compression of values before sending to the server
 /// and decompression when receiving from the server.
 /// </summary>
+/// <remarks>
+/// Commands that manipulate or compare string data on the server (such as APPEND, INCR, GETRANGE and the bit commands) are rejected when compression is enabled;
+/// see <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+/// </remarks>
 public sealed class CompressionConfig
 {
     /// <summary>
