@@ -102,9 +102,8 @@ public static partial class Ft
         public SearchLimit? Limit { get; init; }
 
         /// <summary>
-        /// Returns only the total number of matching documents, with no document rows at all
-        /// (<c>LIMIT 0 0</c>). Mutually exclusive with <see cref="Limit"/>, since both control the
-        /// same <c>LIMIT</c> clause.
+        /// Returns only the total number of matching documents, without any rows (<c>LIMIT 0 0</c>).
+        /// Mutually exclusive with <see cref="Limit"/>.
         /// </summary>
         public bool Count { get; init; }
 
@@ -141,26 +140,20 @@ public static partial class Ft
         public bool Verbatim { get; init; }
 
         /// <summary>
-        /// Restricts the search to only this set of keys, filtering out any matching result whose
-        /// key is not in the list (<c>INKEYS count key...</c>). The result count is adjusted to
-        /// reflect the filtered set. An empty (non-<see langword="null"/>) sequence sends
-        /// <c>INKEYS 0</c> and excludes every result; <see langword="null"/> omits <c>INKEYS</c>
-        /// entirely (no restriction).
+        /// Restricts results to the given keys (<c>INKEYS</c>). An empty sequence excludes every result,
+        /// and <see langword="null"/> applies no restriction.
         /// </summary>
         public IEnumerable<ValkeyValue>? InKeys { get; init; }
 
         /// <summary>
-        /// Whether to augment each document with its relevance score (<c>WITHSCORES</c>) (valkey-search 1.3.0).
-        /// This changes the result shape: <see cref="SearchDocument.Score"/> is populated instead of being
-        /// <see langword="null"/>.
+        /// Whether to return each document's relevance score (<c>WITHSCORES</c>).
+        /// The score is populated in <see cref="SearchDocument.Score"/>.
         /// </summary>
         public bool WithScores { get; init; }
 
         /// <summary>
-        /// The scoring function used to rank results, or <see langword="null"/> for server default
-        /// (valkey-search 1.3.0). <c>"BM25STD"</c> is the only value currently registered and selectable
-        /// by the server; any other value is rejected. Has no visible effect unless combined with
-        /// <see cref="WithScores"/> (or inspected indirectly via <see cref="SortBy"/>).
+        /// The scoring function used to rank results (<c>SCORER</c>),
+        /// or <see langword="null"/> for the server default.
         /// </summary>
         public ValkeyValue Scorer { get; init; }
 
@@ -309,8 +302,7 @@ public static partial class Ft
         public ValkeyValue SortKey { get; }
 
         /// <summary>
-        /// The document's relevance score, returned when <c>WITHSCORES</c> is specified (valkey-search 1.3.0),
-        /// or <see langword="null"/>.
+        /// The document's relevance score, or <see langword="null"/> when <c>WITHSCORES</c> is not specified.
         /// </summary>
         public double? Score { get; }
     }

@@ -65,7 +65,9 @@ internal static partial class Request
     /// Converts the given <see cref="Ft.CreateOptions"/> to command arguments.
     /// </summary>
     /// <param name="options">The index creation options to convert.</param>
-    /// <exception cref="ArgumentException"></exception>
+    /// <exception cref="ArgumentException">
+    /// Thrown if <c>WithOffsets</c> and <c>NoOffsets</c> are both set, or if <c>Filter</c> is empty.
+    /// </exception>
     private static GlideString[] ToArgs(Ft.CreateOptions? options)
     {
         if (options is null)
@@ -175,7 +177,9 @@ internal static partial class Request
     /// Converts the given <see cref="Ft.SearchOptions"/> to command arguments.
     /// </summary>
     /// <param name="options">The search options to convert.</param>
-    /// <exception cref="ArgumentException"></exception>
+    /// <exception cref="ArgumentException">
+    /// Thrown if <c>Count</c> and <c>Limit</c> are both set, or <c>SortBy.WithSortKeys</c> is used with <c>NoContent</c>.
+    /// </exception>
     private static GlideString[] ToArgs(Ft.SearchOptions? options)
     {
         if (options is null)
@@ -256,18 +260,7 @@ internal static partial class Request
         {
             args.Add(ValkeyLiterals.SORTBY);
             args.Add(options.SortBy.Field);
-            switch (options.SortBy.Order)
-            {
-                case SortOrder.Ascending:
-                    args.Add(ValkeyLiterals.ASC);
-                    break;
-                case SortOrder.Descending:
-                    args.Add(ValkeyLiterals.DESC);
-                    break;
-                case SortOrder.Default:
-                default:
-                    break;
-            }
+            args.AddRange(options.SortBy.Order.ToArgs());
         }
 
         if (returnFields is { Length: > 0 })

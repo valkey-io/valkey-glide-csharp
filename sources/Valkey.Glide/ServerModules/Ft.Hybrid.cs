@@ -18,15 +18,14 @@ public static partial class Ft
     public enum HybridFilterPolicy
     {
         /// <summary>
-        /// Evaluates the filter against every candidate as it is produced (brute-force), rather
-        /// than pre-restricting the vector index's own search space. <c>EF_RUNTIME</c> on the same
-        /// VSIM arm is rejected when this policy is set.
+        /// Applies the filter to each candidate as it is produced.
+        /// Cannot be combined with <see cref="HybridVsimArm.EfRuntime"/>.
         /// </summary>
         Adhoc,
 
         /// <summary>
-        /// Evaluates the filter in batches drawn from the vector index. Required for
-        /// <see cref="HybridVsimFilter.BatchSize"/> to be set.
+        /// Applies the filter to batches of candidates drawn from the vector index.
+        /// Required for <see cref="HybridVsimFilter.BatchSize"/> to be set.
         /// </summary>
         Batches,
     }
@@ -143,7 +142,7 @@ public static partial class Ft
     /// </example>
     /// <remarks>
     /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
-    /// read-from configuration, because a cursor is a node-local resource.
+    /// read-from configuration.
     /// </remarks>
     public static Task<CursorResult> HybridAsync(BaseClient client, ValkeyKey index, HybridSearchArm searchArm, HybridVsimArm vsimArm, CursorOptions cursorOptions)
         => client.Command(Request.FtHybridWithCursor(index, searchArm, vsimArm, null, cursorOptions));
@@ -188,7 +187,7 @@ public static partial class Ft
     /// </example>
     /// <remarks>
     /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
-    /// read-from configuration, because a cursor is a node-local resource.
+    /// read-from configuration.
     /// </remarks>
     public static Task<CursorResult> HybridAsync(BaseClient client, ValkeyKey index, HybridSearchArm searchArm, HybridVsimArm vsimArm, HybridOptions options, CursorOptions cursorOptions)
         => client.Command(Request.FtHybridWithCursor(index, searchArm, vsimArm, options, cursorOptions));
@@ -197,33 +196,26 @@ public static partial class Ft
     #region Nested Types
 
     /// <summary>
-    /// The SEARCH arm of an FT.HYBRID query: an ordinary (non-vector) FT.SEARCH-style text/tag/
-    /// numeric query, run alongside the VSIM arm and fused with it. A vector query (a
-    /// <c>=>[KNN ...]</c> clause) belongs in <see cref="HybridVsimArm"/> instead; the server rejects it here.
+    /// The SEARCH arm of an FT.HYBRID query: a non-vector text, tag or numeric query, fused with the VSIM arm.
+    /// Vector queries belong in <see cref="HybridVsimArm"/>.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public sealed class HybridSearchArm
     {
         /// <summary>
-        /// The text/tag/numeric query, in the same language FT.SEARCH uses. Must not be a vector
-        /// query; the server rejects that combination.
+        /// The text, tag or numeric query, in the FT.SEARCH query language. Must not be a vector query.
         /// </summary>
         public required ValkeyValue Query { get; init; }
 
         /// <summary>
-        /// The scoring function used to rank this arm's results, or <see langword="null"/> for
-        /// server default (valkey-search 1.3.0). <c>"BM25STD"</c> is the only value currently
-        /// registered and selectable; any other value is rejected by the server.
+        /// The scoring function used to rank this arm's results (<c>SCORER</c>),
+        /// or <see langword="null"/> for the server default.
         /// </summary>
         public ValkeyValue Scorer { get; init; }
 
         /// <summary>
-        /// Exposes this arm's score under the given column name, reachable from an
-        /// <see cref="AggregateApply"/>, <see cref="AggregateSortExpression"/>,
-        /// <see cref="AggregateGroupBy"/>/<see cref="AggregateReducer"/> expression, or
-        /// <see cref="HybridFunction"/>'s <c>expr</c>. This alias cannot itself be named inside a
-        /// <see cref="LoadField"/>/<see cref="HybridOptions.LoadFields"/> entry -- the server
-        /// rejects it outright, since it's already present in the default reply with no LOAD needed.
+        /// Exposes this arm's score under the given column name, usable in aggregate clauses.
+        /// Cannot be loaded through <see cref="HybridOptions.LoadFields"/>.
         /// </summary>
         public ValkeyValue YieldScoreAs { get; init; }
 
@@ -261,8 +253,7 @@ public static partial class Ft
     }
 
     /// <summary>
-    /// A pre-filter on the VSIM arm's vector search, written in the same query language the SEARCH
-    /// arm uses (e.g. <c>@title:hello</c>).
+    /// A pre-filter applied to the vector search of the VSIM arm, written in the FT.SEARCH query language.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     /// <param name="expression">The filter expression.</param>
@@ -270,18 +261,18 @@ public static partial class Ft
     public sealed class HybridVsimFilter(ValkeyValue expression)
     {
         /// <summary>
-        /// The filter expression, in the same query language FT.SEARCH uses.
+        /// The filter expression, in the FT.SEARCH query language.
         /// </summary>
         public required ValkeyValue Expression { get; init; } = expression;
 
         /// <summary>
-        /// Controls how the filter is applied. Setting this forces the wire-level counted VSIM
-        /// FILTER form (required for the server to recognize POLICY at all).
+        /// Controls how the filter is applied (<c>POLICY</c>).
+        /// Setting this sends the counted VSIM FILTER form.
         /// </summary>
         public HybridFilterPolicy? Policy { get; init; }
 
         /// <summary>
-        /// Tunes how many candidates <see cref="HybridFilterPolicy.Batches"/> draws per batch.
+        /// The number of candidates drawn per batch, or <see langword="null"/> for the server default.
         /// Requires <see cref="Policy"/> to be <see cref="HybridFilterPolicy.Batches"/>.
         /// </summary>
         public long? BatchSize { get; init; }
@@ -329,25 +320,18 @@ public static partial class Ft
         public required ValkeyValue Field { get; init; }
 
         /// <summary>
-        /// The query vector, either as raw bytes/any <see cref="ValkeyValue"/> (an internal PARAMS
-        /// entry is generated automatically) or as an explicit <c>$name</c> string referencing an
-        /// entry the caller has placed in <see cref="HybridOptions.Params"/>. A string starting
-        /// with <c>$</c> is always treated as a parameter reference, never as literal vector bytes
-        /// -- a raw vector's packed binary representation can legitimately start with the byte
-        /// <c>0x24</c> (<c>$</c>) by coincidence, so only an actual string value is checked.
+        /// The query vector, as raw bytes, or as a <c>$name</c> string referencing an entry in
+        /// <see cref="HybridOptions.Params"/>. A string starting with <c>$</c> is always treated as a reference.
         /// </summary>
         public required ValkeyValue Vector { get; init; }
 
         /// <summary>
-        /// The number of nearest neighbours to return, or <see langword="null"/> for server default
-        /// (optional on the wire -- omitting the whole KNN block, which happens when
-        /// <see cref="K"/>, <see cref="EfRuntime"/> and <see cref="ShardKRatio"/> are all unset,
-        /// defaults to 10, the same default RediSearch documents for FT.HYBRID's VSIM clause).
+        /// The number of nearest neighbours to return, or <see langword="null"/> for the server default.
         /// </summary>
         public long? K { get; init; }
 
         /// <summary>
-        /// HNSW search-time effort parameter. Only valid when the KNN block is written.
+        /// HNSW search-time effort parameter.
         /// </summary>
         public long? EfRuntime { get; init; }
 
@@ -357,9 +341,8 @@ public static partial class Ft
         public double? ShardKRatio { get; init; }
 
         /// <summary>
-        /// Exposes this arm's score (the vector distance) under the given column name. See
-        /// <see cref="HybridSearchArm.YieldScoreAs"/>'s remarks for the LOAD-clause restriction
-        /// that applies identically here.
+        /// Exposes this arm's score (the vector distance) under the given column name.
+        /// Cannot be loaded through <see cref="HybridOptions.LoadFields"/>.
         /// </summary>
         public ValkeyValue YieldScoreAs { get; init; }
 
@@ -424,9 +407,7 @@ public static partial class Ft
     }
 
     /// <summary>
-    /// Base class for the COMBINE clause of FT.HYBRID, controlling how the SEARCH and VSIM arms'
-    /// per-document scores are fused into one ranking. See <see cref="HybridRrf"/>,
-    /// <see cref="HybridLinear"/> and <see cref="HybridFunction"/>.
+    /// Base class for the COMBINE clause of FT.HYBRID, which fuses the two arms' scores into one ranking.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public abstract class HybridCombine
@@ -435,15 +416,13 @@ public static partial class Ft
     }
 
     /// <summary>
-    /// Fuses the two arms' results using Reciprocal Rank Fusion: each arm's rank (not its raw
-    /// score) contributes <c>1 / (constant + rank)</c> to the fused score.
+    /// Fuses the two arms' results using Reciprocal Rank Fusion (RRF).
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public sealed class HybridRrf : HybridCombine
     {
         /// <summary>
-        /// The RRF constant. Must be non-negative (the server rejects a negative value -- it
-        /// places a pole at <c>rank == -constant</c>).
+        /// The RRF constant. Must not be negative.
         /// </summary>
         public double? Constant { get; init; }
 
@@ -488,22 +467,19 @@ public static partial class Ft
     }
 
     /// <summary>
-    /// Fuses the two arms' results linearly: <c>alpha * search_score + beta * vsim_score</c>.
-    /// Writing neither <see cref="Alpha"/> nor <see cref="Beta"/> defaults both to 0.3/0.7
-    /// respectively; writing exactly one without the other is rejected by the server.
+    /// Fuses the two arms' results linearly as <c>alpha * search_score + beta * vsim_score</c>.
+    /// <see cref="Alpha"/> and <see cref="Beta"/> must both be set, or both be unset.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public sealed class HybridLinear : HybridCombine
     {
         /// <summary>
-        /// The SEARCH arm's weight. Defaults (server-side) to <c>0.3</c> when neither this nor
-        /// <see cref="Beta"/> is set.
+        /// The SEARCH arm's weight, or <see langword="null"/> for the server default.
         /// </summary>
         public double? Alpha { get; init; }
 
         /// <summary>
-        /// The VSIM arm's weight. Defaults (server-side) to <c>0.7</c> when neither this nor
-        /// <see cref="Alpha"/> is set.
+        /// The VSIM arm's weight, or <see langword="null"/> for the server default.
         /// </summary>
         public double? Beta { get; init; }
 
@@ -554,26 +530,20 @@ public static partial class Ft
     }
 
     /// <summary>
-    /// Fuses the two arms' results using a caller-supplied expression. <see cref="Expr"/> is a raw
-    /// string written in the same expression language <see cref="AggregateApply.Expression"/>
-    /// uses -- the server compiles it against a context where each arm's score is reachable via
-    /// its own <c>YIELD_SCORE_AS</c> alias (if any), a positional default <c>@__arm&lt;i&gt;_score</c>,
-    /// and (for this SEARCH+VSIM two-arm shape) <c>@__search_score</c> / <c>@__vector_score</c> specifically.
-    /// This is a valkey-search extension not present in RediSearch's FT.HYBRID.
+    /// Fuses the two arms' results using a caller-supplied expression, written in the same language as
+    /// <see cref="AggregateApply.Expression"/>. Each arm's score is reachable through its
+    /// <see cref="HybridSearchArm.YieldScoreAs"/> alias, if one is set.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public sealed class HybridFunction : HybridCombine
     {
         /// <summary>
-        /// The fusion expression, as a raw string (e.g. <c>"@__search_score + @__vector_score"</c>
-        /// or, with explicit arm aliases, <c>"@ss + @vs"</c>).
+        /// The fusion expression, as a raw string such as <c>"@__search_score + @__vector_score"</c>.
         /// </summary>
         public required ValkeyValue Expr { get; init; }
 
         /// <summary>
-        /// How many of each arm's results take part in fusion. If left unset, the server defaults
-        /// this to the widest window allowed rather than the usual RRF/LINEAR default, since a
-        /// caller-written expression typically expects to see every matching candidate.
+        /// How many of each arm's results take part in fusion, or <see langword="null"/> for the server default.
         /// </summary>
         public long? Window { get; init; }
 
@@ -602,49 +572,36 @@ public static partial class Ft
     }
 
     /// <summary>
-    /// Options for the FT.HYBRID command, applied to the aggregate-suffix tail that follows the
-    /// mandatory SEARCH, VSIM and optional COMBINE clauses.
+    /// Options for the FT.HYBRID command, including its score fusion method and aggregate clauses.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public sealed class HybridOptions
     {
         /// <summary>
-        /// Controls how the SEARCH and VSIM arms' scores are fused. See <see cref="HybridRrf"/>,
-        /// <see cref="HybridLinear"/> and <see cref="HybridFunction"/>. If omitted, the server's
-        /// own default fusion method applies.
+        /// The score fusion method (<see cref="HybridRrf"/>, <see cref="HybridLinear"/> or
+        /// <see cref="HybridFunction"/>), or <see langword="null"/> for the server default.
         /// </summary>
         public HybridCombine? Combine { get; init; }
 
         /// <summary>
-        /// Loads every field declared in the index, plus both arms' score aliases automatically.
-        /// Takes priority over <see cref="LoadFields"/> when set.
+        /// Whether to load every field declared in the index. Takes priority over <see cref="LoadFields"/> when set.
         /// </summary>
         public bool LoadAll { get; init; }
 
         /// <summary>
-        /// Loads only the fields passed in this list, reusing <see cref="LoadField"/> from the
-        /// FT.AGGREGATE options (the LOAD clause's grammar is byte-identical between the two
-        /// commands). Must NOT include either arm's <c>YieldScoreAs</c> alias -- the server rejects
-        /// it outright even though the alias is otherwise freely reachable. With no LOAD clause at
-        /// all (<see cref="LoadAll"/> false and this unset), FT.HYBRID's default reply is the
-        /// document key and the fused score.
+        /// Fields to load, using the same <see cref="LoadField"/> entries as FT.AGGREGATE.
+        /// Cannot include either arm's <c>YieldScoreAs</c> alias.
         /// </summary>
         public IEnumerable<LoadField>? LoadFields { get; init; }
 
         /// <summary>
-        /// FILTER, LIMIT, GROUPBY, SORTBY and APPLY clauses, reusing <see cref="IAggregateClause"/>
-        /// and its subclasses verbatim from the FT.AGGREGATE options (FT.HYBRID forwards this whole
-        /// tail to the exact same aggregate pipeline parser FT.AGGREGATE uses). Every arm alias is
-        /// freely reachable from these clauses -- only the LOAD clause has the restriction described
-        /// on <see cref="LoadFields"/>. FT.HYBRID also applies its own default LIMIT of 10 rows when
-        /// no <see cref="AggregateLimit"/> clause is given here -- FT.AGGREGATE has no such default
-        /// and returns everything.
+        /// The FILTER, LIMIT, GROUPBY, SORTBY and APPLY clauses applied after fusion.
+        /// FT.HYBRID applies a LIMIT of 10 rows when no <see cref="AggregateLimit"/> clause is given.
         /// </summary>
         public IEnumerable<IAggregateClause> Clauses { get; init; } = [];
 
         /// <summary>
-        /// Restricts the query to the local shard rather than fanning out across the cluster. This
-        /// is a valkey-search extension not present in RediSearch's FT.HYBRID.
+        /// Whether to restrict the query to the local shard instead of fanning out across the cluster.
         /// </summary>
         public bool LocalOnly { get; init; }
 
@@ -654,20 +611,15 @@ public static partial class Ft
         public TimeSpan? Timeout { get; init; }
 
         /// <summary>
-        /// Param key/value pairs supplying a VSIM arm's <c>$name</c> vector reference, or any
-        /// aggregate clause's (FILTER, APPLY) expression text. The SEARCH arm's query text is not
-        /// substituted -- same as FT.SEARCH's own non-vector predicates, a bare <c>$name</c> there
-        /// either fails to parse or matches the literal text, never a param value. If
-        /// <see cref="HybridVsimArm.Vector"/> in the same call is given raw vector bytes rather
-        /// than an explicit <c>$name</c> string, an internally generated entry is merged into this
-        /// mapping automatically -- a name collision with a caller-supplied entry here throws
-        /// <see cref="ArgumentException"/> rather than silently overwriting either one.
+        /// Key/value pairs for <c>$name</c> references in the VSIM vector and aggregate clause expressions.
+        /// Each entry is sent as a PARAMS entry. An entry whose name collides with a generated vector
+        /// parameter throws <see cref="ArgumentException"/>.
         /// </summary>
         public IDictionary<ValkeyValue, ValkeyValue> Params { get; init; } = new Dictionary<ValkeyValue, ValkeyValue>();
 
         /// <summary>
-        /// The query dialect version to use, or <see langword="null"/> for server default.
-        /// FT.HYBRID is fixed at dialect 2 server-side; passing any other value is rejected by the server.
+        /// The query dialect version, or <see langword="null"/> for the server default.
+        /// Only dialect <c>2</c> is accepted by FT.HYBRID.
         /// </summary>
         public int? Dialect { get; init; }
     }

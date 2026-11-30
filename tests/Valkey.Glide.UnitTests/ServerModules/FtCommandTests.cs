@@ -570,6 +570,15 @@ public class FtCommandTests
     }
 
     [Fact]
+    public void SortOrder_ToArgs_MapsEveryOrder()
+    {
+        Assert.Empty(SortOrder.Default.ToArgs());
+        Assert.Equal(["ASC"], SortOrder.Ascending.ToArgs().ToStrings());
+        Assert.Equal(["DESC"], SortOrder.Descending.ToArgs().ToStrings());
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => ((SortOrder)99).ToArgs());
+    }
+
+    [Fact]
     public void AggregateReducer_Factories_ReportTheirOwnFunction()
     {
         Assert.Equal(Ft.ReducerFunction.Count, Ft.AggregateReducer.Count().Function);

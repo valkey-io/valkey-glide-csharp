@@ -179,7 +179,7 @@ public static partial class Ft
     /// </example>
     /// <remarks>
     /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
-    /// read-from configuration, because a cursor is a node-local resource.
+    /// read-from configuration.
     /// </remarks>
     public static Task<CursorResult> AggregateAsync(BaseClient client, ValkeyKey index, ValkeyValue query, CursorOptions cursorOptions)
         => client.Command(Request.FtAggregateWithCursor(index, query, null, cursorOptions));
@@ -214,7 +214,7 @@ public static partial class Ft
     /// </example>
     /// <remarks>
     /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
-    /// read-from configuration, because a cursor is a node-local resource.
+    /// read-from configuration.
     /// </remarks>
     public static Task<CursorResult> AggregateAsync(BaseClient client, ValkeyKey index, ValkeyValue query, AggregateOptions options, CursorOptions cursorOptions)
         => client.Command(Request.FtAggregateWithCursor(index, query, options, cursorOptions));
@@ -299,8 +299,7 @@ public static partial class Ft
     }
 
     /// <summary>
-    /// A reducer function for an aggregation group. Build one with the static factory methods, for example
-    /// <see cref="Count"/> or <see cref="Sum(ValkeyValue)"/>, and name its result with <see cref="As(ValkeyValue)"/>.
+    /// A reducer function for an aggregation group.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
     public sealed class AggregateReducer
@@ -327,7 +326,7 @@ public static partial class Ft
         /// </summary>
         /// <returns>The reducer.</returns>
         public static AggregateReducer Count()
-            => Create(ReducerFunction.Count);
+            => new() { Function = ReducerFunction.Count };
 
         /// <summary>
         /// Creates a reducer that counts the distinct values of an expression (<c>COUNT_DISTINCT</c>).
@@ -335,7 +334,7 @@ public static partial class Ft
         /// <param name="expression">The expression to reduce.</param>
         /// <returns>The reducer.</returns>
         public static AggregateReducer CountDistinct(ValkeyValue expression)
-            => Create(ReducerFunction.CountDistinct, expression);
+            => new() { Function = ReducerFunction.CountDistinct, Expressions = [expression] };
 
         /// <summary>
         /// Creates a reducer that sums the values of an expression (<c>SUM</c>).
@@ -343,7 +342,7 @@ public static partial class Ft
         /// <param name="expression">The expression to reduce.</param>
         /// <returns>The reducer.</returns>
         public static AggregateReducer Sum(ValkeyValue expression)
-            => Create(ReducerFunction.Sum, expression);
+            => new() { Function = ReducerFunction.Sum, Expressions = [expression] };
 
         /// <summary>
         /// Creates a reducer that returns the minimum value of an expression (<c>MIN</c>).
@@ -351,7 +350,7 @@ public static partial class Ft
         /// <param name="expression">The expression to reduce.</param>
         /// <returns>The reducer.</returns>
         public static AggregateReducer Min(ValkeyValue expression)
-            => Create(ReducerFunction.Min, expression);
+            => new() { Function = ReducerFunction.Min, Expressions = [expression] };
 
         /// <summary>
         /// Creates a reducer that returns the maximum value of an expression (<c>MAX</c>).
@@ -359,7 +358,7 @@ public static partial class Ft
         /// <param name="expression">The expression to reduce.</param>
         /// <returns>The reducer.</returns>
         public static AggregateReducer Max(ValkeyValue expression)
-            => Create(ReducerFunction.Max, expression);
+            => new() { Function = ReducerFunction.Max, Expressions = [expression] };
 
         /// <summary>
         /// Creates a reducer that returns the average value of an expression (<c>AVG</c>).
@@ -367,7 +366,7 @@ public static partial class Ft
         /// <param name="expression">The expression to reduce.</param>
         /// <returns>The reducer.</returns>
         public static AggregateReducer Avg(ValkeyValue expression)
-            => Create(ReducerFunction.Avg, expression);
+            => new() { Function = ReducerFunction.Avg, Expressions = [expression] };
 
         /// <summary>
         /// Creates a reducer that returns the standard deviation of the values of an expression (<c>STDDEV</c>).
@@ -375,7 +374,7 @@ public static partial class Ft
         /// <param name="expression">The expression to reduce.</param>
         /// <returns>The reducer.</returns>
         public static AggregateReducer Stddev(ValkeyValue expression)
-            => Create(ReducerFunction.Stddev, expression);
+            => new() { Function = ReducerFunction.Stddev, Expressions = [expression] };
 
         /// <summary>
         /// Creates a reducer that returns all values of an expression as a list (<c>TOLIST</c>).
@@ -383,7 +382,7 @@ public static partial class Ft
         /// <param name="expression">The expression to reduce.</param>
         /// <returns>The reducer.</returns>
         public static AggregateReducer ToList(ValkeyValue expression)
-            => Create(ReducerFunction.ToList, expression);
+            => new() { Function = ReducerFunction.ToList, Expressions = [expression] };
 
         /// <summary>
         /// Creates a reducer that returns the value of an expression from the first record encountered in each group (<c>FIRST_VALUE</c>).
@@ -391,7 +390,7 @@ public static partial class Ft
         /// <param name="expression">The expression whose value is returned.</param>
         /// <returns>The reducer.</returns>
         public static AggregateReducer FirstValue(ValkeyValue expression)
-            => Create(ReducerFunction.FirstValue, expression);
+            => new() { Function = ReducerFunction.FirstValue, Expressions = [expression] };
 
         /// <summary>
         /// Creates a reducer that returns the value of an expression from the record that sorts first by another
@@ -401,32 +400,16 @@ public static partial class Ft
         /// <param name="by">The expression and direction that choose the record. Ties keep the first record encountered.</param>
         /// <returns>The reducer.</returns>
         public static AggregateReducer FirstValue(ValkeyValue expression, AggregateSortExpression by)
-        {
-            List<ValkeyValue> expressions = [expression, ValkeyLiterals.BY, by.Expression];
-            switch (by.Order)
-            {
-                case SortOrder.Ascending:
-                    expressions.Add(ValkeyLiterals.ASC);
-                    break;
-                case SortOrder.Descending:
-                    expressions.Add(ValkeyLiterals.DESC);
-                    break;
-                case SortOrder.Default:
-                default:
-                    break;
-            }
-
-            return Create(ReducerFunction.FirstValue, [.. expressions]);
-        }
+            => new() { Function = ReducerFunction.FirstValue, Expressions = [expression, ValkeyLiterals.BY, .. by.ToArgs().Select(arg => (ValkeyValue)arg)] };
 
         /// <summary>
         /// Creates a reducer that returns a uniform random sample of the values of an expression (<c>RANDOM_SAMPLE</c>).
         /// </summary>
         /// <param name="expression">The expression to sample.</param>
-        /// <param name="size">The maximum number of values to sample. The server rejects values outside the range 0 to 1000.</param>
+        /// <param name="size">The maximum number of values to sample.</param>
         /// <returns>The reducer.</returns>
         public static AggregateReducer RandomSample(ValkeyValue expression, long size)
-            => Create(ReducerFunction.RandomSample, expression, size);
+            => new() { Function = ReducerFunction.RandomSample, Expressions = [expression, size] };
 
         /// <summary>
         /// Returns a copy of this reducer that stores its result in a property with the given name (<c>AS</c>).
@@ -457,9 +440,6 @@ public static partial class Ft
 
             return [.. args];
         }
-
-        private static AggregateReducer Create(ReducerFunction function, params ValkeyValue[] expressions)
-            => new() { Function = function, Expressions = expressions };
     }
 
     /// <summary>
@@ -482,25 +462,8 @@ public static partial class Ft
         /// <inheritdoc cref="IAggregateClause.ToArgs"/>
         GlideString[] IAggregateClause.ToArgs()
         {
-            int nargs = Expressions.Count() + Expressions.Count(e => e.Order != SortOrder.Default);
-            List<GlideString> args = [ValkeyLiterals.SORTBY, nargs.ToGlideString()];
-
-            foreach (var expr in Expressions)
-            {
-                args.Add(expr.Expression);
-                switch (expr.Order)
-                {
-                    case SortOrder.Ascending:
-                        args.Add(ValkeyLiterals.ASC);
-                        break;
-                    case SortOrder.Descending:
-                        args.Add(ValkeyLiterals.DESC);
-                        break;
-                    case SortOrder.Default:
-                    default:
-                        break;
-                }
-            }
+            GlideString[] expressionArgs = [.. Expressions.SelectMany(expression => expression.ToArgs())];
+            List<GlideString> args = [ValkeyLiterals.SORTBY, expressionArgs.Length.ToGlideString(), .. expressionArgs];
 
             if (Max.HasValue)
             {
@@ -541,6 +504,9 @@ public static partial class Ft
         /// <param name="expression">The sort expression.</param>
         public static implicit operator AggregateSortExpression(ValkeyValue expression)
             => new() { Expression = expression };
+
+        internal GlideString[] ToArgs()
+            => [Expression, .. Order.ToArgs()];
     }
 
     /// <summary>
@@ -549,9 +515,7 @@ public static partial class Ft
     /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
     /// <remarks>
     /// For FT.HYBRID, a <see cref="AggregateFilter"/> placed as the first clause after the VSIM arm
-    /// is claimed by the server's VSIM parser as a VSIM pre-filter instead of an aggregate FILTER
-    /// clause -- use <see cref="HybridOptions.Clauses"/> only after at least one other clause,
-    /// or see <see cref="HybridVsimFilter"/> for an explicit VSIM pre-filter.
+    /// is read as a VSIM pre-filter. Use <see cref="HybridVsimFilter"/> to set one explicitly.
     /// </remarks>
     /// <param name="expression">The filter expression.</param>
     [method: SetsRequiredMembers]
@@ -589,76 +553,6 @@ public static partial class Ft
     }
 
     /// <summary>
-    /// A single entry in the <c>LOAD</c> clause of FT.AGGREGATE (or FT.HYBRID), optionally renaming
-    /// the loaded field via <c>AS</c>. Modelled on <see cref="SearchReturnField"/> (the equivalent
-    /// concept for FT.SEARCH's <c>RETURN</c> option).
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
-    /// <remarks>
-    /// <c>AS alias</c> in the <c>LOAD</c> clause is a compatibility fix introduced in valkey-search 1.3.0,
-    /// gated by the <c>ft_aggregate_load_as</c> compatibility flag. Below
-    /// <c>search.emulate-release 1.3.0</c>, the legacy branch does not recognize <c>AS</c> as a rename
-    /// keyword at all: it is consumed as just another LOAD field token (i.e. treated as the
-    /// identifier of a field literally named <c>AS</c>) rather than a rename directive. Since no
-    /// schema ever has a field actually named <c>AS</c>, this mechanism is what causes the server
-    /// to reject the whole command outright ("field AS does not exist") rather than silently
-    /// ignoring the alias. Requires <c>search.emulate-release</c> &gt;= 1.3.0 to take effect.
-    /// </remarks>
-    /// <remarks>
-    /// Creates a new <see cref="LoadField"/> with the specified field identifier and optional alias.
-    /// </remarks>
-    /// <param name="fieldIdentifier">The identifier for the field to load.</param>
-    /// <param name="alias">An optional alias to emit the field's column under.</param>
-    [method: SetsRequiredMembers]
-    /// <summary>
-    /// A single entry in the <c>LOAD</c> clause of FT.AGGREGATE (or FT.HYBRID), optionally renaming
-    /// the loaded field via <c>AS</c>. Modelled on <see cref="SearchReturnField"/> (the equivalent
-    /// concept for FT.SEARCH's <c>RETURN</c> option).
-    /// </summary>
-    /// <param name="fieldIdentifier">The identifier for the field to load.</param>
-    /// <param name="alias">The alias to emit the field's column under. Requires <c>search.emulate-release</c> &gt;= 1.3.0 to take effect.</param>
-    /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
-    /// <remarks>
-    /// <c>AS alias</c> in the <c>LOAD</c> clause is a compatibility fix introduced in valkey-search 1.3.0,
-    /// gated by the <c>ft_aggregate_load_as</c> compatibility flag. Below
-    /// <c>search.emulate-release 1.3.0</c>, the legacy branch does not recognize <c>AS</c> as a rename
-    /// keyword at all: it is consumed as just another LOAD field token (i.e. treated as the
-    /// identifier of a field literally named <c>AS</c>) rather than a rename directive. Since no
-    /// schema ever has a field actually named <c>AS</c>, this mechanism is what causes the server
-    /// to reject the whole command outright ("field AS does not exist") rather than silently
-    /// ignoring the alias. Requires <c>search.emulate-release</c> &gt;= 1.3.0 to take effect.
-    /// </remarks>
-    public sealed class LoadField(ValkeyValue fieldIdentifier, ValkeyValue alias = default)
-    {
-        /// <summary>
-        /// The identifier for the field to load.
-        /// </summary>
-        public required ValkeyValue FieldIdentifier { get; init; } = fieldIdentifier;
-
-        /// <summary>
-        /// The alias to emit the field's column under. Requires <c>search.emulate-release</c> &gt;= 1.3.0 to take effect.
-        /// </summary>
-        public ValkeyValue Alias { get; init; } = alias;
-
-        /// <summary>
-        /// Converts a <see cref="string"/> to a <see cref="LoadField"/>.
-        /// </summary>
-        /// <param name="fieldIdentifier">The field identifier.</param>
-        public static implicit operator LoadField(string fieldIdentifier)
-            => new(fieldIdentifier);
-
-        /// <summary>
-        /// Converts a <see cref="ValkeyValue"/> to a <see cref="LoadField"/>.
-        /// </summary>
-        /// <param name="fieldIdentifier">The field identifier.</param>
-        public static implicit operator LoadField(ValkeyValue fieldIdentifier)
-            => new(fieldIdentifier);
-
-        internal GlideString[] ToArgs()
-            => Alias.IsNull ? [FieldIdentifier] : [FieldIdentifier, ValkeyLiterals.AS, Alias];
-    }
-
-    /// <summary>
     /// Options for an aggregate command.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
@@ -690,8 +584,8 @@ public static partial class Ft
         public IEnumerable<ValkeyValue>? LoadFields { get; init; } = LoadNone;
 
         /// <summary>
-        /// Fields to load from the document hash, optionally renamed via <see cref="LoadField.Alias"/>
-        /// (valkey-search 1.3.0). Takes priority over <see cref="LoadFields"/> when set.
+        /// Fields to load from the document hash, optionally renamed via <see cref="LoadField.Alias"/>.
+        /// Takes priority over <see cref="LoadFields"/> when set.
         /// </summary>
         public IEnumerable<LoadField>? LoadFieldEntries { get; init; }
 
@@ -729,18 +623,13 @@ public static partial class Ft
         public int? Dialect { get; init; }
 
         /// <summary>
-        /// Whether to expose the relevance score as a pipeline field named <c>__score</c>
-        /// (<c>ADDSCORES</c>) (valkey-search 1.3.0). <c>__score</c> can then be referenced like any
-        /// other pipeline field in a <see cref="LoadField"/>, <see cref="AggregateApply"/> expression,
-        /// or an <see cref="AggregateSortExpression"/>.
+        /// Whether to expose the relevance score as a pipeline field named <c>__score</c> (<c>ADDSCORES</c>).
         /// </summary>
         public bool AddScores { get; init; }
 
         /// <summary>
-        /// The scoring function used to compute <c>__score</c> and rank results, or
-        /// <see langword="null"/> for server default (valkey-search 1.3.0). <c>"BM25STD"</c> is the
-        /// only value currently registered and selectable; any other value is rejected by the server.
-        /// Has no visible effect unless combined with <see cref="AddScores"/>.
+        /// The scoring function used to rank results (<c>SCORER</c>),
+        /// or <see langword="null"/> for the server default.
         /// </summary>
         public ValkeyValue Scorer { get; init; }
 

@@ -1,5 +1,7 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
+
 using Valkey.Glide.Internals;
 
 namespace Valkey.Glide.ServerModules;
@@ -41,6 +43,72 @@ public static partial class Ft
     /// </example>
     public static Task<ISet<ValkeyValue>> ListAsync(BaseClient client)
         => client.Command(Request.FtList());
+
+    #endregion
+    #region Nested Types
+
+    /// <summary>
+    /// A field to load into the results of an aggregate or hybrid operation.
+    /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
+    /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
+    public sealed class LoadField
+    {
+        #region Constructors
+
+#pragma warning disable IDE0290
+        /// <summary>
+        /// Creates a new <see cref="LoadField"/> with the specified field and optional alias.
+        /// </summary>
+        /// <param name="field">The field to load.</param>
+        /// <param name="alias">An optional alias for the field.</param>
+        [SetsRequiredMembers]
+        public LoadField(ValkeyValue field, ValkeyValue alias = default)
+        {
+            Field = field;
+            Alias = alias;
+        }
+#pragma warning restore IDE0290
+
+        #endregion
+        #region Public Properties
+
+        /// <summary>
+        /// The field to load: an attribute name (e.g. <c>@price</c>) or, for a JSON index, a JSON path
+        /// (e.g. <c>$.price</c>) (<c>field</c>).
+        /// </summary>
+        public required ValkeyValue Field { get; init; }
+
+        /// <summary>
+        /// An optional alias used as the field name in results (<c>AS alias</c>).
+        /// </summary>
+        public ValkeyValue Alias { get; init; }
+
+        #endregion
+        #region Operators
+
+        /// <summary>
+        /// Converts a <see cref="string"/> to a <see cref="LoadField"/>.
+        /// </summary>
+        /// <param name="field">The field to load.</param>
+        public static implicit operator LoadField(string field)
+            => new(field);
+
+        /// <summary>
+        /// Converts a <see cref="ValkeyValue"/> to a <see cref="LoadField"/>.
+        /// </summary>
+        /// <param name="field">The field to load.</param>
+        public static implicit operator LoadField(ValkeyValue field)
+            => new(field);
+
+        #endregion
+        #region Internal Methods
+
+        internal GlideString[] ToArgs()
+            => Alias.IsNull ? [Field] : [Field, ValkeyLiterals.AS, Alias];
+
+        #endregion
+    }
 
     #endregion
 }
