@@ -116,7 +116,7 @@ public static partial class Ft
     /// <param name="vsimArm">The vector similarity search.</param>
     /// <param name="cursorOptions">The paging options of the cursor to open.</param>
     /// <returns>
-    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync"/> for the next page
+    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync(BaseClient, ValkeyKey, long)"/> for the next page
     /// (<c>0</c> once the cursor is exhausted).
     /// </returns>
     /// <example>
@@ -160,7 +160,7 @@ public static partial class Ft
     /// <param name="options">Additional options for the hybrid query.</param>
     /// <param name="cursorOptions">The paging options of the cursor to open.</param>
     /// <returns>
-    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync"/> for the next page
+    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync(BaseClient, ValkeyKey, long)"/> for the next page
     /// (<c>0</c> once the cursor is exhausted).
     /// </returns>
     /// <example>

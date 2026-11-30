@@ -52,23 +52,18 @@ public static partial class Ft
         Stddev,
 
         /// <summary>
-        /// Collects all values into a single array (<c>TOLIST</c>) (valkey-search 1.3.0). Produced
-        /// by <see cref="AggregateReducer.ToList"/>; not constructible via the public
-        /// <see cref="AggregateReducer"/> object initializer directly, since the factory also sets
-        /// <see cref="AggregateReducer.Expressions"/> to the shape TOLIST requires.
+        /// Returns all values of an expression as a list (<c>TOLIST</c>).
         /// </summary>
         ToList,
 
         /// <summary>
-        /// Returns a single record's value, optionally chosen by another property
-        /// (<c>FIRST_VALUE</c>) (valkey-search 1.3.0). Produced by
-        /// <see cref="AggregateReducer.FirstValue"/>.
+        /// Returns the value of an expression from a single record, optionally the first when ordered by
+        /// another expression (<c>FIRST_VALUE</c>).
         /// </summary>
         FirstValue,
 
         /// <summary>
-        /// Returns a uniform random sample of values (<c>RANDOM_SAMPLE</c>) (valkey-search 1.3.0).
-        /// Produced by <see cref="AggregateReducer.RandomSample"/>.
+        /// Returns a random sample of the values of an expression (<c>RANDOM_SAMPLE</c>).
         /// </summary>
         RandomSample,
     }
@@ -166,7 +161,7 @@ public static partial class Ft
     /// <param name="query">The search query expression.</param>
     /// <param name="cursorOptions">The paging options of the cursor to open.</param>
     /// <returns>
-    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync"/> for the next page
+    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync(BaseClient, ValkeyKey, long)"/> for the next page
     /// (<c>0</c> once the cursor is exhausted).
     /// </returns>
     /// <example>
@@ -199,7 +194,7 @@ public static partial class Ft
     /// <param name="options">Additional options for the aggregation command.</param>
     /// <param name="cursorOptions">The paging options of the cursor to open.</param>
     /// <returns>
-    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync"/> for the next page
+    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync(BaseClient, ValkeyKey, long)"/> for the next page
     /// (<c>0</c> once the cursor is exhausted).
     /// </returns>
     /// <example>
