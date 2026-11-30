@@ -138,7 +138,7 @@ public static partial class Ft
     ///             new Ft.AggregateGroupBy
     ///             {
     ///                 Fields = ["@category"],
-    ///                 Reducers = [new Ft.AggregateReducer { Function = Ft.ReducerFunction.Count, Name = "count" }],
+    ///                 Reducers = [Ft.AggregateReducer.Count().As("count")],
     ///             },
     ///             new Ft.AggregateSortBy { Expressions = [new Ft.AggregateSortExpression { Expression = "@count", Order = SortOrder.Descending }] },
     ///         ],
@@ -299,11 +299,14 @@ public static partial class Ft
     }
 
     /// <summary>
-    /// A reducer function for an aggregation group.
+    /// A reducer function for an aggregation group. Build one with the static factory methods, for example
+    /// <see cref="Count"/> or <see cref="Sum(ValkeyValue)"/>, and name its result with <see cref="As(ValkeyValue)"/>.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
     public sealed class AggregateReducer
     {
+        // TODO #685: Remove ReducerFunction and the public Function, Expressions and Name in the next major release.
+        // TODO #686: Add the COUNT_DISTINCTISH and QUANTILE reducers.
         /// <summary>
         /// The reduction function to apply (<c>REDUCE</c>).
         /// </summary>
@@ -320,75 +323,118 @@ public static partial class Ft
         public ValkeyValue Name { get; init; }
 
         /// <summary>
-        /// Creates a <c>TOLIST</c> reducer, which collects all values for <paramref name="field"/>
-        /// across the records in a group into a single array, removing duplicates and nil values.
-        /// If a value is itself an array, it is flattened one level before being added. Values are
-        /// returned in the order they were first encountered.
+        /// Creates a reducer that counts the records in each group (<c>COUNT</c>).
         /// </summary>
-        /// <param name="field">The property whose values are collected into a list.</param>
-        /// <param name="name">
-        /// A user defined property name for the reducer. If not provided, the server generates a default name.
-        /// </param>
-        public static AggregateReducer ToList(ValkeyValue field, ValkeyValue name = default)
-            => new() { Function = ReducerFunction.ToList, Expressions = [field], Name = name };
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer Count()
+            => Create(ReducerFunction.Count);
 
         /// <summary>
-        /// Creates a <c>FIRST_VALUE</c> reducer, which returns the value of <paramref name="field"/>
-        /// from a single record in the group. Without <paramref name="by"/>, the first record
-        /// encountered wins. With <paramref name="by"/>, the record whose <paramref name="by"/>
-        /// property is smallest (<see cref="SortOrder.Ascending"/>, the default) or largest
-        /// (<see cref="SortOrder.Descending"/>) wins; ties keep the first-encountered record.
+        /// Creates a reducer that counts the distinct values of an expression (<c>COUNT_DISTINCT</c>).
         /// </summary>
-        /// <param name="field">The property whose value is returned.</param>
-        /// <param name="by">The property used to choose which record's value of <paramref name="field"/> is returned.</param>
-        /// <param name="order">The direction used to pick the winning record when <paramref name="by"/> is set.</param>
-        /// <param name="name">
-        /// A user defined property name for the reducer. If not provided, the server generates a default name.
-        /// </param>
-        /// <exception cref="ArgumentException">Thrown if <paramref name="order"/> is specified without <paramref name="by"/>.</exception>
-        public static AggregateReducer FirstValue(ValkeyValue field, ValkeyValue by = default, SortOrder order = SortOrder.Default, ValkeyValue name = default)
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer CountDistinct(ValkeyValue expression)
+            => Create(ReducerFunction.CountDistinct, expression);
+
+        /// <summary>
+        /// Creates a reducer that sums the values of an expression (<c>SUM</c>).
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer Sum(ValkeyValue expression)
+            => Create(ReducerFunction.Sum, expression);
+
+        /// <summary>
+        /// Creates a reducer that returns the minimum value of an expression (<c>MIN</c>).
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer Min(ValkeyValue expression)
+            => Create(ReducerFunction.Min, expression);
+
+        /// <summary>
+        /// Creates a reducer that returns the maximum value of an expression (<c>MAX</c>).
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer Max(ValkeyValue expression)
+            => Create(ReducerFunction.Max, expression);
+
+        /// <summary>
+        /// Creates a reducer that returns the average value of an expression (<c>AVG</c>).
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer Avg(ValkeyValue expression)
+            => Create(ReducerFunction.Avg, expression);
+
+        /// <summary>
+        /// Creates a reducer that returns the standard deviation of the values of an expression (<c>STDDEV</c>).
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer Stddev(ValkeyValue expression)
+            => Create(ReducerFunction.Stddev, expression);
+
+        /// <summary>
+        /// Creates a reducer that returns all values of an expression as a list (<c>TOLIST</c>).
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer ToList(ValkeyValue expression)
+            => Create(ReducerFunction.ToList, expression);
+
+        /// <summary>
+        /// Creates a reducer that returns the value of an expression from the first record encountered in each group (<c>FIRST_VALUE</c>).
+        /// </summary>
+        /// <param name="expression">The expression whose value is returned.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer FirstValue(ValkeyValue expression)
+            => Create(ReducerFunction.FirstValue, expression);
+
+        /// <summary>
+        /// Creates a reducer that returns the value of an expression from the record that sorts first by another
+        /// expression (<c>FIRST_VALUE ... BY</c>).
+        /// </summary>
+        /// <param name="expression">The expression whose value is returned.</param>
+        /// <param name="by">The expression and direction that choose the record. Ties keep the first record encountered.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer FirstValue(ValkeyValue expression, AggregateSortExpression by)
         {
-            if (by.IsNull && order != SortOrder.Default)
+            List<ValkeyValue> expressions = [expression, ValkeyLiterals.BY, by.Expression];
+            switch (by.Order)
             {
-                throw new ArgumentException($"{nameof(order)} requires {nameof(by)} to be set.");
+                case SortOrder.Ascending:
+                    expressions.Add(ValkeyLiterals.ASC);
+                    break;
+                case SortOrder.Descending:
+                    expressions.Add(ValkeyLiterals.DESC);
+                    break;
+                case SortOrder.Default:
+                default:
+                    break;
             }
 
-            List<ValkeyValue> expressions = [field];
-            if (!by.IsNull)
-            {
-                expressions.Add(ValkeyLiterals.BY);
-                expressions.Add(by);
-                switch (order)
-                {
-                    case SortOrder.Ascending:
-                        expressions.Add(ValkeyLiterals.ASC);
-                        break;
-                    case SortOrder.Descending:
-                        expressions.Add(ValkeyLiterals.DESC);
-                        break;
-                    case SortOrder.Default:
-                    default:
-                        break;
-                }
-            }
-
-            return new() { Function = ReducerFunction.FirstValue, Expressions = expressions, Name = name };
+            return Create(ReducerFunction.FirstValue, [.. expressions]);
         }
 
         /// <summary>
-        /// Creates a <c>RANDOM_SAMPLE</c> reducer, which returns a uniform random sample of up to
-        /// <paramref name="size"/> values of <paramref name="field"/> from the records in a group,
-        /// using reservoir sampling.
+        /// Creates a reducer that returns a uniform random sample of the values of an expression (<c>RANDOM_SAMPLE</c>).
         /// </summary>
-        /// <param name="field">The property to sample values from.</param>
-        /// <param name="size">
-        /// The maximum number of values to sample. Must be a non-negative integer no greater than
-        /// 1000; the server rejects values outside this range.
-        /// </param>
-        /// <param name="name">
-        /// A user defined property name for the reducer. If not provided, the server generates a default name.
-        /// </param>
-        public static AggregateReducer RandomSample(ValkeyValue field, long size, ValkeyValue name = default) => new() { Function = ReducerFunction.RandomSample, Expressions = [field, size.ToGlideString()], Name = name };
+        /// <param name="expression">The expression to sample.</param>
+        /// <param name="size">The maximum number of values to sample. The server rejects values outside the range 0 to 1000.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer RandomSample(ValkeyValue expression, long size)
+            => Create(ReducerFunction.RandomSample, expression, size);
+
+        /// <summary>
+        /// Returns a copy of this reducer that stores its result in a property with the given name (<c>AS</c>).
+        /// </summary>
+        /// <param name="name">The name of the output property.</param>
+        /// <returns>The reducer with the name set.</returns>
+        public AggregateReducer As(ValkeyValue name)
+            => new() { Function = Function, Expressions = Expressions, Name = name };
 
         /// <summary>
         /// Converts to command arguments.
@@ -411,6 +457,9 @@ public static partial class Ft
 
             return [.. args];
         }
+
+        private static AggregateReducer Create(ReducerFunction function, params ValkeyValue[] expressions)
+            => new() { Function = function, Expressions = expressions };
     }
 
     /// <summary>

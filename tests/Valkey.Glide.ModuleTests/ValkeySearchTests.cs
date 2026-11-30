@@ -212,7 +212,7 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
                     new Ft.AggregateGroupBy
                     {
                         Fields = ["@category"],
-                        Reducers = [Ft.AggregateReducer.ToList("@price", "prices")],
+                        Reducers = [Ft.AggregateReducer.ToList("@price").As("prices")],
                     },
                 ],
             });
@@ -256,7 +256,7 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
                     new Ft.AggregateGroupBy
                     {
                         Fields = ["@category"],
-                        Reducers = [Ft.AggregateReducer.RandomSample("@price", 3, "sample")],
+                        Reducers = [Ft.AggregateReducer.RandomSample("@price", 3).As("sample")],
                     },
                 ],
             });

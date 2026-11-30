@@ -401,19 +401,17 @@ public class FtCommandTests
         CmdAssert.Equal(
             RequestType.FtAggregate,
             ["idx", "*", "GROUPBY", "1", "@c", "REDUCE", "TOLIST", "1", "@color", "AS", "colors"],
-            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { Clauses = [new Ft.AggregateGroupBy { Fields = ["@c"], Reducers = [Ft.AggregateReducer.ToList("@color", "colors")] }] }));
+            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { Clauses = [new Ft.AggregateGroupBy { Fields = ["@c"], Reducers = [Ft.AggregateReducer.ToList("@color").As("colors")] }] }));
 
         CmdAssert.Equal(
             RequestType.FtAggregate,
             ["idx", "*", "GROUPBY", "1", "@c", "REDUCE", "FIRST_VALUE", "4", "@title", "BY", "@price", "DESC", "AS", "most_expensive"],
-            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { Clauses = [new Ft.AggregateGroupBy { Fields = ["@c"], Reducers = [Ft.AggregateReducer.FirstValue("@title", by: "@price", order: SortOrder.Descending, name: "most_expensive")] }] }));
+            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { Clauses = [new Ft.AggregateGroupBy { Fields = ["@c"], Reducers = [Ft.AggregateReducer.FirstValue("@title", new Ft.AggregateSortExpression { Expression = "@price", Order = SortOrder.Descending }).As("most_expensive")] }] }));
 
         CmdAssert.Equal(
             RequestType.FtAggregate,
             ["idx", "*", "GROUPBY", "1", "@c", "REDUCE", "RANDOM_SAMPLE", "2", "@score", "5", "AS", "sample"],
-            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { Clauses = [new Ft.AggregateGroupBy { Fields = ["@c"], Reducers = [Ft.AggregateReducer.RandomSample("@score", 5, "sample")] }] }));
-
-        _ = Assert.Throws<ArgumentException>(() => Ft.AggregateReducer.FirstValue("@title", order: SortOrder.Descending));
+            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { Clauses = [new Ft.AggregateGroupBy { Fields = ["@c"], Reducers = [Ft.AggregateReducer.RandomSample("@score", 5).As("sample")] }] }));
     }
 
     [Fact]
@@ -574,9 +572,26 @@ public class FtCommandTests
     [Fact]
     public void AggregateReducer_Factories_ReportTheirOwnFunction()
     {
+        Assert.Equal(Ft.ReducerFunction.Count, Ft.AggregateReducer.Count().Function);
+        Assert.Equal(Ft.ReducerFunction.CountDistinct, Ft.AggregateReducer.CountDistinct("@f").Function);
+        Assert.Equal(Ft.ReducerFunction.Sum, Ft.AggregateReducer.Sum("@f").Function);
+        Assert.Equal(Ft.ReducerFunction.Min, Ft.AggregateReducer.Min("@f").Function);
+        Assert.Equal(Ft.ReducerFunction.Max, Ft.AggregateReducer.Max("@f").Function);
+        Assert.Equal(Ft.ReducerFunction.Avg, Ft.AggregateReducer.Avg("@f").Function);
+        Assert.Equal(Ft.ReducerFunction.Stddev, Ft.AggregateReducer.Stddev("@f").Function);
         Assert.Equal(Ft.ReducerFunction.ToList, Ft.AggregateReducer.ToList("@f").Function);
         Assert.Equal(Ft.ReducerFunction.FirstValue, Ft.AggregateReducer.FirstValue("@f").Function);
         Assert.Equal(Ft.ReducerFunction.RandomSample, Ft.AggregateReducer.RandomSample("@f", 10).Function);
+    }
+
+    [Fact]
+    public void AggregateReducer_Factories_EmitReduceArguments()
+    {
+        Assert.Equal(["REDUCE", "COUNT", "0"], Ft.AggregateReducer.Count().ToArgs().ToStrings());
+        Assert.Equal(["REDUCE", "SUM", "1", "@f", "AS", "total"], Ft.AggregateReducer.Sum("@f").As("total").ToArgs().ToStrings());
+        Assert.Equal(["REDUCE", "FIRST_VALUE", "1", "@f"], Ft.AggregateReducer.FirstValue("@f").ToArgs().ToStrings());
+        Assert.Equal(["REDUCE", "FIRST_VALUE", "3", "@f", "BY", "@g"], Ft.AggregateReducer.FirstValue("@f", new Ft.AggregateSortExpression { Expression = "@g" }).ToArgs().ToStrings());
+        Assert.Equal(["REDUCE", "FIRST_VALUE", "4", "@f", "BY", "@g", "ASC"], Ft.AggregateReducer.FirstValue("@f", new Ft.AggregateSortExpression { Expression = "@g", Order = SortOrder.Ascending }).ToArgs().ToStrings());
     }
 
     [Fact]
