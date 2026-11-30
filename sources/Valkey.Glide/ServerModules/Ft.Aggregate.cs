@@ -126,8 +126,6 @@ public static partial class Ft
     /// <param name="query">The search query expression.</param>
     /// <param name="options">Additional options for the aggregation command.</param>
     /// <returns>An array of result row dictionaries</returns>
-    /// <exception cref="ArgumentException">Thrown if <see cref="AggregateOptions.WithCursorOptions"/> is set; use <see cref="AggregateWithCursorAsync"/> to page results.</exception>
-    /// <remarks>
     /// <example>
     /// <code>
     /// await Ft.CreateAsync(client, "index",
@@ -156,9 +154,75 @@ public static partial class Ft
     /// Console.WriteLine($"{rows[1]["category"]}: {rows[1]["count"]}");  // "hardware: 1"
     /// </code>
     /// </example>
-    /// </remarks>
     public static Task<IDictionary<ValkeyValue, ValkeyValue>[]> AggregateAsync(BaseClient client, ValkeyKey index, ValkeyValue query, AggregateOptions options)
         => client.Command(Request.FtAggregate(index, query, options));
+
+    /// <summary>
+    /// Runs an aggregate command against an index and returns the results one page at a time.
+    /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
+    /// <param name="client">The client to execute the command.</param>
+    /// <param name="index">The name of the index to aggregate.</param>
+    /// <param name="query">The search query expression.</param>
+    /// <param name="cursorOptions">The paging options of the cursor to open.</param>
+    /// <returns>
+    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync"/> for the next page
+    /// (<c>0</c> once the cursor is exhausted).
+    /// </returns>
+    /// <example>
+    /// <code>
+    /// await Ft.CreateAsync(client, "index", [new Ft.CreateTextField("name")], new Ft.CreateOptions { Prefixes = ["item:"] });
+    /// await client.HashSetAsync("item:1", [new("name", "Widget")]);
+    /// await client.HashSetAsync("item:2", [new("name", "Gadget")]);
+    /// await client.HashSetAsync("item:3", [new("name", "Wrench")]);
+    ///
+    /// var page = await Ft.AggregateAsync(client, "index", "*", new Ft.CursorOptions { Count = 2 });
+    ///
+    /// Console.WriteLine(page.Rows.Length);  // 2
+    /// Console.WriteLine(page.CursorId != 0);  // True
+    /// </code>
+    /// </example>
+    /// <remarks>
+    /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
+    /// read-from configuration, because a cursor is a node-local resource.
+    /// </remarks>
+    public static Task<CursorResult> AggregateAsync(BaseClient client, ValkeyKey index, ValkeyValue query, CursorOptions cursorOptions)
+        => client.Command(Request.FtAggregateWithCursor(index, query, null, cursorOptions));
+
+    /// <summary>
+    /// Runs an aggregate command against an index with additional options and returns the results one page at a time.
+    /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
+    /// <param name="client">The client to execute the command.</param>
+    /// <param name="index">The name of the index to aggregate.</param>
+    /// <param name="query">The search query expression.</param>
+    /// <param name="options">Additional options for the aggregation command.</param>
+    /// <param name="cursorOptions">The paging options of the cursor to open.</param>
+    /// <returns>
+    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync"/> for the next page
+    /// (<c>0</c> once the cursor is exhausted).
+    /// </returns>
+    /// <example>
+    /// <code>
+    /// await Ft.CreateAsync(client, "index", [new Ft.CreateTextField("name")], new Ft.CreateOptions { Prefixes = ["item:"] });
+    /// await client.HashSetAsync("item:1", [new("name", "Widget")]);
+    /// await client.HashSetAsync("item:2", [new("name", "Gadget")]);
+    /// await client.HashSetAsync("item:3", [new("name", "Wrench")]);
+    ///
+    /// var page = await Ft.AggregateAsync(client, "index", "*",
+    ///     new Ft.AggregateOptions { LoadFields = ["name"] },
+    ///     new Ft.CursorOptions { Count = 2 });
+    ///
+    /// Console.WriteLine(page.Rows.Length);  // 2
+    /// Console.WriteLine(page.Rows[0].ContainsKey("name"));  // True
+    /// </code>
+    /// </example>
+    /// <remarks>
+    /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
+    /// read-from configuration, because a cursor is a node-local resource.
+    /// </remarks>
+    public static Task<CursorResult> AggregateAsync(BaseClient client, ValkeyKey index, ValkeyValue query, AggregateOptions options, CursorOptions cursorOptions)
+        => client.Command(Request.FtAggregateWithCursor(index, query, options, cursorOptions));
 
     #endregion
     #region Private Methods
@@ -551,48 +615,6 @@ public static partial class Ft
     }
 
     /// <summary>
-    /// The <c>WITHCURSOR</c> option, requesting a paged reply instead of the whole result set at once.
-    /// Shared between FT.AGGREGATE and FT.HYBRID -- the option's grammar (<code>WITHCURSOR [COUNT n]
-    /// [MAXIDLE ms]</code>) and reply shape are identical regardless of which command opened the cursor.
-    /// A paged query, and every subsequent <see cref="CursorReadAsync"/>/<see cref="CursorDelAsync"/>
-    /// against the cursor it opens, is pinned to the PRIMARY of the index's slot regardless of the
-    /// client's read-from configuration -- a cursor is a per-process, node-local resource, and this
-    /// is a deliberate, documented exception to GLIDE's normal read routing.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR</seealso>
-    public sealed class WithCursor
-    {
-        /// <summary>
-        /// The number of rows to return per page, or <see langword="null"/> for server default.
-        /// </summary>
-        public long? Count { get; init; }
-
-        /// <summary>
-        /// How long (in milliseconds) the cursor may sit idle between reads before the server
-        /// discards it, or <see langword="null"/> for server default.
-        /// </summary>
-        public long? MaxIdle { get; init; }
-
-        internal GlideString[] ToArgs()
-        {
-            List<GlideString> args = [ValkeyLiterals.WITHCURSOR];
-            if (Count.HasValue)
-            {
-                args.Add(ValkeyLiterals.COUNT);
-                args.Add(Count.Value.ToGlideString());
-            }
-
-            if (MaxIdle.HasValue)
-            {
-                args.Add(ValkeyLiterals.MAXIDLE);
-                args.Add(MaxIdle.Value.ToGlideString());
-            }
-
-            return [.. args];
-        }
-    }
-
-    /// <summary>
     /// Options for an aggregate command.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
@@ -677,13 +699,6 @@ public static partial class Ft
         /// Has no visible effect unless combined with <see cref="AddScores"/>.
         /// </summary>
         public ValkeyValue Scorer { get; init; }
-
-        /// <summary>
-        /// Requests a paged reply instead of the whole result set at once. See <see cref="WithCursor"/>.
-        /// Only <see cref="AggregateWithCursorAsync"/> accepts this option. <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, AggregateOptions)"/>
-        /// throws <see cref="ArgumentException"/> when it is set.
-        /// </summary>
-        public WithCursor? WithCursorOptions { get; init; }
 
         #endregion
     }

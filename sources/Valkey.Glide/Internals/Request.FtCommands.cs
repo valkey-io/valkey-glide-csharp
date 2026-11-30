@@ -29,17 +29,10 @@ internal static partial class Request
         => new(RequestType.FtSearch, [indexName, query, .. ToArgs(options)], false, data => ParseFtSearchResponse(data, options));
 
     public static Cmd<object[], IDictionary<ValkeyValue, ValkeyValue>[]> FtAggregate(ValkeyKey indexName, ValkeyValue query, Ft.AggregateOptions? options = null)
-    {
-        if (options?.WithCursorOptions is not null)
-        {
-            throw new ArgumentException($"{nameof(Ft.AggregateOptions.WithCursorOptions)} is set; use {nameof(Ft.AggregateWithCursorAsync)} to page results.");
-        }
+        => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options)], false, ParseFtAggregateResponse);
 
-        return new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options)], false, ParseFtAggregateResponse);
-    }
-
-    public static Cmd<object?, Ft.CursorResult> FtAggregateWithCursor(ValkeyKey indexName, ValkeyValue query, Ft.AggregateOptions options)
-        => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options), .. (options.WithCursorOptions ?? new Ft.WithCursor()).ToArgs()], true, ParseCursorWrappedAggregateResponse, true);
+    public static Cmd<object?, Ft.CursorResult> FtAggregateWithCursor(ValkeyKey indexName, ValkeyValue query, Ft.AggregateOptions? options, Ft.CursorOptions cursorOptions)
+        => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options), .. cursorOptions.ToArgs()], true, ParseCursorWrappedAggregateResponse, true);
 
     public static Cmd<object?, Ft.CursorResult> FtCursorRead(ValkeyKey indexName, long cursorId, long? count)
     {
@@ -57,17 +50,10 @@ internal static partial class Request
         => Simple<string>(RequestType.FtCursorDel, [indexName, cursorId.ToGlideString()]);
 
     public static Cmd<object?, IDictionary<ValkeyValue, ValkeyValue>[]> FtHybrid(ValkeyKey indexName, Ft.HybridSearchArm searchArm, Ft.HybridVsimArm vsimArm, Ft.HybridOptions? options = null)
-    {
-        if (options?.WithCursorOptions is not null)
-        {
-            throw new ArgumentException($"{nameof(Ft.HybridOptions.WithCursorOptions)} is set; use {nameof(Ft.HybridWithCursorAsync)} to page results.");
-        }
+        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, searchArm, vsimArm, options, cursorOptions: null), true, data => data is null ? [] : ParseFtAggregateResponse((object[])data), true);
 
-        return new(RequestType.FtHybrid, BuildHybridArgs(indexName, searchArm, vsimArm, options, withCursor: false), true, data => data is null ? [] : ParseFtAggregateResponse((object[])data), true);
-    }
-
-    public static Cmd<object?, Ft.CursorResult> FtHybridWithCursor(ValkeyKey indexName, Ft.HybridSearchArm searchArm, Ft.HybridVsimArm vsimArm, Ft.HybridOptions options)
-        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, searchArm, vsimArm, options, withCursor: true), true, ParseCursorWrappedAggregateResponse, true);
+    public static Cmd<object?, Ft.CursorResult> FtHybridWithCursor(ValkeyKey indexName, Ft.HybridSearchArm searchArm, Ft.HybridVsimArm vsimArm, Ft.HybridOptions? options, Ft.CursorOptions cursorOptions)
+        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, searchArm, vsimArm, options, cursorOptions), true, ParseCursorWrappedAggregateResponse, true);
 
     public static Cmd<object, Ft.InfoLocalResult> FtInfoLocal(ValkeyKey indexName, Ft.InfoOptions? options = null)
         => new(RequestType.FtInfo, [indexName, ValkeyLiterals.LOCAL, .. ToArgs(options)], false, ParseFtInfoLocalResponse);
@@ -791,7 +777,7 @@ internal static partial class Request
         return new Ft.CursorResult { Rows = ParseFtAggregateResponse(rows), CursorId = cursorId };
     }
 
-    private static GlideString[] BuildHybridArgs(ValkeyKey indexName, Ft.HybridSearchArm searchArm, Ft.HybridVsimArm vsimArm, Ft.HybridOptions? options, bool withCursor)
+    private static GlideString[] BuildHybridArgs(ValkeyKey indexName, Ft.HybridSearchArm searchArm, Ft.HybridVsimArm vsimArm, Ft.HybridOptions? options, Ft.CursorOptions? cursorOptions)
     {
         List<GlideString> args = [indexName, .. searchArm.ToArgs()];
 
@@ -850,9 +836,9 @@ internal static partial class Request
             args.AddRange(clause.ToArgs());
         }
 
-        if (withCursor)
+        if (cursorOptions is not null)
         {
-            args.AddRange((tailOptions.WithCursorOptions ?? new Ft.WithCursor()).ToArgs());
+            args.AddRange(cursorOptions.ToArgs());
         }
 
         if (tailOptions.Dialect.HasValue)

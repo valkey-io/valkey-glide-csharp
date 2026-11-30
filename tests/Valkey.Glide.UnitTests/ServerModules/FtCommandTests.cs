@@ -396,7 +396,7 @@ public class FtCommandTests
         CmdAssert.Equal(
             RequestType.FtAggregate,
             ["idx", "*", "WITHCURSOR", "COUNT", "10", "MAXIDLE", "1000"],
-            Request.FtAggregateWithCursor("idx", "*", new Ft.AggregateOptions { WithCursorOptions = new Ft.WithCursor { Count = 10, MaxIdle = 1000 } }));
+            Request.FtAggregateWithCursor("idx", "*", null, new Ft.CursorOptions { Count = 10, MaxIdle = 1000 }));
 
         CmdAssert.Equal(
             RequestType.FtAggregate,
@@ -470,9 +470,9 @@ public class FtCommandTests
             {
                 Combine = new Ft.HybridRrf { Constant = 60 },
                 LoadFields = [new Ft.LoadField("title")],
-                WithCursorOptions = new Ft.WithCursor { Count = 10 },
                 Params = new Dictionary<ValkeyValue, ValkeyValue> { ["qv"] = "rawbytes" },
-            })
+            },
+            new Ft.CursorOptions { Count = 10 })
             .Args
             .ToStrings();
 
@@ -603,31 +603,21 @@ public class FtCommandTests
     }
 
     [Fact]
-    public void FtAggregate_WithCursorOptions_ThrowsArgumentException() => _ = Assert.Throws<ArgumentException>(() =>
-        Request.FtAggregate("idx", "*", new Ft.AggregateOptions { WithCursorOptions = new Ft.WithCursor { Count = 10 } }));
-
-    [Fact]
-    public void FtAggregateWithCursor_WithoutCursorOptions_EmitsBareWithCursor() => CmdAssert.Equal(
+    public void FtAggregateWithCursor_DefaultCursorOptions_EmitsBareWithCursor() => CmdAssert.Equal(
         RequestType.FtAggregate,
         ["idx", "*", "WITHCURSOR"],
-        Request.FtAggregateWithCursor("idx", "*", new Ft.AggregateOptions()));
+        Request.FtAggregateWithCursor("idx", "*", new Ft.AggregateOptions(), new Ft.CursorOptions()));
 
     [Fact]
-    public void FtHybrid_WithCursorOptions_ThrowsArgumentException() => _ = Assert.Throws<ArgumentException>(() => Request.FtHybrid(
-        "idx",
-        new Ft.HybridSearchArm { Query = "*" },
-        new Ft.HybridVsimArm { Field = "vec", Vector = "$qv" },
-        new Ft.HybridOptions { WithCursorOptions = new Ft.WithCursor() }));
-
-    [Fact]
-    public void FtHybridWithCursor_WithoutCursorOptions_EmitsBareWithCursor() => CmdAssert.Equal(
+    public void FtHybridWithCursor_DefaultCursorOptions_EmitsBareWithCursor() => CmdAssert.Equal(
         RequestType.FtHybrid,
         ["idx", "SEARCH", "*", "VSIM", "@vec", "$qv", "WITHCURSOR"],
         Request.FtHybridWithCursor(
             "idx",
             new Ft.HybridSearchArm { Query = "*" },
             new Ft.HybridVsimArm { Field = "vec", Vector = "$qv" },
-            new Ft.HybridOptions()));
+            new Ft.HybridOptions(),
+            new Ft.CursorOptions()));
 
     [Fact]
     public void FtAggregate_ArrayValuedReducer_RendersValidJsonWithEscapesAndNesting()
@@ -711,7 +701,7 @@ public class FtCommandTests
             42L,
         ];
 
-        var result = Request.FtAggregateWithCursor("idx", "*", new Ft.AggregateOptions { WithCursorOptions = new Ft.WithCursor() }).Converter(reply)!;
+        var result = Request.FtAggregateWithCursor("idx", "*", null, new Ft.CursorOptions()).Converter(reply)!;
 
         Assert.Equal(42L, result.CursorId);
         _ = Assert.Single(result.Rows);

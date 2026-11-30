@@ -554,11 +554,12 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
         await SearchIndexing.WaitForIndexingAsync(client, index);
 
         HashSet<string> seenKeys = [];
-        var page = await Ft.AggregateWithCursorAsync(
+        var page = await Ft.AggregateAsync(
             client,
             index,
             "*",
-            new Ft.AggregateOptions { LoadFields = ["__key"], WithCursorOptions = new Ft.WithCursor { Count = 2 } });
+            new Ft.AggregateOptions { LoadFields = ["__key"] },
+            new Ft.CursorOptions { Count = 2 });
         foreach (var row in page.Rows)
         {
             _ = seenKeys.Add(row[(ValkeyValue)"__key"].ToString()!);
@@ -589,11 +590,11 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
 
         await SearchIndexing.WaitForIndexingAsync(client, index);
 
-        var page = await Ft.AggregateWithCursorAsync(
+        var page = await Ft.AggregateAsync(
             client,
             index,
             "*",
-            new Ft.AggregateOptions { WithCursorOptions = new Ft.WithCursor { Count = 1 } });
+            new Ft.CursorOptions { Count = 1 });
         Assert.NotEqual(0, page.CursorId);
         long openCursorId = page.CursorId;
 
@@ -933,7 +934,7 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
         await SearchIndexing.WaitForIndexingAsync(client, index);
 
         HashSet<string> seenKeys = [];
-        var page = await Ft.HybridWithCursorAsync(
+        var page = await Ft.HybridAsync(
             client,
             index,
             new Ft.HybridSearchArm { Query = "hello world" },
@@ -942,8 +943,8 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
             {
                 Combine = new Ft.HybridRrf(),
                 Clauses = [new Ft.AggregateLimit { Offset = 0, Count = 10 }],
-                WithCursorOptions = new Ft.WithCursor { Count = 2 },
-            });
+            },
+            new Ft.CursorOptions { Count = 2 });
         foreach (var row in page.Rows)
         {
             _ = seenKeys.Add(row[(ValkeyValue)"__key"].ToString()!);
@@ -1139,11 +1140,12 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
             await SearchIndexing.WaitForIndexingAsync(client, index);
 
             HashSet<string> seenKeys = [];
-            var page = await Ft.AggregateWithCursorAsync(
+            var page = await Ft.AggregateAsync(
                 client,
                 index,
                 "*",
-                new Ft.AggregateOptions { LoadFields = ["__key"], WithCursorOptions = new Ft.WithCursor { Count = 2 } });
+                new Ft.AggregateOptions { LoadFields = ["__key"] },
+                new Ft.CursorOptions { Count = 2 });
             foreach (var row in page.Rows)
             {
                 _ = seenKeys.Add(row[(ValkeyValue)"__key"].ToString()!);

@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Valkey Search 1.3 support: `Ft.HybridAsync`/`Ft.HybridWithCursorAsync` (FT.HYBRID), cursor paging
-  (`Ft.AggregateWithCursorAsync`, `Ft.CursorReadAsync`, `Ft.CursorDelAsync`), scoring (`WITHSCORES`,
+- Valkey Search 1.3 support: `Ft.HybridAsync` (FT.HYBRID), cursor paging
+  (`Ft.CursorOptions` overloads of `Ft.AggregateAsync` and `Ft.HybridAsync`, `Ft.CursorReadAsync`, `Ft.CursorDelAsync`), scoring (`WITHSCORES`,
   `SCORER`, `ADDSCORES`), `INKEYS`, `COUNT`, `TOLIST`/`FIRST_VALUE`/`RANDOM_SAMPLE` reducers,
   `FLOAT16`/`BFLOAT16` vectors, `FILTER`, `SCORE_FIELD`, `NOHL`, `UNF`, and `LOAD ... AS` aliases.
   See the [Valkey Search documentation](https://valkey.io/docs/topics/search/) for command details.

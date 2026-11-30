@@ -35,63 +35,163 @@ public static partial class Ft
     #region Public Methods
 
     /// <summary>
-    /// Combines a text/tag/numeric query (the SEARCH arm) with a vector similarity search
-    /// (the VSIM arm) in a single query, fusing both arms' results into one ranked reply.
+    /// Combines a text, tag or numeric query with a vector similarity search and returns the fused, ranked results.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     /// <param name="client">The client to execute the command.</param>
     /// <param name="index">The name of the index to query.</param>
-    /// <param name="searchArm">The text/tag/numeric query arm. See <see cref="HybridSearchArm"/>.</param>
-    /// <param name="vsimArm">The vector similarity search arm. See <see cref="HybridVsimArm"/>.</param>
+    /// <param name="searchArm">The text, tag or numeric query.</param>
+    /// <param name="vsimArm">The vector similarity search.</param>
     /// <returns>
-    /// An array of result row dictionaries, after both arms' results have been fused. With no LOAD
-    /// clause (the default), each row contains just the document key and the fused score.
+    /// An array of result row dictionaries. Without a <c>LOAD</c> clause, each row contains only the document key
+    /// and the fused score.
     /// </returns>
+    /// <example>
+    /// <code>
+    /// await Ft.CreateAsync(client, "index",
+    ///     [
+    ///         new Ft.CreateTextField("title"),
+    ///         new Ft.CreateVectorFieldFlat { Identifier = "vec", Dimensions = 2, DistanceMetric = Ft.DistanceMetric.Euclidean },
+    ///     ],
+    ///     new Ft.CreateOptions { Prefixes = ["item:"] });
+    /// byte[] ToBytes(params float[] values) => values.SelectMany(BitConverter.GetBytes).ToArray();
+    /// await client.HashSetAsync("item:1", [new("title", "hello world"), new("vec", ToBytes(0f, 0f))]);
+    /// await client.HashSetAsync("item:2", [new("title", "hello there"), new("vec", ToBytes(1f, 1f))]);
+    /// await client.HashSetAsync("item:3", [new("title", "goodbye"), new("vec", ToBytes(5f, 5f))]);
+    ///
+    /// var rows = await Ft.HybridAsync(client, "index",
+    ///     new Ft.HybridSearchArm { Query = "hello" },
+    ///     new Ft.HybridVsimArm { Field = "vec", Vector = ToBytes(0f, 0f), K = 3 });
+    ///
+    /// Console.WriteLine(rows.Length);  // 3
+    /// Console.WriteLine(rows[0].ContainsKey("__key"));  // True
+    /// </code>
+    /// </example>
     public static Task<IDictionary<ValkeyValue, ValkeyValue>[]> HybridAsync(BaseClient client, ValkeyKey index, HybridSearchArm searchArm, HybridVsimArm vsimArm)
         => client.Command(Request.FtHybrid(index, searchArm, vsimArm));
 
     /// <summary>
-    /// Combines a text/tag/numeric query (the SEARCH arm) with a vector similarity search
-    /// (the VSIM arm) in a single query, fusing both arms' results into one ranked reply.
+    /// Combines a text, tag or numeric query with a vector similarity search, using additional options,
+    /// and returns the fused, ranked results.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     /// <param name="client">The client to execute the command.</param>
     /// <param name="index">The name of the index to query.</param>
-    /// <param name="searchArm">The text/tag/numeric query arm. See <see cref="HybridSearchArm"/>.</param>
-    /// <param name="vsimArm">The vector similarity search arm. See <see cref="HybridVsimArm"/>.</param>
-    /// <param name="options">
-    /// Options covering COMBINE, LOAD, FILTER/LIMIT/GROUPBY/SORTBY/APPLY clauses, LOCALONLY,
-    /// TIMEOUT, PARAMS and DIALECT. For <c>WITHCURSOR</c>, use <see cref="HybridWithCursorAsync"/> instead.
-    /// </param>
-    /// <returns>
-    /// An array of result row dictionaries, after both arms' results have been fused and any
-    /// clauses in <paramref name="options"/> applied.
-    /// </returns>
-    /// <exception cref="ArgumentException">Thrown if <see cref="HybridOptions.WithCursorOptions"/> is set; use <see cref="HybridWithCursorAsync"/> to page results.</exception>
+    /// <param name="searchArm">The text, tag or numeric query.</param>
+    /// <param name="vsimArm">The vector similarity search.</param>
+    /// <param name="options">Additional options for the hybrid query.</param>
+    /// <returns>An array of result row dictionaries, with any clauses in <paramref name="options"/> applied.</returns>
+    /// <example>
+    /// <code>
+    /// await Ft.CreateAsync(client, "index",
+    ///     [
+    ///         new Ft.CreateTextField("title"),
+    ///         new Ft.CreateVectorFieldFlat { Identifier = "vec", Dimensions = 2, DistanceMetric = Ft.DistanceMetric.Euclidean },
+    ///     ],
+    ///     new Ft.CreateOptions { Prefixes = ["item:"] });
+    /// byte[] ToBytes(params float[] values) => values.SelectMany(BitConverter.GetBytes).ToArray();
+    /// await client.HashSetAsync("item:1", [new("title", "hello world"), new("vec", ToBytes(0f, 0f))]);
+    /// await client.HashSetAsync("item:2", [new("title", "hello there"), new("vec", ToBytes(1f, 1f))]);
+    /// await client.HashSetAsync("item:3", [new("title", "goodbye"), new("vec", ToBytes(5f, 5f))]);
+    ///
+    /// var rows = await Ft.HybridAsync(client, "index",
+    ///     new Ft.HybridSearchArm { Query = "hello" },
+    ///     new Ft.HybridVsimArm { Field = "vec", Vector = ToBytes(0f, 0f), K = 3 },
+    ///     new Ft.HybridOptions { Combine = new Ft.HybridRrf { Constant = 60 }, LoadFields = ["title"] });
+    ///
+    /// Console.WriteLine(rows[0]["title"]);  // "hello world"
+    /// </code>
+    /// </example>
     public static Task<IDictionary<ValkeyValue, ValkeyValue>[]> HybridAsync(BaseClient client, ValkeyKey index, HybridSearchArm searchArm, HybridVsimArm vsimArm, HybridOptions options)
         => client.Command(Request.FtHybrid(index, searchArm, vsimArm, options));
 
     /// <summary>
-    /// Runs <see cref="HybridAsync(BaseClient, ValkeyKey, HybridSearchArm, HybridVsimArm, HybridOptions)"/> with a paged reply
-    /// (<c>WITHCURSOR</c>) always requested, returning the first page of rows and the cursor id directly,
-    /// rather than through the plain-row shape <see cref="HybridAsync(BaseClient, ValkeyKey, HybridSearchArm, HybridVsimArm, HybridOptions)"/> returns.
+    /// Combines a text, tag or numeric query with a vector similarity search and returns the fused results
+    /// one page at a time.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     /// <param name="client">The client to execute the command.</param>
     /// <param name="index">The name of the index to query.</param>
-    /// <param name="searchArm">The text/tag/numeric query arm. See <see cref="HybridSearchArm"/>.</param>
-    /// <param name="vsimArm">The vector similarity search arm. See <see cref="HybridVsimArm"/>.</param>
-    /// <param name="options">
-    /// Options for the hybrid query. <see cref="HybridOptions.WithCursorOptions"/> is optional;
-    /// when it is null the cursor opens with server defaults.
-    /// </param>
-    /// <returns>A <see cref="CursorResult"/> with the first page of rows and the cursor id.</returns>
+    /// <param name="searchArm">The text, tag or numeric query.</param>
+    /// <param name="vsimArm">The vector similarity search.</param>
+    /// <param name="cursorOptions">The paging options of the cursor to open.</param>
+    /// <returns>
+    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync"/> for the next page
+    /// (<c>0</c> once the cursor is exhausted).
+    /// </returns>
+    /// <example>
+    /// <code>
+    /// await Ft.CreateAsync(client, "index",
+    ///     [
+    ///         new Ft.CreateTextField("title"),
+    ///         new Ft.CreateVectorFieldFlat { Identifier = "vec", Dimensions = 2, DistanceMetric = Ft.DistanceMetric.Euclidean },
+    ///     ],
+    ///     new Ft.CreateOptions { Prefixes = ["item:"] });
+    /// byte[] ToBytes(params float[] values) => values.SelectMany(BitConverter.GetBytes).ToArray();
+    /// await client.HashSetAsync("item:1", [new("title", "hello world"), new("vec", ToBytes(0f, 0f))]);
+    /// await client.HashSetAsync("item:2", [new("title", "hello there"), new("vec", ToBytes(1f, 1f))]);
+    /// await client.HashSetAsync("item:3", [new("title", "goodbye"), new("vec", ToBytes(5f, 5f))]);
+    ///
+    /// var page = await Ft.HybridAsync(client, "index",
+    ///     new Ft.HybridSearchArm { Query = "hello" },
+    ///     new Ft.HybridVsimArm { Field = "vec", Vector = ToBytes(0f, 0f), K = 3 },
+    ///     new Ft.CursorOptions { Count = 2 });
+    ///
+    /// Console.WriteLine(page.Rows.Length);  // 2
+    /// Console.WriteLine(page.CursorId != 0);  // True
+    /// </code>
+    /// </example>
     /// <remarks>
-    /// Routed to the PRIMARY of <paramref name="index"/>'s slot in cluster mode, regardless of the
-    /// client's read-from configuration -- a cursor is a per-process, node-local resource.
+    /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
+    /// read-from configuration, because a cursor is a node-local resource.
     /// </remarks>
-    public static Task<CursorResult> HybridWithCursorAsync(BaseClient client, ValkeyKey index, HybridSearchArm searchArm, HybridVsimArm vsimArm, HybridOptions options)
-        => client.Command(Request.FtHybridWithCursor(index, searchArm, vsimArm, options));
+    public static Task<CursorResult> HybridAsync(BaseClient client, ValkeyKey index, HybridSearchArm searchArm, HybridVsimArm vsimArm, CursorOptions cursorOptions)
+        => client.Command(Request.FtHybridWithCursor(index, searchArm, vsimArm, null, cursorOptions));
+
+    /// <summary>
+    /// Combines a text, tag or numeric query with a vector similarity search, using additional options,
+    /// and returns the fused results one page at a time.
+    /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
+    /// <param name="client">The client to execute the command.</param>
+    /// <param name="index">The name of the index to query.</param>
+    /// <param name="searchArm">The text, tag or numeric query.</param>
+    /// <param name="vsimArm">The vector similarity search.</param>
+    /// <param name="options">Additional options for the hybrid query.</param>
+    /// <param name="cursorOptions">The paging options of the cursor to open.</param>
+    /// <returns>
+    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync"/> for the next page
+    /// (<c>0</c> once the cursor is exhausted).
+    /// </returns>
+    /// <example>
+    /// <code>
+    /// await Ft.CreateAsync(client, "index",
+    ///     [
+    ///         new Ft.CreateTextField("title"),
+    ///         new Ft.CreateVectorFieldFlat { Identifier = "vec", Dimensions = 2, DistanceMetric = Ft.DistanceMetric.Euclidean },
+    ///     ],
+    ///     new Ft.CreateOptions { Prefixes = ["item:"] });
+    /// byte[] ToBytes(params float[] values) => values.SelectMany(BitConverter.GetBytes).ToArray();
+    /// await client.HashSetAsync("item:1", [new("title", "hello world"), new("vec", ToBytes(0f, 0f))]);
+    /// await client.HashSetAsync("item:2", [new("title", "hello there"), new("vec", ToBytes(1f, 1f))]);
+    /// await client.HashSetAsync("item:3", [new("title", "goodbye"), new("vec", ToBytes(5f, 5f))]);
+    ///
+    /// var page = await Ft.HybridAsync(client, "index",
+    ///     new Ft.HybridSearchArm { Query = "hello" },
+    ///     new Ft.HybridVsimArm { Field = "vec", Vector = ToBytes(0f, 0f), K = 3 },
+    ///     new Ft.HybridOptions { LoadFields = ["title"] },
+    ///     new Ft.CursorOptions { Count = 2 });
+    ///
+    /// Console.WriteLine(page.Rows.Length);  // 2
+    /// Console.WriteLine(page.Rows[0]["title"]);  // "hello world"
+    /// </code>
+    /// </example>
+    /// <remarks>
+    /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
+    /// read-from configuration, because a cursor is a node-local resource.
+    /// </remarks>
+    public static Task<CursorResult> HybridAsync(BaseClient client, ValkeyKey index, HybridSearchArm searchArm, HybridVsimArm vsimArm, HybridOptions options, CursorOptions cursorOptions)
+        => client.Command(Request.FtHybridWithCursor(index, searchArm, vsimArm, options, cursorOptions));
 
     #endregion
     #region Nested Types
@@ -541,13 +641,6 @@ public static partial class Ft
         /// and returns everything.
         /// </summary>
         public IEnumerable<IAggregateClause> Clauses { get; init; } = [];
-
-        /// <summary>
-        /// Requests a paged reply. See <see cref="WithCursor"/>. Only <see cref="HybridWithCursorAsync"/> accepts
-        /// this option; <see cref="HybridAsync(BaseClient, ValkeyKey, HybridSearchArm, HybridVsimArm, HybridOptions)"/>
-        /// throws <see cref="ArgumentException"/> when it is set.
-        /// </summary>
-        public WithCursor? WithCursorOptions { get; init; }
 
         /// <summary>
         /// Restricts the query to the local shard rather than fanning out across the cluster. This
