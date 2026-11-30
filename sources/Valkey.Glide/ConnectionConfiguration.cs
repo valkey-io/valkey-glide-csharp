@@ -585,6 +585,20 @@ public abstract class ConnectionConfiguration
         }
 
         /// <summary>
+        /// Configure whether cluster <c>FT.SEARCH</c>, <c>FT.AGGREGATE</c>, and <c>FT.PROFILE</c> commands
+        /// (without <c>WITHCURSOR</c> or <c>LOCALONLY</c>) are routed to a random slot, eligible for replicas,
+        /// instead of the index's slot.<br />
+        /// Requires the valkey-search coordinator on every shard; shards without the index fail with
+        /// <c>Index not found</c>. Has no effect for standalone clients.<br />
+        /// If not explicitly set, a default value of <c>false</c> will be used.
+        /// </summary>
+        public bool SearchCoordinator
+        {
+            get => Config.SearchCoordinator;
+            set => Config.SearchCoordinator = value;
+        }
+
+        /// <summary>
         /// The interval between pub/sub subscription reconciliation attempts.
         /// </summary>
         public TimeSpan? PubSubReconciliationInterval
@@ -962,6 +976,13 @@ public abstract class ConnectionConfiguration
             return (T)this;
         }
 
+        /// <inheritdoc cref="SearchCoordinator" />
+        public T WithSearchCoordinator(bool searchCoordinator)
+        {
+            SearchCoordinator = searchCoordinator;
+            return (T)this;
+        }
+
         /// <inheritdoc cref="PubSubReconciliationInterval" />
         public T WithPubSubReconciliationInterval(TimeSpan interval)
         {
@@ -1218,6 +1239,7 @@ public abstract class ConnectionConfiguration
         public string? ClientInfoTag;
         public bool LazyConnect;
         public bool RefreshTopologyFromInitialNodes;
+        public bool SearchCoordinator;
         public BasePubSubSubscriptionConfig? PubSubSubscriptions;
         public uint? PubSubReconciliationIntervalMs;
         public CompressionConfig? CompressionConfig;
@@ -1268,6 +1290,7 @@ public abstract class ConnectionConfiguration
             ClientName,
             LazyConnect,
             RefreshTopologyFromInitialNodes,
+            SearchCoordinator,
             PubSubSubscriptions,
             PubSubReconciliationIntervalMs,
             CompressionConfig?.ToFfi(),

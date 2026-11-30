@@ -783,6 +783,7 @@ pub unsafe extern "C-unwind" fn batch(
                     match glide_core::compression::decompress_batch_response(
                         value.clone(),
                         manager.as_ref(),
+                        true,
                     ) {
                         Ok(decompressed) => decompressed,
                         Err(e) => {

@@ -697,6 +697,9 @@ internal partial class FFI
         [MarshalAs(UnmanagedType.U1)]
         public bool RefreshTopologyFromInitialNodes;
 
+        [MarshalAs(UnmanagedType.U1)]
+        public bool SearchCoordinator;
+
         public PubSubConfigInfo PubSubConfig;
 
         [MarshalAs(UnmanagedType.U1)]
@@ -1011,6 +1014,7 @@ internal partial class FFI
             string? clientName,
             bool lazyConnect,
             bool refreshTopologyFromInitialNodes,
+            bool searchCoordinator,
             BasePubSubSubscriptionConfig? pubSubSubscriptions,
             uint? pubSubReconciliationIntervalMs,
             CompressionConfig? compressionConfig,
@@ -1062,6 +1066,7 @@ internal partial class FFI
                 ClientName = clientName,
                 LazyConnect = lazyConnect,
                 RefreshTopologyFromInitialNodes = refreshTopologyFromInitialNodes,
+                SearchCoordinator = searchCoordinator,
                 PubSubConfig = MarshalPubSubConfig(pubSubSubscriptions),
                 HasPubSubReconciliationIntervalMs = pubSubReconciliationIntervalMs.HasValue,
                 PubSubReconciliationIntervalMs = pubSubReconciliationIntervalMs ?? default,
@@ -1112,6 +1117,8 @@ internal partial class FFI
         /// that the value is correctly wired through to the FFI layer.
         /// </summary>
         internal NodeDiscoveryMode NodeDiscoveryMode => _request.NodeDiscoveryMode;
+
+        internal bool SearchCoordinator => _request.SearchCoordinator;
 
         /// <summary>
         /// The resolved library name marshalled into the underlying FFI request. Exposed for testing

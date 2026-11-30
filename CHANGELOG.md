@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Support new Valkey 9.x commands:
   - `DELEX` (#578)
+- Add `SearchCoordinator` connection option (`WithSearchCoordinator`) to route cluster `FT.SEARCH`, `FT.AGGREGATE`, and `FT.PROFILE` to a random shard (#7593)
 
 ### Deprecated
 
