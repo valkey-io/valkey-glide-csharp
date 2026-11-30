@@ -43,18 +43,18 @@ internal static partial class Request
 
     public static Cmd<object?, Ft.CursorResult> FtCursorRead(ValkeyKey indexName, long cursorId, long? count)
     {
-        List<GlideString> args = [ValkeyLiterals.CURSOR, ValkeyLiterals.READ, indexName, cursorId.ToGlideString()];
+        List<GlideString> args = [indexName, cursorId.ToGlideString()];
         if (count.HasValue)
         {
             args.Add(ValkeyLiterals.COUNT);
             args.Add(count.Value.ToGlideString());
         }
 
-        return new(RequestType.CustomCommand, [.. args], true, ParseCursorWrappedAggregateResponse, true);
+        return new(RequestType.FtCursorRead, [.. args], true, ParseCursorWrappedAggregateResponse, true);
     }
 
     public static Cmd<string, string> FtCursorDel(ValkeyKey indexName, long cursorId)
-        => Simple<string>(RequestType.CustomCommand, [ValkeyLiterals.CURSOR, ValkeyLiterals.DEL, indexName, cursorId.ToGlideString()]);
+        => Simple<string>(RequestType.FtCursorDel, [indexName, cursorId.ToGlideString()]);
 
     public static Cmd<object?, IDictionary<ValkeyValue, ValkeyValue>[]> FtHybrid(ValkeyKey indexName, Ft.HybridSearchArm searchArm, Ft.HybridVsimArm vsimArm, Ft.HybridOptions? options = null)
     {
@@ -63,11 +63,11 @@ internal static partial class Request
             throw new ArgumentException($"{nameof(Ft.HybridOptions.WithCursorOptions)} is set; use {nameof(Ft.HybridWithCursorAsync)} to page results.");
         }
 
-        return new(RequestType.CustomCommand, BuildHybridArgs(indexName, searchArm, vsimArm, options, withCursor: false), true, data => data is null ? [] : ParseFtAggregateResponse((object[])data), true);
+        return new(RequestType.FtHybrid, BuildHybridArgs(indexName, searchArm, vsimArm, options, withCursor: false), true, data => data is null ? [] : ParseFtAggregateResponse((object[])data), true);
     }
 
     public static Cmd<object?, Ft.CursorResult> FtHybridWithCursor(ValkeyKey indexName, Ft.HybridSearchArm searchArm, Ft.HybridVsimArm vsimArm, Ft.HybridOptions options)
-        => new(RequestType.CustomCommand, BuildHybridArgs(indexName, searchArm, vsimArm, options, withCursor: true), true, ParseCursorWrappedAggregateResponse, true);
+        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, searchArm, vsimArm, options, withCursor: true), true, ParseCursorWrappedAggregateResponse, true);
 
     public static Cmd<object, Ft.InfoLocalResult> FtInfoLocal(ValkeyKey indexName, Ft.InfoOptions? options = null)
         => new(RequestType.FtInfo, [indexName, ValkeyLiterals.LOCAL, .. ToArgs(options)], false, ParseFtInfoLocalResponse);
@@ -793,7 +793,7 @@ internal static partial class Request
 
     private static GlideString[] BuildHybridArgs(ValkeyKey indexName, Ft.HybridSearchArm searchArm, Ft.HybridVsimArm vsimArm, Ft.HybridOptions? options, bool withCursor)
     {
-        List<GlideString> args = [ValkeyLiterals.HYBRID, indexName, .. searchArm.ToArgs()];
+        List<GlideString> args = [indexName, .. searchArm.ToArgs()];
 
         GlideString? generatedParamName = null;
         ValkeyValue generatedParamValue = default;

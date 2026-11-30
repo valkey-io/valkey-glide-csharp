@@ -420,18 +420,18 @@ public class FtCommandTests
     public void FtCursor()
     {
         CmdAssert.Equal(
-            RequestType.CustomCommand,
-            ["FT.CURSOR", "READ", "idx", "42"],
+            RequestType.FtCursorRead,
+            ["idx", "42"],
             Request.FtCursorRead("idx", 42, null));
 
         CmdAssert.Equal(
-            RequestType.CustomCommand,
-            ["FT.CURSOR", "READ", "idx", "42", "COUNT", "5"],
+            RequestType.FtCursorRead,
+            ["idx", "42", "COUNT", "5"],
             Request.FtCursorRead("idx", 42, 5));
 
         CmdAssert.Equal(
-            RequestType.CustomCommand,
-            ["FT.CURSOR", "DEL", "idx", "42"],
+            RequestType.FtCursorDel,
+            ["idx", "42"],
             Request.FtCursorDel("idx", 42));
     }
 
@@ -445,23 +445,22 @@ public class FtCommandTests
             .Args
             .ToStrings();
 
-        Assert.Equal("FT.HYBRID", args1[0]);
-        Assert.Equal("idx", args1[1]);
-        Assert.Equal("SEARCH", args1[2]);
-        Assert.Equal("hello world", args1[3]);
-        Assert.Equal("VSIM", args1[4]);
-        Assert.Equal("@vec", args1[5]);
-        Assert.StartsWith("$", args1[6]);
-        Assert.DoesNotContain("-", args1[6]);
-        Assert.Equal("KNN", args1[7]);
-        Assert.Equal("2", args1[8]);
-        Assert.Equal("K", args1[9]);
-        Assert.Equal("10", args1[10]);
-        Assert.Equal("PARAMS", args1[11]);
-        Assert.Equal("2", args1[12]);
-        Assert.Equal(args1[6][1..], args1[13]);
-        Assert.Equal("rawvectorbytes", args1[14]);
-        Assert.Equal(15, args1.Length);
+        Assert.Equal("idx", args1[0]);
+        Assert.Equal("SEARCH", args1[1]);
+        Assert.Equal("hello world", args1[2]);
+        Assert.Equal("VSIM", args1[3]);
+        Assert.Equal("@vec", args1[4]);
+        Assert.StartsWith("$", args1[5]);
+        Assert.DoesNotContain("-", args1[5]);
+        Assert.Equal("KNN", args1[6]);
+        Assert.Equal("2", args1[7]);
+        Assert.Equal("K", args1[8]);
+        Assert.Equal("10", args1[9]);
+        Assert.Equal("PARAMS", args1[10]);
+        Assert.Equal("2", args1[11]);
+        Assert.Equal(args1[5][1..], args1[12]);
+        Assert.Equal("rawvectorbytes", args1[13]);
+        Assert.Equal(14, args1.Length);
 
         var args2 = Request.FtHybridWithCursor(
             "idx",
@@ -479,14 +478,13 @@ public class FtCommandTests
 
         Assert.Equal(
             [
-                "FT.HYBRID", "idx",
+                "idx",
                 "SEARCH", "hello world", "YIELD_SCORE_AS", "ss",
                 "VSIM", "@vec", "$qv", "KNN", "2", "K", "10", "YIELD_SCORE_AS", "vs",
                 "COMBINE", "RRF", "2", "CONSTANT", "60",
             ],
-            args2[..20]);
+            args2[..19]);
 
-        Assert.Equal("FT.HYBRID", args2[0]);
         Assert.Contains("LOAD", args2);
         Assert.Contains("PARAMS", args2);
         Assert.Contains("WITHCURSOR", args2);
@@ -512,7 +510,7 @@ public class FtCommandTests
 
         Assert.Equal(
             [
-                "FT.HYBRID", "idx",
+                "idx",
                 "SEARCH", "hello",
                 "VSIM", "@vec", "$qv",
                 "LOCALONLY",
@@ -623,8 +621,8 @@ public class FtCommandTests
 
     [Fact]
     public void FtHybridWithCursor_WithoutCursorOptions_EmitsBareWithCursor() => CmdAssert.Equal(
-        RequestType.CustomCommand,
-        ["FT.HYBRID", "idx", "SEARCH", "*", "VSIM", "@vec", "$qv", "WITHCURSOR"],
+        RequestType.FtHybrid,
+        ["idx", "SEARCH", "*", "VSIM", "@vec", "$qv", "WITHCURSOR"],
         Request.FtHybridWithCursor(
             "idx",
             new Ft.HybridSearchArm { Query = "*" },
