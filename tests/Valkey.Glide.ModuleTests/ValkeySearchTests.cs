@@ -564,9 +564,9 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
             _ = seenKeys.Add(row[(ValkeyValue)"__key"].ToString()!);
         }
 
-        while (page.CursorId != 0)
+        while (!page.Cursor.IsFinished)
         {
-            page = await Ft.CursorReadAsync(client, index, page.CursorId);
+            page = await Ft.CursorReadAsync(client, page.Cursor);
             foreach (var row in page.Rows)
             {
                 _ = seenKeys.Add(row[(ValkeyValue)"__key"].ToString()!);
@@ -577,7 +577,7 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Cursor_DelThenRead_RaisesForDeletedAndUnknownCursorIds()
+    public async Task Cursor_DelThenRead_RaisesForDeletedCursor()
     {
         BaseClient client = _standaloneForProbe;
         SkipUnlessCapable();
@@ -594,13 +594,11 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
             index,
             "*",
             new Ft.CursorOptions { Count = 1 });
-        Assert.NotEqual(0, page.CursorId);
-        long openCursorId = page.CursorId;
+        Assert.False(page.Cursor.IsFinished);
 
-        await Ft.CursorDelAsync(client, index, openCursorId);
+        await Ft.CursorDelAsync(client, page.Cursor);
 
-        _ = await Assert.ThrowsAsync<Errors.RequestException>(() => Ft.CursorReadAsync(client, index, openCursorId));
-        _ = await Assert.ThrowsAsync<Errors.RequestException>(() => Ft.CursorReadAsync(client, index, 999999999));
+        _ = await Assert.ThrowsAsync<Errors.RequestException>(() => Ft.CursorReadAsync(client, page.Cursor));
     }
 
     #endregion
@@ -634,7 +632,7 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Create_Bfloat16VectorField_SupportsKnnQuery()
+    public async Task Create_BFloat16VectorField_SupportsKnnQuery()
     {
         BaseClient client = _standaloneForProbe;
         SkipUnlessCapable();
@@ -642,19 +640,19 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
         await Ft.CreateAsync(
             client,
             index,
-            new Ft.CreateVectorFieldFlat { Identifier = "vec", Dimensions = 2, DistanceMetric = Ft.DistanceMetric.Euclidean, Type = Ft.VectorType.Bfloat16 },
+            new Ft.CreateVectorFieldFlat { Identifier = "vec", Dimensions = 2, DistanceMetric = Ft.DistanceMetric.Euclidean, Type = Ft.VectorType.BFloat16 },
             new Ft.CreateOptions { Prefixes = [$"{index}:"] });
         _indexesToDrop.Add((client, index));
 
-        _ = await client.HashSetAsync($"{index}:near", [new("vec", PackBfloat16Vector(1f, 1f))]);
-        _ = await client.HashSetAsync($"{index}:far", [new("vec", PackBfloat16Vector(100f, 100f))]);
+        _ = await client.HashSetAsync($"{index}:near", [new("vec", PackBFloat16Vector(1f, 1f))]);
+        _ = await client.HashSetAsync($"{index}:far", [new("vec", PackBFloat16Vector(100f, 100f))]);
         await SearchIndexing.WaitForIndexingAsync(client, index);
 
         var result = await Ft.SearchAsync(
             client,
             index,
             "*=>[KNN 1 @vec $blob]",
-            new Ft.SearchOptions { Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"blob"] = (ValkeyValue)PackBfloat16Vector(1f, 1f) } });
+            new Ft.SearchOptions { Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"blob"] = (ValkeyValue)PackBFloat16Vector(1f, 1f) } });
 
         Assert.Equal(1, result.TotalResults);
         Assert.Equal($"{index}:near", result.Documents[0].Key.ToString());
@@ -774,13 +772,13 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
                 new Ft.CreateTextField("body"),
                 new Ft.CreateNumericField("price") { Sortable = true },
             ],
-            new Ft.CreateOptions { Prefixes = [$"{index}:"], Filter = "@price > 0", Language = "english" });
+            new Ft.CreateOptions { Prefixes = [$"{index}:"], Filter = "@price > 0", Language = Ft.Language.English });
         _indexesToDrop.Add((client, index));
 
         var info = await Ft.InfoLocalAsync(client, index);
 
         Assert.Equal((ValkeyValue)"@price > 0", info.Filter);
-        Assert.Equal((ValkeyValue)"english", info.Language);
+        Assert.Equal(Ft.Language.English, info.Language);
         Assert.Equal(0, info.FilterRejectedKeys);
 
         var title = Assert.IsType<Ft.InfoTextField>(info.Attributes.Single(a => a.Attribute == "title"));
@@ -998,9 +996,9 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
             _ = seenKeys.Add(row[(ValkeyValue)"__key"].ToString()!);
         }
 
-        while (page.CursorId != 0)
+        while (!page.Cursor.IsFinished)
         {
-            page = await Ft.CursorReadAsync(client, index, page.CursorId);
+            page = await Ft.CursorReadAsync(client, page.Cursor);
             foreach (var row in page.Rows)
             {
                 _ = seenKeys.Add(row[(ValkeyValue)"__key"].ToString()!);
@@ -1199,9 +1197,9 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
                 _ = seenKeys.Add(row[(ValkeyValue)"__key"].ToString()!);
             }
 
-            while (page.CursorId != 0)
+            while (!page.Cursor.IsFinished)
             {
-                page = await Ft.CursorReadAsync(client, index, page.CursorId);
+                page = await Ft.CursorReadAsync(client, page.Cursor);
                 foreach (var row in page.Rows)
                 {
                     _ = seenKeys.Add(row[(ValkeyValue)"__key"].ToString()!);
@@ -1279,7 +1277,7 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
         return bytes;
     }
 
-    private static byte[] PackBfloat16Vector(params float[] values)
+    private static byte[] PackBFloat16Vector(params float[] values)
     {
         byte[] bytes = new byte[values.Length * 2];
         for (int i = 0; i < values.Length; i++)

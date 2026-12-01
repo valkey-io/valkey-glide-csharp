@@ -14,10 +14,9 @@ public static partial class Ft
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR READ</seealso>
     /// <param name="client">The client to execute the command.</param>
-    /// <param name="index">The name of the index the cursor was opened against.</param>
-    /// <param name="cursorId">The id of the cursor to read from. Must not be <c>0</c>, which marks an exhausted cursor.</param>
+    /// <param name="cursor">The cursor to read from. Must not be finished.</param>
     /// <returns>
-    /// The next page of rows and the cursor id to pass to the next call (<c>0</c> once the cursor is exhausted).
+    /// The next page of rows and the cursor to pass to the next call (see <see cref="Cursor.IsFinished"/>).
     /// </returns>
     /// <example>
     /// <code>
@@ -27,18 +26,18 @@ public static partial class Ft
     /// await client.HashSetAsync("item:3", [new("name", "Wrench")]);
     ///
     /// var firstPage = await Ft.AggregateAsync(client, "index", "*", new Ft.CursorOptions { Count = 2 });
-    /// var secondPage = await Ft.CursorReadAsync(client, "index", firstPage.CursorId);
+    /// var secondPage = await Ft.CursorReadAsync(client, firstPage.Cursor);
     ///
     /// Console.WriteLine(secondPage.Rows.Length);  // 1
-    /// Console.WriteLine(secondPage.CursorId);  // 0
+    /// Console.WriteLine(secondPage.Cursor.IsFinished);  // True
     /// </code>
     /// </example>
     /// <remarks>
     /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
     /// read-from configuration. A read that reaches a different node fails with "Cursor not found".
     /// </remarks>
-    public static Task<CursorResult> CursorReadAsync(BaseClient client, ValkeyKey index, long cursorId)
-        => client.Command(Request.FtCursorRead(index, cursorId, null));
+    public static Task<AggregateCursorResult> CursorReadAsync(BaseClient client, AggregateCursor cursor)
+        => client.Command(Request.FtCursorRead(cursor, null));
 
     /// <summary>
     /// Reads the next page of results from a cursor opened by <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, CursorOptions)"/>
@@ -46,11 +45,10 @@ public static partial class Ft
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR READ</seealso>
     /// <param name="client">The client to execute the command.</param>
-    /// <param name="index">The name of the index the cursor was opened against.</param>
-    /// <param name="cursorId">The id of the cursor to read from. Must not be <c>0</c>, which marks an exhausted cursor.</param>
+    /// <param name="cursor">The cursor to read from. Must not be finished.</param>
     /// <param name="count">The number of rows to return in this page, instead of the cursor's own count.</param>
     /// <returns>
-    /// The next page of rows and the cursor id to pass to the next call (<c>0</c> once the cursor is exhausted).
+    /// The next page of rows and the cursor to pass to the next call (see <see cref="Cursor.IsFinished"/>).
     /// </returns>
     /// <example>
     /// <code>
@@ -60,26 +58,25 @@ public static partial class Ft
     /// await client.HashSetAsync("item:3", [new("name", "Wrench")]);
     ///
     /// var firstPage = await Ft.AggregateAsync(client, "index", "*", new Ft.CursorOptions { Count = 2 });
-    /// var secondPage = await Ft.CursorReadAsync(client, "index", firstPage.CursorId, 2);
+    /// var secondPage = await Ft.CursorReadAsync(client, firstPage.Cursor, 2);
     ///
     /// Console.WriteLine(secondPage.Rows.Length);  // 1
-    /// Console.WriteLine(secondPage.CursorId);  // 0
+    /// Console.WriteLine(secondPage.Cursor.IsFinished);  // True
     /// </code>
     /// </example>
     /// <remarks>
     /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
     /// read-from configuration. A read that reaches a different node fails with "Cursor not found".
     /// </remarks>
-    public static Task<CursorResult> CursorReadAsync(BaseClient client, ValkeyKey index, long cursorId, long count)
-        => client.Command(Request.FtCursorRead(index, cursorId, count));
+    public static Task<AggregateCursorResult> CursorReadAsync(BaseClient client, AggregateCursor cursor, long count)
+        => client.Command(Request.FtCursorRead(cursor, count));
 
     /// <summary>
     /// Deletes an open cursor.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR DEL</seealso>
     /// <param name="client">The client to execute the command.</param>
-    /// <param name="index">The name of the index the cursor was opened against.</param>
-    /// <param name="cursorId">The id of the cursor to delete.</param>
+    /// <param name="cursor">The cursor to delete.</param>
     /// <example>
     /// <code>
     /// await Ft.CreateAsync(client, "index", [new Ft.CreateTextField("name")], new Ft.CreateOptions { Prefixes = ["item:"] });
@@ -88,15 +85,15 @@ public static partial class Ft
     /// await client.HashSetAsync("item:3", [new("name", "Wrench")]);
     ///
     /// var page = await Ft.AggregateAsync(client, "index", "*", new Ft.CursorOptions { Count = 2 });
-    /// await Ft.CursorDelAsync(client, "index", page.CursorId);
+    /// await Ft.CursorDelAsync(client, page.Cursor);
     /// </code>
     /// </example>
     /// <remarks>
     /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
-    /// read-from configuration. See <see cref="CursorReadAsync(BaseClient, ValkeyKey, long)"/>.
+    /// read-from configuration. See <see cref="CursorReadAsync(BaseClient, AggregateCursor)"/>.
     /// </remarks>
-    public static Task CursorDelAsync(BaseClient client, ValkeyKey index, long cursorId)
-        => client.Command(Request.FtCursorDel(index, cursorId));
+    public static Task CursorDelAsync(BaseClient client, Cursor cursor)
+        => client.Command(Request.FtCursorDel(cursor));
 
     #endregion
     #region Nested Types
@@ -147,9 +144,42 @@ public static partial class Ft
     }
 
     /// <summary>
-    /// A page of results from a cursor.
+    /// A cursor opened by a paged search command, to be passed back to read the next page or to delete it.
     /// </summary>
-    public sealed class CursorResult
+    /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR</seealso>
+    public abstract class Cursor
+    {
+        private protected Cursor(ValkeyKey index, long id)
+        {
+            Index = index;
+            Id = id;
+        }
+
+        /// <summary>
+        /// Whether the cursor is exhausted and has no further pages.
+        /// </summary>
+        public bool IsFinished => Id == 0;
+
+        internal ValkeyKey Index { get; }
+
+        internal long Id { get; }
+    }
+
+    /// <summary>
+    /// A cursor opened by <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, CursorOptions)"/>
+    /// or <see cref="HybridAsync(BaseClient, ValkeyKey, HybridSearchArm, HybridVsimArm, CursorOptions)"/>.
+    /// </summary>
+    public sealed class AggregateCursor : Cursor
+    {
+        internal AggregateCursor(ValkeyKey index, long id) : base(index, id)
+        {
+        }
+    }
+
+    /// <summary>
+    /// A page of results from an <see cref="AggregateCursor"/>.
+    /// </summary>
+    public sealed class AggregateCursorResult
     {
         /// <summary>
         /// The rows of this page, in the same shape as the rows returned without a cursor.
@@ -157,9 +187,9 @@ public static partial class Ft
         public required IDictionary<ValkeyValue, ValkeyValue>[] Rows { get; init; }
 
         /// <summary>
-        /// The id to pass to <see cref="CursorReadAsync(BaseClient, ValkeyKey, long)"/> for the next page, or <c>0</c> once the cursor is exhausted.
+        /// The cursor to pass to <see cref="CursorReadAsync(BaseClient, AggregateCursor)"/> for the next page.
         /// </summary>
-        public required long CursorId { get; init; }
+        public required AggregateCursor Cursor { get; init; }
     }
 
     #endregion

@@ -162,8 +162,8 @@ public static partial class Ft
     /// <param name="query">The search query expression.</param>
     /// <param name="cursorOptions">The paging options of the cursor to open.</param>
     /// <returns>
-    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync(BaseClient, ValkeyKey, long)"/> for the next page
-    /// (<c>0</c> once the cursor is exhausted).
+    /// The first page of rows and the cursor to pass to <see cref="CursorReadAsync(BaseClient, AggregateCursor)"/> for the next page
+    /// (see <see cref="Cursor.IsFinished"/>).
     /// </returns>
     /// <example>
     /// <code>
@@ -175,14 +175,14 @@ public static partial class Ft
     /// var page = await Ft.AggregateAsync(client, "index", "*", new Ft.CursorOptions { Count = 2 });
     ///
     /// Console.WriteLine(page.Rows.Length);  // 2
-    /// Console.WriteLine(page.CursorId != 0);  // True
+    /// Console.WriteLine(page.Cursor.IsFinished);  // False
     /// </code>
     /// </example>
     /// <remarks>
     /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
     /// read-from configuration.
     /// </remarks>
-    public static Task<CursorResult> AggregateAsync(BaseClient client, ValkeyKey index, ValkeyValue query, CursorOptions cursorOptions)
+    public static Task<AggregateCursorResult> AggregateAsync(BaseClient client, ValkeyKey index, ValkeyValue query, CursorOptions cursorOptions)
         => client.Command(Request.FtAggregateWithCursor(index, query, null, cursorOptions));
 
     /// <summary>
@@ -196,8 +196,8 @@ public static partial class Ft
     /// <param name="options">Additional options for the aggregation command.</param>
     /// <param name="cursorOptions">The paging options of the cursor to open.</param>
     /// <returns>
-    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync(BaseClient, ValkeyKey, long)"/> for the next page
-    /// (<c>0</c> once the cursor is exhausted).
+    /// The first page of rows and the cursor to pass to <see cref="CursorReadAsync(BaseClient, AggregateCursor)"/> for the next page
+    /// (see <see cref="Cursor.IsFinished"/>).
     /// </returns>
     /// <example>
     /// <code>
@@ -218,7 +218,7 @@ public static partial class Ft
     /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
     /// read-from configuration.
     /// </remarks>
-    public static Task<CursorResult> AggregateAsync(BaseClient client, ValkeyKey index, ValkeyValue query, AggregateOptions options, CursorOptions cursorOptions)
+    public static Task<AggregateCursorResult> AggregateAsync(BaseClient client, ValkeyKey index, ValkeyValue query, AggregateOptions options, CursorOptions cursorOptions)
         => client.Command(Request.FtAggregateWithCursor(index, query, options, cursorOptions));
 
     #endregion

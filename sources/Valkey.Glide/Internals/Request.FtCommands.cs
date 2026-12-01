@@ -31,29 +31,29 @@ internal static partial class Request
     public static Cmd<object[], IDictionary<ValkeyValue, ValkeyValue>[]> FtAggregate(ValkeyKey indexName, ValkeyValue query, Ft.AggregateOptions? options = null)
         => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options)], false, ParseFtAggregateResponse);
 
-    public static Cmd<object?, Ft.CursorResult> FtAggregateWithCursor(ValkeyKey indexName, ValkeyValue query, Ft.AggregateOptions? options, Ft.CursorOptions cursorOptions)
-        => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options), .. cursorOptions.ToArgs()], true, ParseCursorWrappedAggregateResponse, true);
+    public static Cmd<object?, Ft.AggregateCursorResult> FtAggregateWithCursor(ValkeyKey indexName, ValkeyValue query, Ft.AggregateOptions? options, Ft.CursorOptions cursorOptions)
+        => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options), .. cursorOptions.ToArgs()], true, data => ParseCursorWrappedAggregateResponse(data, indexName), true);
 
-    public static Cmd<object?, Ft.CursorResult> FtCursorRead(ValkeyKey indexName, long cursorId, long? count)
+    public static Cmd<object?, Ft.AggregateCursorResult> FtCursorRead(Ft.AggregateCursor cursor, long? count)
     {
-        List<GlideString> args = [indexName, cursorId.ToGlideString()];
+        List<GlideString> args = [cursor.Index, cursor.Id.ToGlideString()];
         if (count.HasValue)
         {
             args.Add(ValkeyLiterals.COUNT);
             args.Add(count.Value.ToGlideString());
         }
 
-        return new(RequestType.FtCursorRead, [.. args], true, ParseCursorWrappedAggregateResponse, true);
+        return new(RequestType.FtCursorRead, [.. args], true, data => ParseCursorWrappedAggregateResponse(data, cursor.Index), true);
     }
 
-    public static Cmd<string, string> FtCursorDel(ValkeyKey indexName, long cursorId)
-        => Simple<string>(RequestType.FtCursorDel, [indexName, cursorId.ToGlideString()]);
+    public static Cmd<string, string> FtCursorDel(Ft.Cursor cursor)
+        => Simple<string>(RequestType.FtCursorDel, [cursor.Index, cursor.Id.ToGlideString()]);
 
     public static Cmd<object?, IDictionary<ValkeyValue, ValkeyValue>[]> FtHybrid(ValkeyKey indexName, Ft.HybridSearchArm searchArm, Ft.HybridVsimArm vsimArm, Ft.HybridOptions? options = null)
         => new(RequestType.FtHybrid, BuildHybridArgs(indexName, searchArm, vsimArm, options, cursorOptions: null), true, data => data is null ? [] : ParseFtAggregateResponse((object[])data), true);
 
-    public static Cmd<object?, Ft.CursorResult> FtHybridWithCursor(ValkeyKey indexName, Ft.HybridSearchArm searchArm, Ft.HybridVsimArm vsimArm, Ft.HybridOptions? options, Ft.CursorOptions cursorOptions)
-        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, searchArm, vsimArm, options, cursorOptions), true, ParseCursorWrappedAggregateResponse, true);
+    public static Cmd<object?, Ft.AggregateCursorResult> FtHybridWithCursor(ValkeyKey indexName, Ft.HybridSearchArm searchArm, Ft.HybridVsimArm vsimArm, Ft.HybridOptions? options, Ft.CursorOptions cursorOptions)
+        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, searchArm, vsimArm, options, cursorOptions), true, data => ParseCursorWrappedAggregateResponse(data, indexName), true);
 
     public static Cmd<object, Ft.InfoLocalResult> FtInfoLocal(ValkeyKey indexName, Ft.InfoOptions? options = null)
         => new(RequestType.FtInfo, [indexName, ValkeyLiterals.LOCAL, .. ToArgs(options)], false, ParseFtInfoLocalResponse);
@@ -65,24 +65,11 @@ internal static partial class Request
     /// Converts the given <see cref="Ft.CreateOptions"/> to command arguments.
     /// </summary>
     /// <param name="options">The index creation options to convert.</param>
-    /// <exception cref="ArgumentException">
-    /// Thrown if <c>WithOffsets</c> and <c>NoOffsets</c> are both set, or if <c>Filter</c> is empty.
-    /// </exception>
     private static GlideString[] ToArgs(Ft.CreateOptions? options)
     {
         if (options is null)
         {
             return [];
-        }
-
-        if (options.WithOffsets && options.NoOffsets)
-        {
-            throw new ArgumentException($"{nameof(Ft.CreateOptions.WithOffsets)} and {nameof(Ft.CreateOptions.NoOffsets)} are mutually exclusive.");
-        }
-
-        if (!options.Filter.IsNull && options.Filter.IsNullOrEmpty)
-        {
-            throw new ArgumentException($"{nameof(Ft.CreateOptions.Filter)} cannot be empty.");
         }
 
         List<GlideString> args = [
@@ -101,10 +88,10 @@ internal static partial class Request
             args.Add(options.Score.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
-        if (!options.Language.IsNull)
+        if (options.Language.HasValue)
         {
             args.Add(ValkeyLiterals.LANGUAGE);
-            args.Add((GlideString)options.Language);
+            args.AddRange(options.Language.Value.ToArgs());
         }
 
         if (options.SkipInitialScan)
@@ -118,11 +105,7 @@ internal static partial class Request
             args.Add(options.MinStemSize.Value.ToGlideString());
         }
 
-        if (options.WithOffsets)
-        {
-            args.Add(ValkeyLiterals.WITHOFFSETS);
-        }
-        else if (options.NoOffsets)
+        if (options.NoOffsets)
         {
             args.Add(ValkeyLiterals.NOOFFSETS);
         }
@@ -445,7 +428,7 @@ internal static partial class Request
                 [
                     ValkeyLiterals.DIM, flat.Dimensions.ToGlideString(),
                     ValkeyLiterals.DISTANCE_METRIC, .. flat.DistanceMetric.ToArgs(),
-                    ValkeyLiterals.TYPE, flat.Type.ToArg(),
+                    ValkeyLiterals.TYPE, .. flat.Type.ToArgs(),
                 ];
                 if (flat.InitialCap.HasValue)
                 {
@@ -469,7 +452,7 @@ internal static partial class Request
                 [
                     ValkeyLiterals.DIM, hnsw.Dimensions.ToGlideString(),
                     ValkeyLiterals.DISTANCE_METRIC, .. hnsw.DistanceMetric.ToArgs(),
-                    ValkeyLiterals.TYPE, hnsw.Type.ToArg(),
+                    ValkeyLiterals.TYPE, .. hnsw.Type.ToArgs(),
                 ];
                 if (hnsw.InitialCap.HasValue)
                 {
@@ -701,7 +684,7 @@ internal static partial class Request
         }
     }
 
-    private static Ft.CursorResult ParseCursorWrappedAggregateResponse(object? data)
+    private static Ft.AggregateCursorResult ParseCursorWrappedAggregateResponse(object? data, ValkeyKey index)
     {
         if (data is not object[] arr)
         {
@@ -719,7 +702,7 @@ internal static partial class Request
             throw new RequestException($"Unexpected WITHCURSOR rows type: {arr[0]?.GetType()}, expected object[]");
         }
 
-        return new Ft.CursorResult { Rows = ParseFtAggregateResponse(rows), CursorId = cursorId };
+        return new Ft.AggregateCursorResult { Rows = ParseFtAggregateResponse(rows), Cursor = new Ft.AggregateCursor(index, cursorId) };
     }
 
     private static GlideString[] BuildHybridArgs(ValkeyKey indexName, Ft.HybridSearchArm searchArm, Ft.HybridVsimArm vsimArm, Ft.HybridOptions? options, Ft.CursorOptions? cursorOptions)
@@ -825,7 +808,7 @@ internal static partial class Request
             DefaultScore = indexDefinition.ContainsKey("score_field") ? TryGetDouble(indexDefinition, "default_score") : null,
             Filter = TryGetValkeyValue(indexDefinition, "filter"),
             FilterRejectedKeys = TryGetLong(map, "filter_rejected_keys"),
-            Language = TryGetValkeyValue(map, "language"),
+            Language = TryGetLanguage(map, "language"),
         };
     }
 
@@ -850,6 +833,25 @@ internal static partial class Request
         }
 
         return result;
+    }
+
+    private static Ft.Language? TryGetLanguage(Dictionary<GlideString, object> map, string key)
+    {
+        if (!map.ContainsKey(key))
+        {
+            return null;
+        }
+
+        string name = GetString(map, key);
+        foreach (Ft.Language language in Enum.GetValues<Ft.Language>())
+        {
+            if (string.Equals(language.ToArgs()[0].ToString(), name, StringComparison.OrdinalIgnoreCase))
+            {
+                return language;
+            }
+        }
+
+        throw new RequestException($"Unknown FT.INFO language: '{name}'");
     }
 
     private static Ft.InfoState ParseInfoState(string state) => state switch

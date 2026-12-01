@@ -116,8 +116,8 @@ public static partial class Ft
     /// <param name="vsimArm">The vector similarity search.</param>
     /// <param name="cursorOptions">The paging options of the cursor to open.</param>
     /// <returns>
-    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync(BaseClient, ValkeyKey, long)"/> for the next page
-    /// (<c>0</c> once the cursor is exhausted).
+    /// The first page of rows and the cursor to pass to <see cref="CursorReadAsync(BaseClient, AggregateCursor)"/> for the next page
+    /// (see <see cref="Cursor.IsFinished"/>).
     /// </returns>
     /// <example>
     /// <code>
@@ -138,14 +138,14 @@ public static partial class Ft
     ///     new Ft.CursorOptions { Count = 2 });
     ///
     /// Console.WriteLine(page.Rows.Length);  // 2
-    /// Console.WriteLine(page.CursorId != 0);  // True
+    /// Console.WriteLine(page.Cursor.IsFinished);  // False
     /// </code>
     /// </example>
     /// <remarks>
     /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
     /// read-from configuration.
     /// </remarks>
-    public static Task<CursorResult> HybridAsync(BaseClient client, ValkeyKey index, HybridSearchArm searchArm, HybridVsimArm vsimArm, CursorOptions cursorOptions)
+    public static Task<AggregateCursorResult> HybridAsync(BaseClient client, ValkeyKey index, HybridSearchArm searchArm, HybridVsimArm vsimArm, CursorOptions cursorOptions)
         => client.Command(Request.FtHybridWithCursor(index, searchArm, vsimArm, null, cursorOptions));
 
     /// <summary>
@@ -161,8 +161,8 @@ public static partial class Ft
     /// <param name="options">Additional options for the hybrid query.</param>
     /// <param name="cursorOptions">The paging options of the cursor to open.</param>
     /// <returns>
-    /// The first page of rows and the cursor id to pass to <see cref="CursorReadAsync(BaseClient, ValkeyKey, long)"/> for the next page
-    /// (<c>0</c> once the cursor is exhausted).
+    /// The first page of rows and the cursor to pass to <see cref="CursorReadAsync(BaseClient, AggregateCursor)"/> for the next page
+    /// (see <see cref="Cursor.IsFinished"/>).
     /// </returns>
     /// <example>
     /// <code>
@@ -191,7 +191,7 @@ public static partial class Ft
     /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
     /// read-from configuration.
     /// </remarks>
-    public static Task<CursorResult> HybridAsync(BaseClient client, ValkeyKey index, HybridSearchArm searchArm, HybridVsimArm vsimArm, HybridOptions options, CursorOptions cursorOptions)
+    public static Task<AggregateCursorResult> HybridAsync(BaseClient client, ValkeyKey index, HybridSearchArm searchArm, HybridVsimArm vsimArm, HybridOptions options, CursorOptions cursorOptions)
         => client.Command(Request.FtHybridWithCursor(index, searchArm, vsimArm, options, cursorOptions));
 
     #endregion

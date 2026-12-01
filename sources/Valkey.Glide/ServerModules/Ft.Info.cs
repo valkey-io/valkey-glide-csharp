@@ -148,9 +148,9 @@ public static partial class Ft
 
         /// <summary>
         /// The default language of the index (<c>language</c>),
-        /// or <see cref="ValkeyValue.Null"/> if not reported by the server.
+        /// or <see langword="null"/> if not reported by the server.
         /// </summary>
-        public ValkeyValue Language { get; init; }
+        public Language? Language { get; init; }
 
         /// <summary>
         /// The field attributes defined in the index schema (<c>attributes</c>).

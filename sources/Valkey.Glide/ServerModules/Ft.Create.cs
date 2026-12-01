@@ -68,7 +68,50 @@ public static partial class Ft
         /// <summary>
         /// 2 bytes per element, brain floating point (<c>BFLOAT16</c>).
         /// </summary>
-        Bfloat16,
+        BFloat16,
+    }
+
+    /// <summary>
+    /// The language that controls lexical parsing and stemming of text fields.
+    /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.create/">Valkey commands – FT.CREATE</seealso>
+    public enum Language
+    {
+        /// <summary>Arabic (<c>ARABIC</c>).</summary>
+        Arabic,
+
+        /// <summary>Dutch (<c>DUTCH</c>).</summary>
+        Dutch,
+
+        /// <summary>English (<c>ENGLISH</c>).</summary>
+        English,
+
+        /// <summary>French (<c>FRENCH</c>).</summary>
+        French,
+
+        /// <summary>German (<c>GERMAN</c>).</summary>
+        German,
+
+        /// <summary>Indonesian (<c>INDONESIAN</c>).</summary>
+        Indonesian,
+
+        /// <summary>Italian (<c>ITALIAN</c>).</summary>
+        Italian,
+
+        /// <summary>Portuguese (<c>PORTUGUESE</c>).</summary>
+        Portuguese,
+
+        /// <summary>Russian (<c>RUSSIAN</c>).</summary>
+        Russian,
+
+        /// <summary>Spanish (<c>SPANISH</c>).</summary>
+        Spanish,
+
+        /// <summary>Swedish (<c>SWEDISH</c>).</summary>
+        Swedish,
+
+        /// <summary>Turkish (<c>TURKISH</c>).</summary>
+        Turkish,
     }
 
     #endregion
@@ -184,12 +227,39 @@ public static partial class Ft
         _ => throw new ArgumentOutOfRangeException(nameof(dataType)),
     };
 
-    internal static GlideString ToArg(this VectorType type) => type switch
+    /// <summary>
+    /// Converts the given <see cref="VectorType"/> to the corresponding command arguments.
+    /// </summary>
+    /// <param name="vectorType">The vector type to convert.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="vectorType"/> is not a supported <see cref="VectorType"/> value.</exception>
+    internal static GlideString[] ToArgs(this VectorType vectorType) => vectorType switch
     {
-        VectorType.Float32 => ValkeyLiterals.FLOAT32,
-        VectorType.Float16 => ValkeyLiterals.FLOAT16,
-        VectorType.Bfloat16 => ValkeyLiterals.BFLOAT16,
-        _ => throw new ArgumentOutOfRangeException(nameof(type)),
+        VectorType.Float32 => [ValkeyLiterals.FLOAT32],
+        VectorType.Float16 => [ValkeyLiterals.FLOAT16],
+        VectorType.BFloat16 => [ValkeyLiterals.BFLOAT16],
+        _ => throw new ArgumentOutOfRangeException(nameof(vectorType)),
+    };
+
+    /// <summary>
+    /// Converts the given <see cref="Language"/> to the corresponding command arguments.
+    /// </summary>
+    /// <param name="language">The language to convert.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="language"/> is not a supported <see cref="Language"/> value.</exception>
+    internal static GlideString[] ToArgs(this Language language) => language switch
+    {
+        Language.Arabic => [ValkeyLiterals.ARABIC],
+        Language.Dutch => [ValkeyLiterals.DUTCH],
+        Language.English => [ValkeyLiterals.ENGLISH],
+        Language.French => [ValkeyLiterals.FRENCH],
+        Language.German => [ValkeyLiterals.GERMAN],
+        Language.Indonesian => [ValkeyLiterals.INDONESIAN],
+        Language.Italian => [ValkeyLiterals.ITALIAN],
+        Language.Portuguese => [ValkeyLiterals.PORTUGUESE],
+        Language.Russian => [ValkeyLiterals.RUSSIAN],
+        Language.Spanish => [ValkeyLiterals.SPANISH],
+        Language.Swedish => [ValkeyLiterals.SWEDISH],
+        Language.Turkish => [ValkeyLiterals.TURKISH],
+        _ => throw new ArgumentOutOfRangeException(nameof(language)),
     };
 
     #endregion
@@ -233,7 +303,8 @@ public static partial class Ft
         public long? MinStemSize { get; init; }
 
         /// <summary>
-        /// Whether to disable term offset storage (<c>NOOFFSETS</c>).
+        /// Whether to disable the retention of per-word offsets within a text field (<c>NOOFFSETS</c>).
+        /// By default, offsets are enabled (<c>WITHOFFSETS</c>).
         /// </summary>
         public bool NoOffsets { get; init; }
 
@@ -251,7 +322,7 @@ public static partial class Ft
 
         /// <summary>
         /// The default relevance score for documents in the index,
-        /// or <see langword="null"/> for server default (1.0) (<c>SCORE score</c>).
+        /// or <see langword="null"/> for server default (<c>SCORE score</c>).
         /// </summary>
         public double? Score { get; init; }
 
@@ -259,17 +330,10 @@ public static partial class Ft
         /// The default stemming language for documents in the index,
         /// or <see langword="null"/> for server default (<c>LANGUAGE language</c>).
         /// </summary>
-        public ValkeyValue Language { get; init; }
-
-        /// <summary>
-        /// Whether to explicitly store term offsets (<c>WITHOFFSETS</c>).
-        /// Mutually exclusive with <see cref="NoOffsets"/>.
-        /// </summary>
-        public bool WithOffsets { get; init; }
+        public Language? Language { get; init; }
 
         /// <summary>
         /// A filter expression that limits which documents are indexed (<c>FILTER expression</c>).
-        /// The expression must not be empty.
         /// </summary>
         public ValkeyValue Filter { get; init; }
 
@@ -339,7 +403,7 @@ public static partial class Ft
 
         /// <summary>
         /// Declares the importance of this field when calculating result accuracy,
-        /// or <see langword="null"/> for server default (1.0) (<c>WEIGHT weight</c>).
+        /// or <see langword="null"/> for server default (<c>WEIGHT weight</c>).
         /// </summary>
         public double? Weight { get; init; }
     }

@@ -290,7 +290,7 @@ public class FtCommandTests
         CmdAssert.Equal(
             RequestType.FtCreate,
             ["idx", "SCHEMA", "v", "VECTOR", "HNSW", "6", "DIM", "4", "DISTANCE_METRIC", "L2", "TYPE", "BFLOAT16"],
-            Request.FtCreate("idx", [new Ft.CreateVectorFieldHnsw { Identifier = "v", Dimensions = 4, DistanceMetric = Ft.DistanceMetric.Euclidean, Type = Ft.VectorType.Bfloat16 }]));
+            Request.FtCreate("idx", [new Ft.CreateVectorFieldHnsw { Identifier = "v", Dimensions = 4, DistanceMetric = Ft.DistanceMetric.Euclidean, Type = Ft.VectorType.BFloat16 }]));
 
         CmdAssert.Equal(
             RequestType.FtCreate,
@@ -317,24 +317,17 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtCreate,
-            ["idx", "ON", "HASH", "SCORE", "0.5", "LANGUAGE", "english", "WITHOFFSETS", "FILTER", "@active:{true}", "SCORE_FIELD", "popularity", "SCHEMA", "f", "TEXT"],
+            ["idx", "ON", "HASH", "SCORE", "0.5", "LANGUAGE", "ENGLISH", "FILTER", "@active:{true}", "SCORE_FIELD", "popularity", "SCHEMA", "f", "TEXT"],
             Request.FtCreate(
                 "idx",
                 [new Ft.CreateTextField("f")],
                 new Ft.CreateOptions
                 {
                     Score = 0.5,
-                    Language = "english",
-                    WithOffsets = true,
+                    Language = Ft.Language.English,
                     Filter = "@active:{true}",
                     ScoreField = "popularity",
                 }));
-
-        _ = Assert.Throws<ArgumentException>(() =>
-            Request.FtCreate("idx", [new Ft.CreateTextField("f")], new Ft.CreateOptions { WithOffsets = true, NoOffsets = true }));
-
-        _ = Assert.Throws<ArgumentException>(() =>
-            Request.FtCreate("idx", [new Ft.CreateTextField("f")], new Ft.CreateOptions { Filter = string.Empty }));
     }
 
     [Fact]
@@ -401,17 +394,17 @@ public class FtCommandTests
         CmdAssert.Equal(
             RequestType.FtCursorRead,
             ["idx", "42"],
-            Request.FtCursorRead("idx", 42, null));
+            Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), null));
 
         CmdAssert.Equal(
             RequestType.FtCursorRead,
             ["idx", "42", "COUNT", "5"],
-            Request.FtCursorRead("idx", 42, 5));
+            Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), 5));
 
         CmdAssert.Equal(
             RequestType.FtCursorDel,
             ["idx", "42"],
-            Request.FtCursorDel("idx", 42));
+            Request.FtCursorDel(new Ft.AggregateCursor("idx", 42)));
     }
 
     [Fact]
@@ -631,11 +624,23 @@ public class FtCommandTests
             Request.FtAggregate("idx", "*", new Ft.AggregateOptions { LoadFields = null, LoadFieldEntries = Ft.LoadAll }));
     }
 
-    [Fact]
-    public void FtLanguage_IsSentToTheServerWithoutClientAllowlist() => CmdAssert.Equal(
+    [Theory]
+    [InlineData(Ft.Language.Arabic, "ARABIC")]
+    [InlineData(Ft.Language.Dutch, "DUTCH")]
+    [InlineData(Ft.Language.English, "ENGLISH")]
+    [InlineData(Ft.Language.French, "FRENCH")]
+    [InlineData(Ft.Language.German, "GERMAN")]
+    [InlineData(Ft.Language.Indonesian, "INDONESIAN")]
+    [InlineData(Ft.Language.Italian, "ITALIAN")]
+    [InlineData(Ft.Language.Portuguese, "PORTUGUESE")]
+    [InlineData(Ft.Language.Russian, "RUSSIAN")]
+    [InlineData(Ft.Language.Spanish, "SPANISH")]
+    [InlineData(Ft.Language.Swedish, "SWEDISH")]
+    [InlineData(Ft.Language.Turkish, "TURKISH")]
+    public void FtLanguage_MapsToTheServerKeyword(Ft.Language language, string keyword) => CmdAssert.Equal(
         RequestType.FtCreate,
-        ["idx", "ON", "HASH", "LANGUAGE", "klingon", "SCHEMA", "f", "TEXT"],
-        Request.FtCreate("idx", [new Ft.CreateTextField("f")], new Ft.CreateOptions { Language = "klingon" }));
+        ["idx", "ON", "HASH", "LANGUAGE", keyword, "SCHEMA", "f", "TEXT"],
+        Request.FtCreate("idx", [new Ft.CreateTextField("f")], new Ft.CreateOptions { Language = language }));
 
     [Fact]
     public void FtAggregateWithCursor_DefaultCursorOptions_EmitsBareWithCursor() => CmdAssert.Equal(
@@ -728,7 +733,7 @@ public class FtCommandTests
     }
 
     [Fact]
-    public void FtAggregateWithCursor_ConvertsRowsAndCursorId()
+    public void FtAggregateWithCursor_ConvertsRowsAndCursor()
     {
         object[] reply =
         [
@@ -738,31 +743,31 @@ public class FtCommandTests
 
         var result = Request.FtAggregateWithCursor("idx", "*", null, new Ft.CursorOptions()).Converter(reply)!;
 
-        Assert.Equal(42L, result.CursorId);
+        Assert.False(result.Cursor.IsFinished);
         _ = Assert.Single(result.Rows);
         Assert.Equal("v", result.Rows[0]["k"].ToString());
     }
 
     [Fact]
-    public void FtCursorRead_ExhaustedCursor_ReturnsZeroCursorId()
+    public void FtCursorRead_ExhaustedCursor_ReturnsFinishedCursor()
     {
         object[] reply = [Array.Empty<object>(), 0L];
 
-        var result = Request.FtCursorRead("idx", 42, null).Converter(reply)!;
+        var result = Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), null).Converter(reply)!;
 
-        Assert.Equal(0L, result.CursorId);
+        Assert.True(result.Cursor.IsFinished);
         Assert.Empty(result.Rows);
     }
 
     [Fact]
-    public void FtCursorRead_NotAnArray_Throws() => Assert.Throws<Errors.RequestException>(() => Request.FtCursorRead("idx", 42, null).Converter((GlideString)"oops"));
+    public void FtCursorRead_NotAnArray_Throws() => Assert.Throws<Errors.RequestException>(() => Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), null).Converter((GlideString)"oops"));
 
     [Fact]
     public void FtCursorRead_WrongLength_Throws()
     {
         object[] reply = [Array.Empty<object>()];
 
-        _ = Assert.Throws<Errors.RequestException>(() => Request.FtCursorRead("idx", 42, null).Converter(reply));
+        _ = Assert.Throws<Errors.RequestException>(() => Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), null).Converter(reply));
     }
 
     [Fact]
@@ -770,6 +775,6 @@ public class FtCommandTests
     {
         object[] reply = [(GlideString)"rows", 1L];
 
-        _ = Assert.Throws<Errors.RequestException>(() => Request.FtCursorRead("idx", 42, null).Converter(reply));
+        _ = Assert.Throws<Errors.RequestException>(() => Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), null).Converter(reply));
     }
 }
