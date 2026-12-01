@@ -585,20 +585,6 @@ public abstract class ConnectionConfiguration
         }
 
         /// <summary>
-        /// Configure whether cluster <c>FT.SEARCH</c>, <c>FT.AGGREGATE</c>, and <c>FT.PROFILE</c> commands
-        /// (without <c>WITHCURSOR</c> or <c>LOCALONLY</c>) are routed to a random slot, eligible for replicas,
-        /// instead of the index's slot.<br />
-        /// Requires the valkey-search coordinator on every shard; shards without the index fail with
-        /// <c>Index not found</c>. Has no effect for standalone clients.<br />
-        /// If not explicitly set, a default value of <c>false</c> will be used.
-        /// </summary>
-        public bool SearchCoordinator
-        {
-            get => Config.SearchCoordinator;
-            set => Config.SearchCoordinator = value;
-        }
-
-        /// <summary>
         /// The interval between pub/sub subscription reconciliation attempts.
         /// </summary>
         public TimeSpan? PubSubReconciliationInterval
@@ -976,13 +962,6 @@ public abstract class ConnectionConfiguration
             return (T)this;
         }
 
-        /// <inheritdoc cref="SearchCoordinator" />
-        public T WithSearchCoordinator(bool searchCoordinator)
-        {
-            SearchCoordinator = searchCoordinator;
-            return (T)this;
-        }
-
         /// <inheritdoc cref="PubSubReconciliationInterval" />
         public T WithPubSubReconciliationInterval(TimeSpan interval)
         {
@@ -1156,6 +1135,21 @@ public abstract class ConnectionConfiguration
         }
 
         /// <summary>
+        /// Configure whether <c>FT.SEARCH</c>, <c>FT.AGGREGATE</c>, and <c>FT.PROFILE</c> commands
+        /// (without <c>WITHCURSOR</c> or <c>LOCALONLY</c>) are routed to a random slot, eligible for replicas,
+        /// instead of the index's slot.<br />
+        /// Requires the valkey-search coordinator on every shard, which the module enables with its
+        /// <c>--use-coordinator</c> argument. A shard without the index fails with <c>Index not found</c>,
+        /// and a shard that holds only part of the index's data silently returns a partial result.<br />
+        /// If not explicitly set, a default value of <c>false</c> will be used.
+        /// </summary>
+        public bool SearchCoordinator
+        {
+            get => Config.SearchCoordinator;
+            set => Config.SearchCoordinator = value;
+        }
+
+        /// <summary>
         /// Complete the configuration with given settings.
         /// </summary>
         public new ClusterClientConfiguration Build() => new() { Request = base.Build() };
@@ -1164,6 +1158,13 @@ public abstract class ConnectionConfiguration
         public ClusterClientConfigurationBuilder WithRefreshTopologyFromInitialNodes(bool refreshTopologyFromInitialNodes)
         {
             RefreshTopologyFromInitialNodes = refreshTopologyFromInitialNodes;
+            return this;
+        }
+
+        /// <inheritdoc cref="SearchCoordinator" />
+        public ClusterClientConfigurationBuilder WithSearchCoordinator(bool searchCoordinator)
+        {
+            SearchCoordinator = searchCoordinator;
             return this;
         }
 

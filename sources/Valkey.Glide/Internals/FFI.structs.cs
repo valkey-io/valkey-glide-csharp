@@ -1118,6 +1118,10 @@ internal partial class FFI
         /// </summary>
         internal NodeDiscoveryMode NodeDiscoveryMode => _request.NodeDiscoveryMode;
 
+        /// <summary>
+        /// The search coordinator flag marshalled into the underlying FFI request. Exposed for testing
+        /// that the value is correctly wired through to the FFI layer.
+        /// </summary>
         internal bool SearchCoordinator => _request.SearchCoordinator;
 
         /// <summary>
