@@ -123,15 +123,18 @@ public static partial class Ft
 
         /// <summary>
         /// The document field whose value scales the relevance score (<c>index_definition.score_field</c>),
-        /// or <see cref="ValkeyValue.Null"/> if none was configured.
+        /// <see cref="ValkeyValue.EmptyString"/> if none is configured, or <see cref="ValkeyValue.Null"/> if not reported by the server.
         /// </summary>
         public ValkeyValue ScoreField { get; init; }
 
         /// <summary>
         /// The default relevance score of the index (<c>index_definition.default_score</c>),
-        /// or <see langword="null"/> if not reported.
+        /// or <see langword="null"/> if not reported by the server. It is reported exactly when <see cref="ScoreField"/> is,
+        /// because below <c>search.emulate-release</c> 1.3.0 the server reports <c>1</c> whatever score was configured.
         /// </summary>
         public double? DefaultScore { get; init; }
+
+        // TODO #690: Report Filter, FilterRejectedKeys and Language here, and Sortable and Unf on the field types.
 
         /// <summary>
         /// The field attributes defined in the index schema (<c>attributes</c>).

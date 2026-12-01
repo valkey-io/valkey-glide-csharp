@@ -706,7 +706,57 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
         else
         {
             Assert.True(info.ScoreField.IsNull);
-            Assert.Equal(1.0, info.DefaultScore);
+            Assert.Null(info.DefaultScore);
+        }
+    }
+
+    [Fact]
+    public async Task Create_NoScoreField_ReportsEmptyStringWhenCompatibilityLevelAllows()
+    {
+        BaseClient client = _standaloneForProbe;
+        SkipUnlessCapable();
+        var index = $"idx_{Guid.NewGuid():N}";
+        await Ft.CreateAsync(
+            client,
+            index,
+            new Ft.CreateTextField("title"),
+            new Ft.CreateOptions { Prefixes = [$"{index}:"] });
+        _indexesToDrop.Add((client, index));
+
+        var info = await Ft.InfoLocalAsync(client, index);
+
+        if (SearchCapability.IsAtLeast130(_level))
+        {
+            Assert.Equal(ValkeyValue.EmptyString, info.ScoreField);
+        }
+        else
+        {
+            Assert.True(info.ScoreField.IsNull);
+        }
+    }
+
+    [Fact]
+    public async Task Create_Score_DefaultScoreReportedOnlyWhenCompatibilityLevelAllows()
+    {
+        BaseClient client = _standaloneForProbe;
+        SkipUnlessCapable();
+        var index = $"idx_{Guid.NewGuid():N}";
+        await Ft.CreateAsync(
+            client,
+            index,
+            new Ft.CreateTextField("title"),
+            new Ft.CreateOptions { Prefixes = [$"{index}:"], Score = 0.5 });
+        _indexesToDrop.Add((client, index));
+
+        var info = await Ft.InfoLocalAsync(client, index);
+
+        if (SearchCapability.IsAtLeast130(_level))
+        {
+            Assert.Equal(0.5, info.DefaultScore);
+        }
+        else
+        {
+            Assert.Null(info.DefaultScore);
         }
     }
 

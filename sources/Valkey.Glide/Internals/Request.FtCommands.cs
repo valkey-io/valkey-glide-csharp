@@ -840,7 +840,7 @@ internal static partial class Request
             WithOffsets = TryGetBool(map, "with_offsets"),
             MinStemSize = TryGetLong(map, "min_stem_size"),
             ScoreField = TryGetValkeyValue(indexDefinition, "score_field"),
-            DefaultScore = TryGetDouble(indexDefinition, "default_score"),
+            DefaultScore = indexDefinition.ContainsKey("score_field") ? TryGetDouble(indexDefinition, "default_score") : null,
         };
     }
 
