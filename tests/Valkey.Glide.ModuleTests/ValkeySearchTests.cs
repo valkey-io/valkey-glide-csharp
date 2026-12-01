@@ -604,7 +604,7 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
     }
 
     #endregion
-    #region FT.CREATE: vector types, FILTER, SORTABLE UNF, SCORE_FIELD, NOHL
+    #region FT.CREATE: vector types, FILTER, SORTABLE UNF, SCORE_FIELD
 
     [Fact]
     public async Task Create_Float16VectorField_SupportsKnnQuery()
@@ -758,26 +758,6 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
         {
             Assert.Null(info.DefaultScore);
         }
-    }
-
-    [Fact]
-    public async Task Create_NoHighlight_IsAcceptedAsAWireCompatibleNoOp()
-    {
-        BaseClient client = _standaloneForProbe;
-        SkipUnlessCapable();
-        var index = $"idx_{Guid.NewGuid():N}";
-        await Ft.CreateAsync(
-            client,
-            index,
-            new Ft.CreateTextField("title"),
-            new Ft.CreateOptions { Prefixes = [$"{index}:"], NoHighlight = true });
-        _indexesToDrop.Add((client, index));
-
-        _ = await client.HashSetAsync($"{index}:doc1", [new("title", "hello")]);
-        await SearchIndexing.WaitForIndexingAsync(client, index);
-
-        var result = await Ft.SearchAsync(client, index, "hello");
-        Assert.Equal(1, result.TotalResults);
     }
 
     [Fact]

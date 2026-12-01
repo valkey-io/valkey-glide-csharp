@@ -266,7 +266,6 @@ internal static class ValkeyLiterals
         MAXIDLE = "MAXIDLE",
         MINSTEMSIZE = "MINSTEMSIZE",
         NOCONTENT = "NOCONTENT",
-        NOHL = "NOHL",
         NOOFFSETS = "NOOFFSETS",
         NOSTEM = "NOSTEM",
         NOSTOPWORDS = "NOSTOPWORDS",

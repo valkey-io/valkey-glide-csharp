@@ -317,7 +317,7 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtCreate,
-            ["idx", "ON", "HASH", "SCORE", "0.5", "LANGUAGE", "english", "WITHOFFSETS", "FILTER", "@active:{true}", "SCORE_FIELD", "popularity", "NOHL", "SCHEMA", "f", "TEXT"],
+            ["idx", "ON", "HASH", "SCORE", "0.5", "LANGUAGE", "english", "WITHOFFSETS", "FILTER", "@active:{true}", "SCORE_FIELD", "popularity", "SCHEMA", "f", "TEXT"],
             Request.FtCreate(
                 "idx",
                 [new Ft.CreateTextField("f")],
@@ -328,7 +328,6 @@ public class FtCommandTests
                     WithOffsets = true,
                     Filter = "@active:{true}",
                     ScoreField = "popularity",
-                    NoHighlight = true,
                 }));
 
         _ = Assert.Throws<ArgumentException>(() =>

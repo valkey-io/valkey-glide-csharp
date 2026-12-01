@@ -150,11 +150,6 @@ internal static partial class Request
             args.Add((GlideString)options.ScoreField);
         }
 
-        if (options.NoHighlight)
-        {
-            args.Add(ValkeyLiterals.NOHL);
-        }
-
         return [.. args];
     }
 

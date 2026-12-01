@@ -98,8 +98,8 @@ public static class SearchCapability
     /// <summary>
     /// <see langword="true"/> if <paramref name="level"/> is parseable and <c>&gt;= 1.3.0</c>, the
     /// threshold at which GLIDE's compat-gated typed options (<c>LoadField(alias:)</c>, SORTBY
-    /// widening by an adjacent LIMIT, FT.INFO <c>score_field</c>) report the corrected RediSearch-
-    /// compatible shape. Below this, the module runs the legacy branch of every
+    /// widening by an adjacent LIMIT, FT.INFO <c>score_field</c>) report the corrected
+    /// shape. Below this, the module runs the legacy branch of every
     /// <c>VALKEY_SEARCH_COMPATIBILITY_FIX</c> gate even though the binary is 1.3-capable.
     /// </summary>
     /// <param name="level">The level string from <see cref="EmulateReleaseLevelAsync"/>.</param>

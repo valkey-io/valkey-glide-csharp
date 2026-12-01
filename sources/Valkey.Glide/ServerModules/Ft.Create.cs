@@ -278,11 +278,6 @@ public static partial class Ft
         /// </summary>
         public ValkeyValue ScoreField { get; init; }
 
-        /// <summary>
-        /// Whether to emit <c>NOHL</c>, which disables highlighting for the query.
-        /// </summary>
-        public bool NoHighlight { get; init; }
-
         #endregion
     }
 
