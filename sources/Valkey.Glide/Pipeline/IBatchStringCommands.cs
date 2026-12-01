@@ -62,7 +62,7 @@ internal interface IBatchStringCommands
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     IBatch GetRange(ValkeyKey key, long start, long end);
@@ -72,7 +72,7 @@ internal interface IBatchStringCommands
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     IBatch SetRange(ValkeyKey key, long offset, ValkeyValue value);
@@ -82,7 +82,7 @@ internal interface IBatchStringCommands
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     IBatch Length(ValkeyKey key);
@@ -92,7 +92,7 @@ internal interface IBatchStringCommands
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     IBatch Append(ValkeyKey key, ValkeyValue value);
@@ -102,7 +102,7 @@ internal interface IBatchStringCommands
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     IBatch Decrement(ValkeyKey key, long value = 1);
@@ -112,7 +112,7 @@ internal interface IBatchStringCommands
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     IBatch Decrement(ValkeyKey key, double value);
@@ -123,7 +123,7 @@ internal interface IBatchStringCommands
     /// <para>Since Valkey 9.2.0.</para>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     IBatch Delete(ValkeyKey key, DeleteCondition condition);
@@ -134,7 +134,7 @@ internal interface IBatchStringCommands
     /// <para>Since Valkey 9.0.0.</para>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     IBatch DeleteIfEqual(ValkeyKey key, ValkeyValue value);
@@ -144,7 +144,7 @@ internal interface IBatchStringCommands
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     IBatch Increment(ValkeyKey key, long value = 1);
@@ -154,7 +154,7 @@ internal interface IBatchStringCommands
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     IBatch Increment(ValkeyKey key, double value);

@@ -46,7 +46,7 @@ public partial interface IDatabaseAsync
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<long> StringBitOperationAsync(Bitwise operation, ValkeyKey destination, ValkeyKey first, ValkeyKey second = default, CommandFlags flags = CommandFlags.None);

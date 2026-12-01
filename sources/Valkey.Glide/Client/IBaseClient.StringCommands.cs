@@ -74,7 +74,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<long> AppendAsync(ValkeyKey key, ValkeyValue value);
@@ -97,7 +97,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<long> DecrementAsync(ValkeyKey key, long value = 1);
@@ -120,7 +120,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<double> DecrementAsync(ValkeyKey key, double value);
@@ -144,7 +144,7 @@ public partial interface IBaseClient
     /// <para>Since Valkey 9.2.0.</para>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<bool> DeleteAsync(ValkeyKey key, DeleteCondition condition);
@@ -168,7 +168,7 @@ public partial interface IBaseClient
     /// <para>Since Valkey 9.0.0.</para>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<bool> DeleteIfEqualAsync(ValkeyKey key, ValkeyValue value);
@@ -191,7 +191,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<long> IncrementAsync(ValkeyKey key, long value = 1);
@@ -213,7 +213,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<double> IncrementAsync(ValkeyKey key, double value);
@@ -272,7 +272,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<ValkeyValue> GetRangeAsync(ValkeyKey key, long start, long end);
@@ -460,7 +460,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<long> LengthAsync(ValkeyKey key);
@@ -487,7 +487,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<ValkeyValue> SetRangeAsync(ValkeyKey key, long offset, ValkeyValue value);

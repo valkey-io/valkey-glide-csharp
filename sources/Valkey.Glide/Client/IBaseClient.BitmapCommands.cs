@@ -32,7 +32,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<bool> GetBitAsync(ValkeyKey key, long offset);
@@ -53,7 +53,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<bool> SetBitAsync(ValkeyKey key, long offset, bool value);
@@ -77,7 +77,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<long> BitCountAsync(ValkeyKey key, long start = 0, long end = -1, BitmapIndexType indexType = BitmapIndexType.Byte);
@@ -100,7 +100,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<long> BitCountAsync(ValkeyKey key, BitOffsetOptions? options);
@@ -125,7 +125,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<long> BitPosAsync(ValkeyKey key, bool bit, long start = 0, long end = -1, BitmapIndexType indexType = BitmapIndexType.Byte);
@@ -149,7 +149,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<long> BitPosAsync(ValkeyKey key, bool bit, BitOffsetOptions? options);
@@ -181,7 +181,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<long> BitOpAsync(Bitwise operation, ValkeyKey destination, IEnumerable<ValkeyKey> keys);
@@ -211,7 +211,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<long?[]> BitFieldAsync(ValkeyKey key, IEnumerable<BitFieldOptions.IBitFieldSubCommand> subCommands);
@@ -237,7 +237,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<long?> BitFieldAsync(ValkeyKey key, BitFieldOptions.IBitFieldSubCommand subCommand);
@@ -263,7 +263,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<long[]> BitFieldReadOnlyAsync(ValkeyKey key, IEnumerable<BitFieldOptions.IBitFieldReadOnlySubCommand> subCommands);
@@ -287,7 +287,7 @@ public partial interface IBaseClient
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     Task<long> BitFieldReadOnlyAsync(ValkeyKey key, BitFieldOptions.IBitFieldReadOnlySubCommand subCommand);

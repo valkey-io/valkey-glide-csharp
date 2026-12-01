@@ -8,8 +8,8 @@ namespace Valkey.Glide;
 /// and decompression when receiving from the server.
 /// </summary>
 /// <remarks>
-/// Commands that manipulate or compare string data on the server (such as APPEND, INCR, GETRANGE and the bit commands) are rejected when compression is enabled;
-/// see <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+/// <para>For supported commands, see <see href="https://github.com/valkey-io/valkey-glide/blob/main/glide-core/src/request_type.rs">compression_behavior()</see>.</para>
+/// <para>For incompatible commands, see <see href="https://github.com/valkey-io/valkey-glide/blob/main/glide-core/src/request_type.rs">compression_incompatibility_reason()</see>.</para>
 /// </remarks>
 public sealed class CompressionConfig
 {
