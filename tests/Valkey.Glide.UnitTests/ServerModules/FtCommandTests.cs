@@ -777,4 +777,48 @@ public class FtCommandTests
 
         _ = Assert.Throws<Errors.RequestException>(() => Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), null).Converter(reply));
     }
+
+    [Theory]
+    [InlineData("english", Ft.Language.English)]
+    [InlineData("SPANISH", Ft.Language.Spanish)]
+    [InlineData(null, null)]
+    public void FtInfoLocal_ParsesLanguage(string? language, Ft.Language? expected)
+    {
+        var reply = InfoLocalReply();
+        if (language is not null)
+        {
+            reply[(GlideString)"language"] = (GlideString)language;
+        }
+
+        Assert.Equal(expected, Request.FtInfoLocal("idx").Converter(reply).Language);
+    }
+
+    [Fact]
+    public void FtInfoLocal_UnknownLanguage_Throws()
+    {
+        var reply = InfoLocalReply();
+        reply[(GlideString)"language"] = (GlideString)"klingon";
+
+        _ = Assert.Throws<Errors.RequestException>(() => Request.FtInfoLocal("idx").Converter(reply));
+    }
+
+    private static Dictionary<GlideString, object> InfoLocalReply() => new()
+    {
+        [(GlideString)"index_name"] = (GlideString)"idx",
+        [(GlideString)"index_definition"] = new Dictionary<GlideString, object>
+        {
+            [(GlideString)"key_type"] = (GlideString)"HASH",
+            [(GlideString)"prefixes"] = new object[] { (GlideString)"doc:" },
+        },
+        [(GlideString)"num_docs"] = 0L,
+        [(GlideString)"num_records"] = 0L,
+        [(GlideString)"total_term_occurrences"] = 0L,
+        [(GlideString)"num_terms"] = 0L,
+        [(GlideString)"hash_indexing_failures"] = 0L,
+        [(GlideString)"backfill_in_progress"] = (GlideString)"0",
+        [(GlideString)"backfill_complete_percent"] = (GlideString)"1.0",
+        [(GlideString)"mutation_queue_size"] = 0L,
+        [(GlideString)"recent_mutations_queue_delay"] = (GlideString)"0 sec",
+        [(GlideString)"state"] = (GlideString)"ready",
+    };
 }

@@ -837,12 +837,11 @@ internal static partial class Request
 
     private static Ft.Language? TryGetLanguage(Dictionary<GlideString, object> map, string key)
     {
-        if (!map.ContainsKey(key))
+        if (TryGetString(map, key) is not { } name)
         {
             return null;
         }
 
-        string name = GetString(map, key);
         foreach (Ft.Language language in Enum.GetValues<Ft.Language>())
         {
             if (string.Equals(language.ToArgs()[0].ToString(), name, StringComparison.OrdinalIgnoreCase))
