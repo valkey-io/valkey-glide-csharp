@@ -107,6 +107,7 @@ public static partial class Ft
     /// <summary>
     /// Information about a search index from the local node.
     /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.info/">Valkey commands – FT.INFO</seealso>
     public sealed class InfoLocalResult : InfoResult
     {
         internal InfoLocalResult() { }
@@ -129,12 +130,27 @@ public static partial class Ft
 
         /// <summary>
         /// The default relevance score of the index (<c>index_definition.default_score</c>),
-        /// or <see langword="null"/> if not reported by the server. It is reported exactly when <see cref="ScoreField"/> is,
-        /// because below <c>search.emulate-release</c> 1.3.0 the server reports <c>1</c> whatever score was configured.
+        /// or <see langword="null"/> if not reported by the server.
         /// </summary>
         public double? DefaultScore { get; init; }
 
-        // TODO #690: Report Filter, FilterRejectedKeys and Language here, and Sortable and Unf on the field types.
+        /// <summary>
+        /// The filter expression the index was created with (<c>index_definition.filter</c>),
+        /// or <see cref="ValkeyValue.Null"/> if none was configured.
+        /// </summary>
+        public ValkeyValue Filter { get; init; }
+
+        /// <summary>
+        /// The number of keys rejected by the index filter (<c>filter_rejected_keys</c>),
+        /// or <see langword="null"/> if not reported by the server.
+        /// </summary>
+        public long? FilterRejectedKeys { get; init; }
+
+        /// <summary>
+        /// The default language of the index (<c>language</c>),
+        /// or <see cref="ValkeyValue.Null"/> if not reported by the server.
+        /// </summary>
+        public ValkeyValue Language { get; init; }
 
         /// <summary>
         /// The field attributes defined in the index schema (<c>attributes</c>).
@@ -237,6 +253,12 @@ public static partial class Ft
         /// The memory used by user-indexed data for this field in bytes (<c>user_indexed_memory</c>).
         /// </summary>
         public required long UserIndexedMemory { get; init; }
+
+        /// <summary>
+        /// Whether the field is sortable (<c>SORTABLE</c>),
+        /// or <see langword="null"/> if not reported by the server, as for a vector field.
+        /// </summary>
+        public bool? Sortable { get; init; }
     }
 
     /// <summary>
@@ -255,6 +277,12 @@ public static partial class Ft
         /// Whether stemming is disabled for this field (<c>NO_STEM</c>).
         /// </summary>
         public required bool NoStem { get; init; }
+
+        /// <summary>
+        /// Whether the original case is kept in the sort key (<c>UNF</c>),
+        /// or <see langword="null"/> if not reported by the server.
+        /// </summary>
+        public bool? Unf { get; init; }
     }
 
     /// <summary>
@@ -278,6 +306,12 @@ public static partial class Ft
         /// The number of keys that have this tag attribute present (<c>SIZE</c>).
         /// </summary>
         public required long Size { get; init; }
+
+        /// <summary>
+        /// Whether the original case is kept in the sort key (<c>UNF</c>),
+        /// or <see langword="null"/> if not reported by the server.
+        /// </summary>
+        public bool? Unf { get; init; }
     }
 
     /// <summary>

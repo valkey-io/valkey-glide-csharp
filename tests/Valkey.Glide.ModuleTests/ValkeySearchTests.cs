@@ -464,7 +464,7 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Search_CountOption_EmitsLimitZeroZero_ReturnsTotalOnly()
+    public async Task Search_LimitCountZero_ReturnsTotalOnly()
     {
         BaseClient client = _standaloneForProbe;
         SkipUnlessCapable();
@@ -473,7 +473,7 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
         _ = await client.HashSetAsync($"{index}:doc2", [new("title", "hello")]);
         await SearchIndexing.WaitForIndexingAsync(client, index);
 
-        var result = await Ft.SearchAsync(client, index, "*", new Ft.SearchOptions { Count = true });
+        var result = await Ft.SearchAsync(client, index, "*", new Ft.SearchOptions { Limit = new Ft.SearchLimit { Count = 0 } });
 
         Assert.Equal(2, result.TotalResults);
         Assert.Empty(result.Documents);
@@ -758,6 +758,39 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
         {
             Assert.Null(info.DefaultScore);
         }
+    }
+
+    [Fact]
+    public async Task Info_ReportsCreateOptionsAndFieldFlags()
+    {
+        BaseClient client = _standaloneForProbe;
+        SkipUnlessCapable();
+        var index = $"idx_{Guid.NewGuid():N}";
+        await Ft.CreateAsync(
+            client,
+            index,
+            [
+                new Ft.CreateTextField("title") { Sortable = true, Unf = true },
+                new Ft.CreateTextField("body"),
+                new Ft.CreateNumericField("price") { Sortable = true },
+            ],
+            new Ft.CreateOptions { Prefixes = [$"{index}:"], Filter = "@price > 0", Language = "english" });
+        _indexesToDrop.Add((client, index));
+
+        var info = await Ft.InfoLocalAsync(client, index);
+
+        Assert.Equal((ValkeyValue)"@price > 0", info.Filter);
+        Assert.Equal((ValkeyValue)"english", info.Language);
+        Assert.Equal(0, info.FilterRejectedKeys);
+
+        var title = Assert.IsType<Ft.InfoTextField>(info.Attributes.Single(a => a.Attribute == "title"));
+        var body = Assert.IsType<Ft.InfoTextField>(info.Attributes.Single(a => a.Attribute == "body"));
+        var price = Assert.IsType<Ft.InfoNumericField>(info.Attributes.Single(a => a.Attribute == "price"));
+        Assert.True(title.Sortable);
+        Assert.True(title.Unf);
+        Assert.False(body.Sortable);
+        Assert.False(body.Unf);
+        Assert.True(price.Sortable);
     }
 
     [Fact]

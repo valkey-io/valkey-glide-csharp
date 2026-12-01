@@ -182,13 +182,6 @@ internal static partial class Request
             return [];
         }
 
-        if (options.Count && options.Limit is not null)
-        {
-            throw new ArgumentException(
-                $"{nameof(Ft.SearchOptions.Count)} and {nameof(Ft.SearchOptions.Limit)} are mutually exclusive -- " +
-                    $"{nameof(Ft.SearchOptions.Count)} maps to LIMIT 0 0 internally, so an explicit limit would conflict with it.");
-        }
-
         List<GlideString> args = [];
 
         var returnFields = options.Return?.ToArray();
@@ -243,12 +236,6 @@ internal static partial class Request
             args.Add(ValkeyLiterals.LIMIT);
             args.Add(options.Limit.Offset.ToGlideString());
             args.Add(options.Limit.Count.ToGlideString());
-        }
-        else if (options.Count)
-        {
-            args.Add(ValkeyLiterals.LIMIT);
-            args.Add("0");
-            args.Add("0");
         }
 
         if (options.SortBy is not null)
@@ -836,6 +823,9 @@ internal static partial class Request
             MinStemSize = TryGetLong(map, "min_stem_size"),
             ScoreField = TryGetValkeyValue(indexDefinition, "score_field"),
             DefaultScore = indexDefinition.ContainsKey("score_field") ? TryGetDouble(indexDefinition, "default_score") : null,
+            Filter = TryGetValkeyValue(indexDefinition, "filter"),
+            FilterRejectedKeys = TryGetLong(map, "filter_rejected_keys"),
+            Language = TryGetValkeyValue(map, "language"),
         };
     }
 
@@ -893,8 +883,10 @@ internal static partial class Request
                     Identifier = identifier,
                     Attribute = attribute,
                     UserIndexedMemory = userIndexedMemory,
+                    Sortable = TryGetBool(fieldMap, "SORTABLE"),
                     WithSuffixTrie = GetBool(fieldMap, "WITH_SUFFIX_TRIE"),
                     NoStem = GetBool(fieldMap, "NO_STEM"),
+                    Unf = TryGetBool(fieldMap, "UNF"),
                 },
                 "TAG" => new Ft.InfoTagField
                 {
@@ -902,14 +894,17 @@ internal static partial class Request
                     Attribute = attribute,
                     UserIndexedMemory = userIndexedMemory,
                     Separator = GetChar(fieldMap, "SEPARATOR"),
+                    Sortable = TryGetBool(fieldMap, "SORTABLE"),
                     CaseSensitive = GetBool(fieldMap, "CASESENSITIVE"),
                     Size = GetLong(fieldMap, "size"),
+                    Unf = TryGetBool(fieldMap, "UNF"),
                 },
                 "NUMERIC" => new Ft.InfoNumericField
                 {
                     Identifier = identifier,
                     Attribute = attribute,
                     UserIndexedMemory = userIndexedMemory,
+                    Sortable = TryGetBool(fieldMap, "SORTABLE"),
                 },
                 "VECTOR" => ParseInfoVectorField(identifier, attribute, userIndexedMemory, fieldMap),
                 _ => throw new RequestException($"Unknown FT.INFO field type: '{type}'"),

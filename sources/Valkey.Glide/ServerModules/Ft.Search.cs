@@ -97,15 +97,8 @@ public static partial class Ft
 
         /// <summary>
         /// Pagination offset and count, or <see langword="null"/> for server default (<c>LIMIT</c>).
-        /// Mutually exclusive with <see cref="Count"/>.
         /// </summary>
         public SearchLimit? Limit { get; init; }
-
-        /// <summary>
-        /// Returns only the total number of matching documents, without any rows (<c>LIMIT 0 0</c>).
-        /// Mutually exclusive with <see cref="Limit"/>.
-        /// </summary>
-        public bool Count { get; init; }
 
         /// <summary>
         /// Fields to return, <see cref="NoContent"/> for IDs only,
@@ -140,10 +133,9 @@ public static partial class Ft
         public bool Verbatim { get; init; }
 
         /// <summary>
-        /// Restricts results to the given keys (<c>INKEYS</c>). An empty sequence excludes every result,
-        /// and <see langword="null"/> applies no restriction.
+        /// Restricts results to the given keys, or <see langword="null"/> for no restriction (<c>INKEYS</c>).
         /// </summary>
-        public IEnumerable<ValkeyValue>? InKeys { get; init; }
+        public IEnumerable<ValkeyKey>? InKeys { get; init; }
 
         /// <summary>
         /// Whether to return each document's relevance score (<c>WITHSCORES</c>).
@@ -290,13 +282,12 @@ public static partial class Ft
         public IDictionary<ValkeyValue, ValkeyValue> Fields { get; }
 
         /// <summary>
-        /// The sort key value returned when <c>WITHSORTKEYS</c> is specified,
-        /// or <see cref="ValkeyValue.Null"/>.
+        /// The document's sort key, or <see cref="ValkeyValue.Null"/> if <see cref="SearchSortBy.WithSortKeys"/> is not set.
         /// </summary>
         public ValkeyValue SortKey { get; }
 
         /// <summary>
-        /// The document's relevance score, or <see langword="null"/> when <c>WITHSCORES</c> is not specified.
+        /// The document's relevance score, or <see langword="null"/> if <see cref="SearchOptions.WithScores"/> is not set.
         /// </summary>
         public double? Score { get; }
     }

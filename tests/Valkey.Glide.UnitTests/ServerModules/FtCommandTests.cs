@@ -358,10 +358,7 @@ public class FtCommandTests
         CmdAssert.Equal(
             RequestType.FtSearch,
             ["idx", "*", "LIMIT", "0", "0"],
-            Request.FtSearch("idx", "*", new Ft.SearchOptions { Count = true }));
-
-        _ = Assert.Throws<ArgumentException>(() =>
-            Request.FtSearch("idx", "*", new Ft.SearchOptions { Count = true, Limit = new Ft.SearchLimit { Count = 1 } }));
+            Request.FtSearch("idx", "*", new Ft.SearchOptions { Limit = new Ft.SearchLimit { Count = 0 } }));
     }
 
     [Fact]
