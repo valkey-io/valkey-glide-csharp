@@ -348,11 +348,6 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtSearch,
-            ["idx", "*", "SCORER", "BM25STD"],
-            Request.FtSearch("idx", "*", new Ft.SearchOptions { Scorer = "BM25STD" }));
-
-        CmdAssert.Equal(
-            RequestType.FtSearch,
             ["idx", "*", "INKEYS", "2", "k1", "k2"],
             Request.FtSearch("idx", "*", new Ft.SearchOptions { InKeys = ["k1", "k2"] }));
 
@@ -377,16 +372,6 @@ public class FtCommandTests
             RequestType.FtAggregate,
             ["idx", "*", "ADDSCORES"],
             Request.FtAggregate("idx", "*", new Ft.AggregateOptions { AddScores = true }));
-
-        CmdAssert.Equal(
-            RequestType.FtAggregate,
-            ["idx", "*", "SCORER", "BM25STD"],
-            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { Scorer = "BM25STD" }));
-
-        CmdAssert.Equal(
-            RequestType.FtAggregate,
-            ["idx", "*", "DIALECT", "2"],
-            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { Dialect = 2 }));
 
         CmdAssert.Equal(
             RequestType.FtAggregate,
@@ -499,7 +484,6 @@ public class FtCommandTests
             new Ft.HybridOptions
             {
                 LocalOnly = true,
-                Dialect = 2,
                 Params = new Dictionary<ValkeyValue, ValkeyValue> { ["qv"] = "unused" },
                 Clauses = [new Ft.AggregateFilter("@price > 10")],
             })
@@ -514,7 +498,6 @@ public class FtCommandTests
                 "LOCALONLY",
                 "PARAMS", "2", "qv", "unused",
                 "FILTER", "@price > 10",
-                "DIALECT", "2",
             ],
             args3);
     }
@@ -604,27 +587,10 @@ public class FtCommandTests
     }
 
     [Fact]
-    public void FtScorerAndLanguage_AreSentToTheServerWithoutClientAllowlist()
-    {
-        CmdAssert.Equal(
-            RequestType.FtSearch,
-            ["idx", "*", "WITHSCORES", "SCORER", "TFIDF"],
-            Request.FtSearch("idx", "*", new Ft.SearchOptions { WithScores = true, Scorer = "TFIDF" }));
-
-        CmdAssert.Equal(
-            RequestType.FtAggregate,
-            ["idx", "*", "ADDSCORES", "SCORER", "BM25STD"],
-            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { AddScores = true, Scorer = "BM25STD" }));
-
-        Assert.Equal(
-            ["SEARCH", "*", "SCORER", "TFIDF"],
-            new Ft.HybridSearchArm { Query = "*", Scorer = "TFIDF" }.ToArgs());
-
-        CmdAssert.Equal(
-            RequestType.FtCreate,
-            ["idx", "ON", "HASH", "LANGUAGE", "klingon", "SCHEMA", "f", "TEXT"],
-            Request.FtCreate("idx", [new Ft.CreateTextField("f")], new Ft.CreateOptions { Language = "klingon" }));
-    }
+    public void FtLanguage_IsSentToTheServerWithoutClientAllowlist() => CmdAssert.Equal(
+        RequestType.FtCreate,
+        ["idx", "ON", "HASH", "LANGUAGE", "klingon", "SCHEMA", "f", "TEXT"],
+        Request.FtCreate("idx", [new Ft.CreateTextField("f")], new Ft.CreateOptions { Language = "klingon" }));
 
     [Fact]
     public void FtAggregateWithCursor_DefaultCursorOptions_EmitsBareWithCursor() => CmdAssert.Equal(

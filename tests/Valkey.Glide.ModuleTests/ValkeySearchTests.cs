@@ -395,10 +395,10 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
     }
 
     #endregion
-    #region Scoring: FT.SEARCH and FT.AGGREGATE WITHSCORES, SCORER, ADDSCORES, LOAD AS, WITHCURSOR
+    #region Scoring: FT.SEARCH and FT.AGGREGATE WITHSCORES, ADDSCORES, LOAD AS, WITHCURSOR
 
     [Fact]
-    public async Task Search_WithScoresAndScorer_RanksMatchingDocumentAboveNonMatching()
+    public async Task Search_WithScores_RanksMatchingDocumentAboveNonMatching()
     {
         BaseClient client = _standaloneForProbe;
         SkipUnlessCapable();
@@ -411,7 +411,7 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
             client,
             index,
             "hello",
-            new Ft.SearchOptions { WithScores = true, Scorer = "BM25STD" });
+            new Ft.SearchOptions { WithScores = true });
 
         Assert.Equal(2, result.TotalResults);
         Assert.All(result.Documents, d => Assert.NotNull(d.Score));
@@ -480,7 +480,7 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Aggregate_AddScoresAndScorer_SortsByRealScoreColumn()
+    public async Task Aggregate_AddScores_SortsByRealScoreColumn()
     {
         BaseClient client = _standaloneForProbe;
         SkipUnlessCapable();
@@ -496,7 +496,6 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
             new Ft.AggregateOptions
             {
                 AddScores = true,
-                Scorer = "BM25STD",
                 LoadFields = ["__key"],
                 Clauses = [new Ft.AggregateSortBy { Expressions = [new Ft.AggregateSortExpression { Expression = "@__score", Order = SortOrder.Descending }] }],
             });
@@ -759,7 +758,7 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
     }
 
     #endregion
-    #region SCORE_FIELD ranking and scorer validation
+    #region SCORE_FIELD ranking
 
     [Fact]
     public async Task Create_ScoreFieldAffectsRanking_MultipliesIntoRelevanceScore()
@@ -784,20 +783,6 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
         double boostedScore = result.Documents.Single(d => d.Key.ToString() == $"{index}:boosted").Score!.Value;
         double plainScore = result.Documents.Single(d => d.Key.ToString() == $"{index}:plain").Score!.Value;
         Assert.True(boostedScore > plainScore, $"expected boosted ({boostedScore}) > plain ({plainScore})");
-    }
-
-    [Fact]
-    public async Task Search_UnregisteredScorer_SurfacesTheServerRequestError()
-    {
-        BaseClient client = _standaloneForProbe;
-        SkipUnlessCapable();
-        var index = await CreateBasicIndexAsync(client);
-        _ = await client.HashSetAsync($"{index}:doc1", [new("title", "hello world")]);
-        await SearchIndexing.WaitForIndexingAsync(client, index);
-
-        var ex = await Assert.ThrowsAsync<Errors.RequestException>(() =>
-            Ft.SearchAsync(client, index, "hello", new Ft.SearchOptions { WithScores = true, Scorer = "TFIDF" }));
-        Assert.Contains("SCORER", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     #endregion

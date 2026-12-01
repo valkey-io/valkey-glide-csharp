@@ -297,12 +297,6 @@ internal static partial class Request
             args.Add(ValkeyLiterals.WITHSCORES);
         }
 
-        if (!options.Scorer.IsNull)
-        {
-            args.Add(ValkeyLiterals.SCORER);
-            args.Add((GlideString)options.Scorer);
-        }
-
         return [.. args];
     }
 
@@ -353,21 +347,9 @@ internal static partial class Request
             args.AddRange(clause.ToArgs());
         }
 
-        if (options.Dialect.HasValue)
-        {
-            args.Add(ValkeyLiterals.DIALECT);
-            args.Add(options.Dialect.Value.ToGlideString());
-        }
-
         if (options.AddScores)
         {
             args.Add(ValkeyLiterals.ADDSCORES);
-        }
-
-        if (!options.Scorer.IsNull)
-        {
-            args.Add(ValkeyLiterals.SCORER);
-            args.Add((GlideString)options.Scorer);
         }
 
         return [.. args];
@@ -832,12 +814,6 @@ internal static partial class Request
         if (cursorOptions is not null)
         {
             args.AddRange(cursorOptions.ToArgs());
-        }
-
-        if (tailOptions.Dialect.HasValue)
-        {
-            args.Add(ValkeyLiterals.DIALECT);
-            args.Add(tailOptions.Dialect.Value.ToGlideString());
         }
 
         return [.. args];

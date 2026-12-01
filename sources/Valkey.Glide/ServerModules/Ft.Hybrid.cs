@@ -109,6 +109,7 @@ public static partial class Ft
     /// one page at a time.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
+    /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR</seealso>
     /// <param name="client">The client to execute the command.</param>
     /// <param name="index">The name of the index to query.</param>
     /// <param name="searchArm">The text, tag or numeric query.</param>
@@ -152,6 +153,7 @@ public static partial class Ft
     /// and returns the fused results one page at a time.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
+    /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR</seealso>
     /// <param name="client">The client to execute the command.</param>
     /// <param name="index">The name of the index to query.</param>
     /// <param name="searchArm">The text, tag or numeric query.</param>
@@ -208,12 +210,6 @@ public static partial class Ft
         public required ValkeyValue Query { get; init; }
 
         /// <summary>
-        /// The scoring function used to rank this arm's results (<c>SCORER</c>),
-        /// or <see langword="null"/> for the server default.
-        /// </summary>
-        public ValkeyValue Scorer { get; init; }
-
-        /// <summary>
         /// Exposes this arm's score under the given column name, usable in aggregate clauses.
         /// Cannot be loaded through <see cref="HybridOptions.LoadFields"/>.
         /// </summary>
@@ -236,12 +232,6 @@ public static partial class Ft
         internal GlideString[] ToArgs()
         {
             List<GlideString> args = [ValkeyLiterals.SEARCH, Query];
-            if (!Scorer.IsNull)
-            {
-                args.Add(ValkeyLiterals.SCORER);
-                args.Add((GlideString)Scorer);
-            }
-
             if (!YieldScoreAs.IsNull)
             {
                 args.Add(ValkeyLiterals.YIELD_SCORE_AS);
@@ -616,12 +606,6 @@ public static partial class Ft
         /// parameter throws <see cref="ArgumentException"/>.
         /// </summary>
         public IDictionary<ValkeyValue, ValkeyValue> Params { get; init; } = new Dictionary<ValkeyValue, ValkeyValue>();
-
-        /// <summary>
-        /// The query dialect version, or <see langword="null"/> for the server default.
-        /// Only dialect <c>2</c> is accepted by FT.HYBRID.
-        /// </summary>
-        public int? Dialect { get; init; }
     }
 
     #endregion

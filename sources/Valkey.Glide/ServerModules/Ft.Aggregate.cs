@@ -156,6 +156,7 @@ public static partial class Ft
     /// Runs an aggregate command against an index and returns the results one page at a time.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
+    /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR</seealso>
     /// <param name="client">The client to execute the command.</param>
     /// <param name="index">The name of the index to aggregate.</param>
     /// <param name="query">The search query expression.</param>
@@ -188,6 +189,7 @@ public static partial class Ft
     /// Runs an aggregate command against an index with additional options and returns the results one page at a time.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
+    /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR</seealso>
     /// <param name="client">The client to execute the command.</param>
     /// <param name="index">The name of the index to aggregate.</param>
     /// <param name="query">The search query expression.</param>
@@ -513,10 +515,6 @@ public static partial class Ft
     /// A filter expression for an aggregate command.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
-    /// <remarks>
-    /// For FT.HYBRID, a <see cref="AggregateFilter"/> placed as the first clause after the VSIM arm
-    /// is read as a VSIM pre-filter. Use <see cref="HybridVsimFilter"/> to set one explicitly.
-    /// </remarks>
     /// <param name="expression">The filter expression.</param>
     [method: SetsRequiredMembers]
     public sealed class AggregateFilter(ValkeyValue expression) : IAggregateClause
@@ -617,21 +615,9 @@ public static partial class Ft
         public IEnumerable<IAggregateClause> Clauses { get; init; } = [];
 
         /// <summary>
-        /// The query dialect version to use, or <see langword="null"/> for server default.
-        /// The only supported dialect is <c>2</c>.
-        /// </summary>
-        public int? Dialect { get; init; }
-
-        /// <summary>
         /// Whether to expose the relevance score as a pipeline field named <c>__score</c> (<c>ADDSCORES</c>).
         /// </summary>
         public bool AddScores { get; init; }
-
-        /// <summary>
-        /// The scoring function used to rank results (<c>SCORER</c>),
-        /// or <see langword="null"/> for the server default.
-        /// </summary>
-        public ValkeyValue Scorer { get; init; }
 
         #endregion
     }

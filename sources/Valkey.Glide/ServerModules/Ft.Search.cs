@@ -151,12 +151,6 @@ public static partial class Ft
         /// </summary>
         public bool WithScores { get; init; }
 
-        /// <summary>
-        /// The scoring function used to rank results (<c>SCORER</c>),
-        /// or <see langword="null"/> for the server default.
-        /// </summary>
-        public ValkeyValue Scorer { get; init; }
-
         #endregion
     }
 
