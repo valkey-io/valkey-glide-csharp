@@ -381,7 +381,7 @@ public class FtCommandTests
         CmdAssert.Equal(
             RequestType.FtAggregate,
             ["idx", "*", "WITHCURSOR", "COUNT", "10", "MAXIDLE", "1000"],
-            Request.FtAggregateWithCursor("idx", "*", null, new Ft.CursorOptions { Count = 10, MaxIdle = 1000 }));
+            Request.FtAggregateWithCursor("idx", "*", null, new Ft.CursorOptions { Count = 10, MaxIdle = TimeSpan.FromSeconds(1) }));
 
         CmdAssert.Equal(
             RequestType.FtAggregate,
@@ -550,6 +550,15 @@ public class FtCommandTests
         Assert.True(paramsIdx >= 0);
         GlideString paramValue = args[paramsIdx + 3];
         Assert.Equal((GlideString)vectorStartingWithDollarByte, paramValue);
+    }
+
+    [Fact]
+    public void CursorOptions_NonPositiveMaxIdle_ThrowsAtCreation()
+    {
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new Ft.CursorOptions { MaxIdle = TimeSpan.Zero });
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new Ft.CursorOptions { MaxIdle = TimeSpan.FromSeconds(-1) });
+        Assert.Null(new Ft.CursorOptions().MaxIdle);
+        Assert.Equal(TimeSpan.FromMilliseconds(1500), new Ft.CursorOptions { MaxIdle = TimeSpan.FromMilliseconds(1500) }.MaxIdle);
     }
 
     [Fact]

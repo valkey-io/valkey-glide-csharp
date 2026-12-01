@@ -109,16 +109,23 @@ public static partial class Ft
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public sealed class CursorOptions
     {
+        private readonly ulong? _maxIdleMs;
+
         /// <summary>
         /// The number of rows to return per page, or <see langword="null"/> for the server default.
         /// </summary>
         public long? Count { get; init; }
 
         /// <summary>
-        /// How long, in milliseconds, the cursor may sit idle between reads before the server discards it,
-        /// or <see langword="null"/> for the server default.
+        /// How long the cursor may sit idle between reads before the server discards it,
+        /// or <see langword="null"/> for the server default (<c>MAXIDLE</c>).
         /// </summary>
-        public long? MaxIdle { get; init; }
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is not positive.</exception>
+        public TimeSpan? MaxIdle
+        {
+            get => _maxIdleMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
+            init => _maxIdleMs = value.HasValue ? TimeUtils.ToPositiveULongMs(value.Value, nameof(MaxIdle)) : null;
+        }
 
         internal GlideString[] ToArgs()
         {
@@ -129,10 +136,10 @@ public static partial class Ft
                 args.Add(Count.Value.ToGlideString());
             }
 
-            if (MaxIdle.HasValue)
+            if (_maxIdleMs.HasValue)
             {
                 args.Add(ValkeyLiterals.MAXIDLE);
-                args.Add(MaxIdle.Value.ToGlideString());
+                args.Add(_maxIdleMs.Value.ToGlideString());
             }
 
             return [.. args];

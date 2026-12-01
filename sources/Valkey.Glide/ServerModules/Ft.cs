@@ -63,39 +63,25 @@ public static partial class Ft
     /// <summary>
     /// A field to load into the results of an aggregate or hybrid operation.
     /// </summary>
+    /// <param name="field">The field to load.</param>
+    /// <param name="alias">An optional alias for the field.</param>
     /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
-    public sealed class LoadField
+    [method: SetsRequiredMembers]
+    public sealed class LoadField(ValkeyValue field, ValkeyValue alias = default)
     {
-        #region Constructors
-
-#pragma warning disable IDE0290
-        /// <summary>
-        /// Creates a new <see cref="LoadField"/> with the specified field and optional alias.
-        /// </summary>
-        /// <param name="field">The field to load.</param>
-        /// <param name="alias">An optional alias for the field.</param>
-        [SetsRequiredMembers]
-        public LoadField(ValkeyValue field, ValkeyValue alias = default)
-        {
-            Field = field;
-            Alias = alias;
-        }
-#pragma warning restore IDE0290
-
-        #endregion
         #region Public Properties
 
         /// <summary>
         /// The field to load: an attribute name (e.g. <c>@price</c>) or, for a JSON index, a JSON path
         /// (e.g. <c>$.price</c>) (<c>field</c>).
         /// </summary>
-        public required ValkeyValue Field { get; init; }
+        public required ValkeyValue Field { get; init; } = field;
 
         /// <summary>
         /// An optional alias used as the field name in results (<c>AS alias</c>).
         /// </summary>
-        public ValkeyValue Alias { get; init; }
+        public ValkeyValue Alias { get; init; } = alias;
 
         #endregion
         #region Operators
