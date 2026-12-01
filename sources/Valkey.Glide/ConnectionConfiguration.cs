@@ -1139,7 +1139,7 @@ public abstract class ConnectionConfiguration
         /// (without <c>WITHCURSOR</c> or <c>LOCALONLY</c>) are routed to a random slot, eligible for replicas,
         /// instead of the index's slot.<br />
         /// Requires the valkey-search coordinator on every shard, which the module enables with its
-        /// <c>--use-coordinator</c> argument. A shard without the index fails with <c>Index not found</c>,
+        /// <c>--use-coordinator</c> argument. Without it, a shard without the index fails with <c>Index not found</c>,
         /// and a shard that holds only part of the index's data silently returns a partial result.<br />
         /// If not explicitly set, a default value of <c>false</c> will be used.
         /// </summary>
