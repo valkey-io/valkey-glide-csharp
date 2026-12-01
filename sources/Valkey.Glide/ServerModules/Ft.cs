@@ -12,6 +12,19 @@ namespace Valkey.Glide.ServerModules;
 /// <seealso href="https://valkey.io/docs/topics/search/">Valkey Search – Overview</seealso>
 public static partial class Ft
 {
+    #region Constants
+
+    /// <summary>
+    /// Indicates that no fields should be loaded (no <c>LOAD</c> clause).
+    /// </summary>
+    public static readonly IEnumerable<LoadField> LoadNone = [];
+
+    /// <summary>
+    /// Indicates that all fields should be loaded (<c>LOAD *</c>).
+    /// </summary>
+    public static readonly IEnumerable<LoadField>? LoadAll = null;
+
+    #endregion
     #region Public Methods
 
     /// <summary>
@@ -103,6 +116,21 @@ public static partial class Ft
 
         #endregion
         #region Internal Methods
+
+        /// <summary>
+        /// Converts the fields to load to the arguments of the <c>LOAD</c> clause.
+        /// </summary>
+        /// <param name="fields">The fields to load, <see cref="LoadAll"/> or <see cref="LoadNone"/>.</param>
+        internal static GlideString[] ToArgs(IEnumerable<LoadField>? fields)
+        {
+            if (fields is null)
+            {
+                return [ValkeyLiterals.LOAD, ValkeyLiterals.STAR];
+            }
+
+            GlideString[] fieldArgs = [.. fields.SelectMany(f => f.ToArgs())];
+            return fieldArgs.Length == 0 ? [] : [ValkeyLiterals.LOAD, fieldArgs.Length.ToGlideString(), .. fieldArgs];
+        }
 
         internal GlideString[] ToArgs()
             => Alias.IsNull ? [Field] : [Field, ValkeyLiterals.AS, Alias];

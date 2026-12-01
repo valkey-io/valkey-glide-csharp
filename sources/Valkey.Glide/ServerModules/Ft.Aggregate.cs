@@ -558,6 +558,8 @@ public static partial class Ft
     {
         #region Constants
 
+        // TODO #689: Remove LoadNone and LoadAll in the next major release, in favor of Ft.LoadNone and Ft.LoadAll.
+
         /// <summary>
         /// Indicates that no fields should be loaded (<c>LOAD 0</c>).
         /// </summary>
@@ -576,16 +578,22 @@ public static partial class Ft
         /// </summary>
         public bool InOrder { get; init; }
 
+        // TODO #689: Change LoadFields to IEnumerable<LoadField>? defaulting to Ft.LoadNone in the next major release.
+
         /// <summary>
         /// Fields to load from the document hash.
+        /// Cannot be combined with <see cref="LoadFieldEntries"/>: setting both throws <see cref="ArgumentException"/>.
         /// </summary>
         public IEnumerable<ValkeyValue>? LoadFields { get; init; } = LoadNone;
 
+        // TODO #689: Remove LoadFieldEntries in the next major release.
+
         /// <summary>
-        /// Fields to load from the document hash, optionally renamed via <see cref="LoadField.Alias"/>.
-        /// Takes priority over <see cref="LoadFields"/> when set.
+        /// Fields to load from the document hash, optionally renamed via <see cref="LoadField.Alias"/>,
+        /// <see cref="Ft.LoadAll"/>, or <see cref="Ft.LoadNone"/> (the default).
+        /// Cannot be combined with <see cref="LoadFields"/>: setting both throws <see cref="ArgumentException"/>.
         /// </summary>
-        public IEnumerable<LoadField>? LoadFieldEntries { get; init; }
+        public IEnumerable<LoadField>? LoadFieldEntries { get; init; } = Ft.LoadNone;
 
         /// <summary>
         /// Key/value pairs referenced from within the query expression (<c>PARAMS</c>).

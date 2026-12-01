@@ -587,6 +587,46 @@ public class FtCommandTests
     }
 
     [Fact]
+    public void FtLoad_SharedConstantsApplyToAggregateAndHybrid()
+    {
+        CmdAssert.Equal(
+            RequestType.FtAggregate,
+            ["idx", "*", "LOAD", "*"],
+            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { LoadFieldEntries = Ft.LoadAll }));
+
+        CmdAssert.Equal(
+            RequestType.FtAggregate,
+            ["idx", "*"],
+            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { LoadFieldEntries = Ft.LoadNone }));
+
+        GlideString[] hybridPrefix = ["idx", "SEARCH", "hello", "VSIM", "@vec", "$qv"];
+        Ft.HybridSearchArm searchArm = new() { Query = "hello" };
+        Ft.HybridVsimArm vsimArm = new() { Field = "vec", Vector = "$qv" };
+
+        Assert.Equal(
+            hybridPrefix.ToStrings(),
+            Request.FtHybrid("idx", searchArm, vsimArm, new Ft.HybridOptions { Params = new Dictionary<ValkeyValue, ValkeyValue> { ["qv"] = "x" } }).Args.ToStrings().Take(6));
+
+        Assert.Equal(
+            ["LOAD", "*"],
+            Request.FtHybrid("idx", searchArm, vsimArm, new Ft.HybridOptions { LoadFields = Ft.LoadAll }).Args.ToStrings().SkipWhile(a => a != "LOAD").Take(2));
+
+        Assert.DoesNotContain(
+            "LOAD",
+            Request.FtHybrid("idx", searchArm, vsimArm, new Ft.HybridOptions { LoadFields = Ft.LoadNone }).Args.ToStrings());
+    }
+
+    [Fact]
+    public void FtAggregate_LoadFieldsAndLoadFieldEntriesBothSet_Throws()
+    {
+        _ = Assert.Throws<ArgumentException>(() =>
+            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { LoadFields = ["@a"], LoadFieldEntries = [new Ft.LoadField("b")] }));
+
+        _ = Assert.Throws<ArgumentException>(() =>
+            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { LoadFields = null, LoadFieldEntries = Ft.LoadAll }));
+    }
+
+    [Fact]
     public void FtLanguage_IsSentToTheServerWithoutClientAllowlist() => CmdAssert.Equal(
         RequestType.FtCreate,
         ["idx", "ON", "HASH", "LANGUAGE", "klingon", "SCHEMA", "f", "TEXT"],

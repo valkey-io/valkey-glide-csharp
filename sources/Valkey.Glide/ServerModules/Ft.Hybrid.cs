@@ -574,15 +574,11 @@ public static partial class Ft
         public HybridCombine? Combine { get; init; }
 
         /// <summary>
-        /// Whether to load every field declared in the index. Takes priority over <see cref="LoadFields"/> when set.
-        /// </summary>
-        public bool LoadAll { get; init; }
-
-        /// <summary>
-        /// Fields to load, using the same <see cref="LoadField"/> entries as FT.AGGREGATE.
+        /// Fields to load, using the same <see cref="LoadField"/> entries as FT.AGGREGATE,
+        /// <see cref="LoadAll"/>, or <see cref="LoadNone"/> (the default).
         /// Cannot include either arm's <c>YieldScoreAs</c> alias.
         /// </summary>
-        public IEnumerable<LoadField>? LoadFields { get; init; }
+        public IEnumerable<LoadField>? LoadFields { get; init; } = LoadNone;
 
         /// <summary>
         /// The FILTER, LIMIT, GROUPBY, SORTBY and APPLY clauses applied after fusion.

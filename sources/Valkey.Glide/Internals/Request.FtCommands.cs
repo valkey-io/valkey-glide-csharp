@@ -357,30 +357,18 @@ internal static partial class Request
 
     private static GlideString[] ToLoadArgs(IEnumerable<Ft.LoadField>? entries, IEnumerable<ValkeyValue>? plainFields)
     {
-        if (entries is not null)
+        bool entriesSet = entries is null || entries.Any();
+        bool plainFieldsSet = plainFields is null || plainFields.Any();
+
+        if (entriesSet && plainFieldsSet)
         {
-            var entryArray = entries.ToArray();
-            if (entryArray.Length == 0)
-            {
-                return [];
-            }
-
-            List<GlideString> fieldArgs = [];
-            foreach (var entry in entryArray)
-            {
-                fieldArgs.AddRange(entry.ToArgs());
-            }
-
-            return [ValkeyLiterals.LOAD, fieldArgs.Count.ToGlideString(), .. fieldArgs];
+            throw new ArgumentException(
+                $"{nameof(Ft.AggregateOptions.LoadFields)} and {nameof(Ft.AggregateOptions.LoadFieldEntries)} cannot both be set.");
         }
 
-        if (plainFields is null)
-        {
-            return [ValkeyLiterals.LOAD, ValkeyLiterals.STAR];
-        }
-
-        var fields = plainFields.ToArray();
-        return fields.Length == 0 ? [] : ToArgs(ValkeyLiterals.LOAD, fields);
+        return plainFieldsSet
+            ? Ft.LoadField.ToArgs(plainFields?.Select(f => new Ft.LoadField(f)))
+            : Ft.LoadField.ToArgs(entries);
     }
 
     /// <summary>
@@ -781,7 +769,7 @@ internal static partial class Request
             args.Add(ValkeyLiterals.LOCALONLY);
         }
 
-        args.AddRange(ToHybridLoadArgs(tailOptions.LoadAll, tailOptions.LoadFields));
+        args.AddRange(Ft.LoadField.ToArgs(tailOptions.LoadFields));
 
         if (tailOptions.Timeout.HasValue)
         {
@@ -817,16 +805,6 @@ internal static partial class Request
         }
 
         return [.. args];
-    }
-
-    private static GlideString[] ToHybridLoadArgs(bool loadAll, IEnumerable<Ft.LoadField>? loadFields)
-    {
-        if (loadAll)
-        {
-            return [ValkeyLiterals.LOAD, ValkeyLiterals.STAR];
-        }
-
-        return loadFields is null ? [] : ToLoadArgs(loadFields, null);
     }
 
     private static Ft.InfoLocalResult ParseFtInfoLocalResponse(object data)
