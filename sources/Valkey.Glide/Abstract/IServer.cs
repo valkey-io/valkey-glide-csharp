@@ -86,7 +86,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// This command is often used to test if a connection is still alive, or to measure latency.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/ping"/>
+    /// <seealso href="https://valkey.io/commands/ping/"/>
     /// <param name="message">The message to send.</param>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
@@ -102,7 +102,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// Return the same message passed in.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/echo"/>
+    /// <seealso href="https://valkey.io/commands/echo/"/>
     /// <param name="message">The message to echo.</param>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
@@ -117,7 +117,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// Get the values of configuration parameters.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/config-get"/>
+    /// <seealso href="https://valkey.io/commands/config-get/"/>
     /// <param name="pattern">The pattern to match configuration parameters. If not specified, returns all parameters.</param>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
@@ -127,7 +127,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// Reset the statistics reported by the INFO command.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/config-resetstat"/>
+    /// <seealso href="https://valkey.io/commands/config-resetstat/"/>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
     Task ConfigResetStatisticsAsync(CommandFlags flags = CommandFlags.None);
@@ -135,7 +135,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// Rewrite the configuration file with the current configuration.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/config-rewrite"/>
+    /// <seealso href="https://valkey.io/commands/config-rewrite/"/>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
     Task ConfigRewriteAsync(CommandFlags flags = CommandFlags.None);
@@ -143,7 +143,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// Set a configuration parameter to the given value.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/config-set"/>
+    /// <seealso href="https://valkey.io/commands/config-set/"/>
     /// <param name="setting">The configuration parameter to set.</param>
     /// <param name="value">The value to set for the configuration parameter.</param>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
@@ -153,7 +153,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// Return the number of keys in the current database.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/dbsize"/>
+    /// <seealso href="https://valkey.io/commands/dbsize/"/>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
     /// <returns>The number of keys in the database.</returns>
@@ -171,7 +171,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// Delete all the keys of the current database.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/flushdb"/>
+    /// <seealso href="https://valkey.io/commands/flushdb/"/>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
     /// <remarks>
@@ -183,7 +183,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// Return the UNIX timestamp of the last successful save to disk.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/lastsave"/>
+    /// <seealso href="https://valkey.io/commands/lastsave/"/>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
     /// <returns>The timestamp of the last successful save.</returns>
@@ -208,7 +208,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// Return the current server time.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/time"/>
+    /// <seealso href="https://valkey.io/commands/time/"/>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
     /// <returns>The current server time.</returns>
@@ -217,7 +217,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// Display some computer art and the Valkey version.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/lolwut"/>
+    /// <seealso href="https://valkey.io/commands/lolwut/"/>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
     /// <returns>A string containing computer art and version information.</returns>
@@ -226,7 +226,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// Gets the name of the current connection.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/client-getname"/>
+    /// <seealso href="https://valkey.io/commands/client-getname/"/>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
     /// <returns>
@@ -251,7 +251,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// Gets the current connection ID.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/client-id"/>
+    /// <seealso href="https://valkey.io/commands/client-id/"/>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
     /// <returns>The ID of the client connection.</returns>
@@ -266,7 +266,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// Kills the client connection with the given endpoint.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/client-kill"/>
+    /// <seealso href="https://valkey.io/commands/client-kill/"/>
     /// <param name="endpoint">The endpoint of the client to kill.</param>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
@@ -275,7 +275,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// Kills client connections matching the given filter parameters.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/client-kill"/>
+    /// <seealso href="https://valkey.io/commands/client-kill/"/>
     /// <param name="id">The client ID to kill.</param>
     /// <param name="clientType">The client type to kill.</param>
     /// <param name="endpoint">The endpoint of the client to kill.</param>
@@ -293,7 +293,7 @@ public partial interface IServer : IRedisAsync
     /// <summary>
     /// Kills client connections matching the given filter.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/client-kill"/>
+    /// <seealso href="https://valkey.io/commands/client-kill/"/>
     /// <param name="filter">The filter specifying which clients to kill.</param>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
@@ -373,7 +373,7 @@ public partial interface IServer : IRedisAsync
     /// Uses <c>SCAN</c> internally for cursor-based iteration.
     /// Note: to resume an iteration via <paramref name="cursor"/>, pass the cursor value from a previous iteration.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/scan"/>.
+    /// <seealso href="https://valkey.io/commands/scan/"/>.
     /// <param name="pattern">The pattern to match keys against. If not specified, all keys are returned.</param>
     /// <param name="pageSize">The number of keys to return per SCAN iteration.</param>
     /// <param name="cursor">The cursor to start scanning from.</param>

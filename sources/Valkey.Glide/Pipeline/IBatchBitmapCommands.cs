@@ -29,7 +29,7 @@ internal interface IBatchBitmapCommands
     /// <summary>
     /// Perform a bitwise operation between two keys and store the result in the destination key.
     /// </summary>
-    /// <seealso href="https://valkey.io/commands/bitop"/>
+    /// <seealso href="https://valkey.io/commands/bitop/"/>
     /// <param name="operation">The bitwise operation to perform.</param>
     /// <param name="destination">The key to store the result.</param>
     /// <param name="first">The first source key.</param>

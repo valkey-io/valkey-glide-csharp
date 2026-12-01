@@ -47,8 +47,8 @@ Guidelines for using regions:
 - Regions are an organizational aid, not a requirement.
   They should only be used when they make the type easier to read and/or maintain.
 - Name each region after what its members have in common (e.g. `Public Methods` or `Subscriber Commands`).
-- Leave a blank line after `#region` ([RCS0002](https://josefpihrt.github.io/docs/roslynator/analyzers/RCS0002))
-  and before `#endregion` ([RCS0005](https://josefpihrt.github.io/docs/roslynator/analyzers/RCS0005)).
+- Leave a blank line after `#region` ([RCS0002](https://josefpihrt.github.io/docs/roslynator/analyzers/RCS0002/))
+  and before `#endregion` ([RCS0005](https://josefpihrt.github.io/docs/roslynator/analyzers/RCS0005/)).
 
 Some common patterns:
 
