@@ -33,8 +33,8 @@ public class FtHybridTests(TestConfiguration config)
             index,
             new Ft.HybridOptions
             {
-                Search = new Ft.HybridOptions.SearchOptions { Query = "hello world" },
-                Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$vec", K = 10 },
+                Search = new Ft.HybridSearchOptions { Query = "hello world" },
+                Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$vec", K = 10 },
                 Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
             });
 
@@ -58,8 +58,8 @@ public class FtHybridTests(TestConfiguration config)
             index,
             new Ft.HybridOptions
             {
-                Search = new Ft.HybridOptions.SearchOptions { Query = "hello world" },
-                Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$vec", K = 10 },
+                Search = new Ft.HybridSearchOptions { Query = "hello world" },
+                Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$vec", K = 10 },
                 Combine = new Ft.HybridRrf { Constant = 60 },
                 Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
             });
@@ -83,8 +83,8 @@ public class FtHybridTests(TestConfiguration config)
             index,
             new Ft.HybridOptions
             {
-                Search = new Ft.HybridOptions.SearchOptions { Query = "hello world", YieldScoreAs = "ss" },
-                Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$vec", K = 10 },
+                Search = new Ft.HybridSearchOptions { Query = "hello world", YieldScoreAs = "ss" },
+                Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$vec", K = 10 },
                 Clauses = [new Ft.AggregateFilter("@price > 0")],
                 Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
             });
@@ -108,8 +108,8 @@ public class FtHybridTests(TestConfiguration config)
             index,
             new Ft.HybridOptions
             {
-                Search = new Ft.HybridOptions.SearchOptions { Query = "hello world" },
-                Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$vec", K = 10 },
+                Search = new Ft.HybridSearchOptions { Query = "hello world" },
+                Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$vec", K = 10 },
                 Combine = new Ft.HybridLinear(alpha: 0.5, beta: 0.5),
                 Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
             });
@@ -132,8 +132,8 @@ public class FtHybridTests(TestConfiguration config)
             index,
             new Ft.HybridOptions
             {
-                Search = new Ft.HybridOptions.SearchOptions { Query = "hello world", YieldScoreAs = "ss" },
-                Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$vec", K = 10, YieldScoreAs = "vs" },
+                Search = new Ft.HybridSearchOptions { Query = "hello world", YieldScoreAs = "ss" },
+                Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$vec", K = 10, YieldScoreAs = "vs" },
                 Combine = new Ft.HybridFunction { Expression = "@ss + @vs", YieldScoreAs = "fused" },
                 Clauses = [new Ft.AggregateApply { Expression = "@ss", Name = "search_score_col" }],
                 Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
@@ -168,8 +168,8 @@ public class FtHybridTests(TestConfiguration config)
             index,
             new Ft.HybridOptions
             {
-                Search = new Ft.HybridOptions.SearchOptions { Query = "hello world" },
-                Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$vec", K = 10 },
+                Search = new Ft.HybridSearchOptions { Query = "hello world" },
+                Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$vec", K = 10 },
                 Combine = new Ft.HybridRrf(),
                 Clauses = [new Ft.AggregateLimit { Offset = 0, Count = 10 }],
                 Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
@@ -207,8 +207,8 @@ public class FtHybridTests(TestConfiguration config)
             index,
             new Ft.HybridOptions
             {
-                Search = new Ft.HybridOptions.SearchOptions { Query = "nonmatchingterm" },
-                Vsim = new Ft.HybridOptions.VsimOptions
+                Search = new Ft.HybridSearchOptions { Query = "nonmatchingterm" },
+                Vsim = new Ft.HybridVsimOptions
                 {
                     Field = "@vec",
                     Vector = "$vec",
@@ -241,8 +241,8 @@ public class FtHybridTests(TestConfiguration config)
             index,
             new Ft.HybridOptions
             {
-                Search = new Ft.HybridOptions.SearchOptions { Query = "termthatmatchesnothingatall" },
-                Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$vec" },
+                Search = new Ft.HybridSearchOptions { Query = "termthatmatchesnothingatall" },
+                Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$vec" },
                 Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
             });
 

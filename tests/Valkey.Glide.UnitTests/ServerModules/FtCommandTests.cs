@@ -390,7 +390,7 @@ public class FtCommandTests
         Ft.HybridOptions basic = new()
         {
             Search = "hello world",
-            Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$qv", K = 10 },
+            Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$qv", K = 10 },
             Params = new Dictionary<ValkeyValue, ValkeyValue> { ["qv"] = "bytes" },
         };
 
@@ -416,8 +416,8 @@ public class FtCommandTests
                 "idx",
                 new Ft.HybridOptions
                 {
-                    Search = new Ft.HybridOptions.SearchOptions { Query = "hello world", YieldScoreAs = "ss" },
-                    Vsim = new Ft.HybridOptions.VsimOptions
+                    Search = new Ft.HybridSearchOptions { Query = "hello world", YieldScoreAs = "ss" },
+                    Vsim = new Ft.HybridVsimOptions
                     {
                         Field = "@vec",
                         Vector = "$qv",
@@ -474,7 +474,7 @@ public class FtCommandTests
         => Assert.Throws<ArgumentOutOfRangeException>(() => new Ft.HybridOptions
         {
             Search = "*",
-            Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$qv" },
+            Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$qv" },
             Timeout = TimeSpan.FromSeconds(-1),
         });
 
@@ -539,7 +539,7 @@ public class FtCommandTests
             return new()
             {
                 Search = "hello",
-                Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$qv" },
+                Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$qv" },
                 LoadFields = loadFields,
             };
         }
@@ -595,7 +595,7 @@ public class FtCommandTests
         ["idx", "SEARCH", "*", "VSIM", "@vec", "$qv", "WITHCURSOR"],
         Request.FtHybridWithCursor(
             "idx",
-            new Ft.HybridOptions { Search = "*", Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$qv" } },
+            new Ft.HybridOptions { Search = "*", Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$qv" } },
             new Ft.CursorOptions()));
 
     [Fact]
