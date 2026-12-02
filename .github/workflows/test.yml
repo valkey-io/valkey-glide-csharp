@@ -336,3 +336,12 @@ jobs:
                   task test:integration
                   filter=ServerModules
                   verbosity=detailed
+
+            - name: Run module test project against Docker servers
+              env:
+                  MODULES_STANDALONE_ENDPOINT: ${{ env.MODULES_STANDALONE_ENDPOINT }}
+                  MODULES_CLUSTER_ENDPOINTS: ${{ env.MODULES_CLUSTER_ENDPOINTS }}
+              run: >-
+                  task test:modules
+                  configuration=Debug
+                  verbosity=detailed
