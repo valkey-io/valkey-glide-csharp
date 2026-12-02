@@ -7,9 +7,8 @@ namespace Valkey.Glide.IntegrationTests.ServerModules;
 /// <summary>
 /// Integration tests for <c>FT.HYBRID</c>:
 /// <list type="bullet">
-/// <item><see cref="Ft.HybridAsync(BaseClient, ValkeyKey, Ft.HybridSearchArm, Ft.HybridVsimArm)"/></item>
-/// <item><see cref="Ft.HybridAsync(BaseClient, ValkeyKey, Ft.HybridSearchArm, Ft.HybridVsimArm, Ft.HybridOptions)"/></item>
-/// <item><see cref="Ft.HybridAsync(BaseClient, ValkeyKey, Ft.HybridSearchArm, Ft.HybridVsimArm, Ft.CursorOptions)"/></item>
+/// <item><see cref="Ft.HybridAsync(BaseClient, ValkeyKey, Ft.HybridOptions)"/></item>
+/// <item><see cref="Ft.HybridAsync(BaseClient, ValkeyKey, Ft.HybridOptions, Ft.CursorOptions)"/></item>
 /// </list>
 /// </summary>
 /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
@@ -32,8 +31,12 @@ public class FtHybridTests(TestConfiguration config)
         var rows = await Ft.HybridAsync(
             client,
             index,
-            new Ft.HybridSearchArm { Query = "hello world" },
-            new Ft.HybridVsimArm { Field = "vec", Vector = FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f), K = 10 });
+            new Ft.HybridOptions
+            {
+                Search = new Ft.HybridSearch { Query = "hello world" },
+                Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$vec", K = 10 },
+                Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
+            });
 
         Assert.Equal(
             new HashSet<string> { $"{index}:doc1", $"{index}:doc2" },
@@ -53,9 +56,13 @@ public class FtHybridTests(TestConfiguration config)
         var rows = await Ft.HybridAsync(
             client,
             index,
-            new Ft.HybridSearchArm { Query = "hello world" },
-            new Ft.HybridVsimArm { Field = "vec", Vector = FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f), K = 10 },
-            new Ft.HybridOptions { Combine = new Ft.HybridRrf { Constant = 60 } });
+            new Ft.HybridOptions
+            {
+                Search = new Ft.HybridSearch { Query = "hello world" },
+                Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$vec", K = 10 },
+                Combine = new Ft.HybridRrf { Constant = 60 },
+                Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
+            });
 
         Assert.NotEmpty(rows);
         Assert.Equal($"{index}:both", rows[0][(ValkeyValue)"__key"].ToString());
@@ -74,11 +81,12 @@ public class FtHybridTests(TestConfiguration config)
         var rows = await Ft.HybridAsync(
             client,
             index,
-            new Ft.HybridSearchArm { Query = "hello world", YieldScoreAs = "ss" },
-            new Ft.HybridVsimArm { Field = "vec", Vector = FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f), K = 10 },
             new Ft.HybridOptions
             {
+                Search = new Ft.HybridSearch { Query = "hello world", YieldScoreAs = "ss" },
+                Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$vec", K = 10 },
                 Clauses = [new Ft.AggregateFilter("@price > 0")],
+                Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
             });
 
         _ = Assert.Single(rows);
@@ -98,9 +106,13 @@ public class FtHybridTests(TestConfiguration config)
         var rows = await Ft.HybridAsync(
             client,
             index,
-            new Ft.HybridSearchArm { Query = "hello world" },
-            new Ft.HybridVsimArm { Field = "vec", Vector = FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f), K = 10 },
-            new Ft.HybridOptions { Combine = new Ft.HybridLinear { Alpha = 0.5, Beta = 0.5 } });
+            new Ft.HybridOptions
+            {
+                Search = new Ft.HybridSearch { Query = "hello world" },
+                Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$vec", K = 10 },
+                Combine = new Ft.HybridLinear(alpha: 0.5, beta: 0.5),
+                Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
+            });
 
         Assert.NotEmpty(rows);
         Assert.Equal($"{index}:both", rows[0][(ValkeyValue)"__key"].ToString());
@@ -118,12 +130,13 @@ public class FtHybridTests(TestConfiguration config)
         var rows = await Ft.HybridAsync(
             client,
             index,
-            new Ft.HybridSearchArm { Query = "hello world", YieldScoreAs = "ss" },
-            new Ft.HybridVsimArm { Field = "vec", Vector = FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f), K = 10, YieldScoreAs = "vs" },
             new Ft.HybridOptions
             {
-                Combine = new Ft.HybridFunction { Expr = "@ss + @vs", YieldScoreAs = "fused" },
+                Search = new Ft.HybridSearch { Query = "hello world", YieldScoreAs = "ss" },
+                Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$vec", K = 10, YieldScoreAs = "vs" },
+                Combine = new Ft.HybridFunction { Expression = "@ss + @vs", YieldScoreAs = "fused" },
                 Clauses = [new Ft.AggregateApply { Expression = "@ss", Name = "search_score_col" }],
+                Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
             });
 
         _ = Assert.Single(rows);
@@ -153,12 +166,13 @@ public class FtHybridTests(TestConfiguration config)
         var page = await Ft.HybridAsync(
             client,
             index,
-            new Ft.HybridSearchArm { Query = "hello world" },
-            new Ft.HybridVsimArm { Field = "vec", Vector = FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f), K = 10 },
             new Ft.HybridOptions
             {
+                Search = new Ft.HybridSearch { Query = "hello world" },
+                Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$vec", K = 10 },
                 Combine = new Ft.HybridRrf(),
                 Clauses = [new Ft.AggregateLimit { Offset = 0, Count = 10 }],
+                Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
             },
             new Ft.CursorOptions { Count = 2 });
         foreach (var row in page.Rows)
@@ -180,54 +194,6 @@ public class FtHybridTests(TestConfiguration config)
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
-    public async Task Hybrid_LocalOnly_IsAcceptedByTheServer(BaseClient client)
-    {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
-        var index = await FtUtils.CreateVectorIndexAsync(client);
-        _ = await client.HashSetAsync($"{index}:doc1", [new("title", "hello world"), new("price", "10"), new("vec", FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f))]);
-        await FtUtils.WaitForIndexingAsync(client, index);
-
-        var rows = await Ft.HybridAsync(
-            client,
-            index,
-            new Ft.HybridSearchArm { Query = "hello world" },
-            new Ft.HybridVsimArm { Field = "vec", Vector = FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f), K = 10 },
-            new Ft.HybridOptions { LocalOnly = true });
-
-        Assert.NotEmpty(rows);
-    }
-
-    [Theory(DisableDiscoveryEnumeration = true)]
-    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
-    public async Task Hybrid_VectorGivenAsExplicitParamReference_MatchesInlineBytesResult(BaseClient client)
-    {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
-        var index = await FtUtils.CreateVectorIndexAsync(client);
-        _ = await client.HashSetAsync($"{index}:doc1", [new("title", "hello world"), new("price", "10"), new("vec", FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f))]);
-        await FtUtils.WaitForIndexingAsync(client, index);
-
-        byte[] vectorBytes = FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f);
-
-        var inlineRows = await Ft.HybridAsync(
-            client,
-            index,
-            new Ft.HybridSearchArm { Query = "hello world" },
-            new Ft.HybridVsimArm { Field = "vec", Vector = vectorBytes, K = 10 });
-
-        var paramRows = await Ft.HybridAsync(
-            client,
-            index,
-            new Ft.HybridSearchArm { Query = "hello world" },
-            new Ft.HybridVsimArm { Field = "vec", Vector = "$myvec", K = 10 },
-            new Ft.HybridOptions { Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"myvec"] = (ValkeyValue)vectorBytes } });
-
-        Assert.Equal(
-            inlineRows.Select(r => r[(ValkeyValue)"__key"].ToString()).ToHashSet(),
-            [.. paramRows.Select(r => r[(ValkeyValue)"__key"].ToString())]);
-    }
-
-    [Theory(DisableDiscoveryEnumeration = true)]
-    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Hybrid_VsimFilterWithPolicy_RestrictsToMatchingDocuments(BaseClient client)
     {
         await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
@@ -239,13 +205,17 @@ public class FtHybridTests(TestConfiguration config)
         var rows = await Ft.HybridAsync(
             client,
             index,
-            new Ft.HybridSearchArm { Query = "nonmatchingterm" },
-            new Ft.HybridVsimArm
+            new Ft.HybridOptions
             {
-                Field = "vec",
-                Vector = FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f),
-                K = 10,
-                Filter = new Ft.HybridVsimFilter("@price:[0 +inf]") { Policy = Ft.HybridFilterPolicy.Adhoc },
+                Search = new Ft.HybridSearch { Query = "nonmatchingterm" },
+                Vsim = new Ft.HybridVsim
+                {
+                    Field = "@vec",
+                    Vector = "$vec",
+                    K = 10,
+                    Filter = new Ft.HybridVsimFilter("@price:[0 +inf]") { Policy = Ft.HybridFilterPolicy.Adhoc },
+                },
+                Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
             });
 
         Assert.Equal(
@@ -269,8 +239,12 @@ public class FtHybridTests(TestConfiguration config)
         var rows = await Ft.HybridAsync(
             client,
             index,
-            new Ft.HybridSearchArm { Query = "termthatmatchesnothingatall" },
-            new Ft.HybridVsimArm { Field = "vec", Vector = FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) });
+            new Ft.HybridOptions
+            {
+                Search = new Ft.HybridSearch { Query = "termthatmatchesnothingatall" },
+                Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$vec" },
+                Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
+            });
 
         Assert.Equal(10, rows.Length);
     }

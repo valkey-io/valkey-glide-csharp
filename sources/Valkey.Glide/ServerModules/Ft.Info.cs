@@ -253,12 +253,6 @@ public static partial class Ft
         /// The memory used by user-indexed data for this field in bytes (<c>user_indexed_memory</c>).
         /// </summary>
         public required long UserIndexedMemory { get; init; }
-
-        /// <summary>
-        /// Whether the field is sortable (<c>SORTABLE</c>),
-        /// or <see langword="null"/> if not reported by the server, as for a vector field.
-        /// </summary>
-        public bool? Sortable { get; init; }
     }
 
     /// <summary>

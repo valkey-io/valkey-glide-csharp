@@ -324,7 +324,7 @@ public class FtSearchTests(TestConfiguration config)
         await Ft.CreateAsync(
             client,
             index,
-            [new Ft.CreateTextField("title") { Sortable = true }, new Ft.CreateNumericField("price") { Sortable = true }],
+            [new Ft.CreateTextField("title"), new Ft.CreateNumericField("price")],
             new Ft.CreateOptions { Prefixes = [$"{index}:"] });
 
         _ = await client.HashSetAsync($"{index}:cheap", [new("title", "hello"), new("price", "10")]);

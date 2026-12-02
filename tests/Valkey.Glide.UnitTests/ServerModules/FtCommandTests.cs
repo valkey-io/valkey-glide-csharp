@@ -294,21 +294,6 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtCreate,
-            ["idx", "SCHEMA", "f", "TEXT", "SORTABLE"],
-            Request.FtCreate("idx", [new Ft.CreateTextField("f") { Sortable = true }]));
-
-        CmdAssert.Equal(
-            RequestType.FtCreate,
-            ["idx", "SCHEMA", "f", "TAG", "SORTABLE"],
-            Request.FtCreate("idx", [new Ft.CreateTagField("f") { Sortable = true }]));
-
-        CmdAssert.Equal(
-            RequestType.FtCreate,
-            ["idx", "SCHEMA", "f", "NUMERIC", "SORTABLE"],
-            Request.FtCreate("idx", [new Ft.CreateNumericField("f") { Sortable = true }]));
-
-        CmdAssert.Equal(
-            RequestType.FtCreate,
             ["idx", "ON", "HASH", "SCORE", "0.5", "LANGUAGE", "ENGLISH", "FILTER", "@active:{true}", "SCORE_FIELD", "popularity", "SCHEMA", "f", "TEXT"],
             Request.FtCreate(
                 "idx",
@@ -402,85 +387,52 @@ public class FtCommandTests
     [Fact]
     public void FtHybridArgs()
     {
-        var args1 = Request.FtHybrid(
-            "idx",
-            new Ft.HybridSearchArm { Query = "hello world" },
-            new Ft.HybridVsimArm { Field = "vec", Vector = "rawvectorbytes", K = 10 })
-            .Args
-            .ToStrings();
+        Ft.HybridOptions basic = new()
+        {
+            Search = "hello world",
+            Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$qv", K = 10 },
+            Params = new Dictionary<ValkeyValue, ValkeyValue> { ["qv"] = "bytes" },
+        };
 
-        Assert.Equal("idx", args1[0]);
-        Assert.Equal("SEARCH", args1[1]);
-        Assert.Equal("hello world", args1[2]);
-        Assert.Equal("VSIM", args1[3]);
-        Assert.Equal("@vec", args1[4]);
-        Assert.StartsWith("$", args1[5]);
-        Assert.DoesNotContain("-", args1[5]);
-        Assert.Equal("KNN", args1[6]);
-        Assert.Equal("2", args1[7]);
-        Assert.Equal("K", args1[8]);
-        Assert.Equal("10", args1[9]);
-        Assert.Equal("PARAMS", args1[10]);
-        Assert.Equal("2", args1[11]);
-        Assert.Equal(args1[5][1..], args1[12]);
-        Assert.Equal("rawvectorbytes", args1[13]);
-        Assert.Equal(14, args1.Length);
+        CmdAssert.Equal(
+            RequestType.FtHybrid,
+            ["idx", "SEARCH", "hello world", "VSIM", "@vec", "$qv", "KNN", "2", "K", "10", "PARAMS", "2", "qv", "bytes"],
+            Request.FtHybrid("idx", basic));
 
-        var args2 = Request.FtHybridWithCursor(
-            "idx",
-            new Ft.HybridSearchArm { Query = "hello world", YieldScoreAs = "ss" },
-            new Ft.HybridVsimArm { Field = "vec", Vector = "$qv", K = 10, YieldScoreAs = "vs" },
-            new Ft.HybridOptions
-            {
-                Combine = new Ft.HybridRrf { Constant = 60 },
-                LoadFields = [new Ft.LoadField("title")],
-                Params = new Dictionary<ValkeyValue, ValkeyValue> { ["qv"] = "rawbytes" },
-            },
-            new Ft.CursorOptions { Count = 10 })
-            .Args
-            .ToStrings();
-
-        Assert.Equal(
+        CmdAssert.Equal(
+            RequestType.FtHybrid,
             [
                 "idx",
                 "SEARCH", "hello world", "YIELD_SCORE_AS", "ss",
-                "VSIM", "@vec", "$qv", "KNN", "2", "K", "10", "YIELD_SCORE_AS", "vs",
-                "COMBINE", "RRF", "2", "CONSTANT", "60",
-            ],
-            args2[..19]);
-
-        Assert.Contains("LOAD", args2);
-        Assert.Contains("PARAMS", args2);
-        Assert.Contains("WITHCURSOR", args2);
-        int loadIdx = Array.IndexOf(args2, "LOAD");
-        int paramsIdx = Array.IndexOf(args2, "PARAMS");
-        int cursorIdx = Array.IndexOf(args2, "WITHCURSOR");
-        Assert.True(loadIdx < paramsIdx);
-        Assert.True(paramsIdx < cursorIdx);
-
-        var args3 = Request.FtHybrid(
-            "idx",
-            new Ft.HybridSearchArm { Query = "hello" },
-            new Ft.HybridVsimArm { Field = "vec", Vector = "$qv" },
-            new Ft.HybridOptions
-            {
-                LocalOnly = true,
-                Params = new Dictionary<ValkeyValue, ValkeyValue> { ["qv"] = "unused" },
-                Clauses = [new Ft.AggregateFilter("@price > 10")],
-            })
-            .Args
-            .ToStrings();
-
-        Assert.Equal(
-            [
-                "idx",
-                "SEARCH", "hello",
-                "VSIM", "@vec", "$qv",
-                "LOCALONLY",
-                "PARAMS", "2", "qv", "unused",
+                "VSIM", "@vec", "$qv", "KNN", "4", "K", "10", "EF_RUNTIME", "5", "FILTER", "@tag:{a}", "YIELD_SCORE_AS", "vs",
+                "COMBINE", "RRF", "4", "CONSTANT", "60", "WINDOW", "20",
+                "LOAD", "1", "title",
+                "PARAMS", "2", "qv", "bytes",
+                "TIMEOUT", "1500",
                 "FILTER", "@price > 10",
+                "WITHCURSOR", "COUNT", "10",
             ],
-            args3);
+            Request.FtHybridWithCursor(
+                "idx",
+                new Ft.HybridOptions
+                {
+                    Search = new Ft.HybridSearch { Query = "hello world", YieldScoreAs = "ss" },
+                    Vsim = new Ft.HybridVsim
+                    {
+                        Field = "@vec",
+                        Vector = "$qv",
+                        K = 10,
+                        EfRuntime = 5,
+                        Filter = new Ft.HybridVsimFilter("@tag:{a}"),
+                        YieldScoreAs = "vs",
+                    },
+                    Combine = new Ft.HybridRrf { Constant = 60, Window = 20 },
+                    LoadFields = [new Ft.LoadField("title")],
+                    Params = new Dictionary<ValkeyValue, ValkeyValue> { ["qv"] = "bytes" },
+                    Timeout = TimeSpan.FromMilliseconds(1500),
+                    Clauses = [new Ft.AggregateFilter("@price > 10")],
+                },
+                new Ft.CursorOptions { Count = 10 }));
     }
 
     [Fact]
@@ -498,37 +450,33 @@ public class FtCommandTests
             ["FILTER", "3", "@tag:{a}", "POLICY", "BATCHES"],
             new Ft.HybridVsimFilter("@tag:{a}") { Policy = Ft.HybridFilterPolicy.Batches }.ToArgs());
 
-        Assert.Equal(
-            ["COMBINE", "LINEAR", "4", "ALPHA", "0.3", "BETA", "0.7"],
-            new Ft.HybridLinear { Alpha = 0.3, Beta = 0.7 }.ToArgs());
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => ((Ft.HybridFilterPolicy)99).ToArgs());
 
-        _ = Assert.Throws<ArgumentException>(() => new Ft.HybridLinear { Alpha = 0.3 }.ToArgs());
+        Assert.Equal(
+            ["COMBINE", "RRF", "0"],
+            new Ft.HybridRrf().ToArgs());
+
+        Assert.Equal(
+            ["COMBINE", "LINEAR", "6", "ALPHA", "0.29999999999999999", "BETA", "0.69999999999999996", "YIELD_SCORE_AS", "fused"],
+            new Ft.HybridLinear(alpha: 0.3, beta: 0.7) { YieldScoreAs = "fused" }.ToArgs());
+
+        Assert.Equal(
+            ["COMBINE", "LINEAR", "2", "WINDOW", "10"],
+            new Ft.HybridLinear { Window = 10 }.ToArgs());
 
         Assert.Equal(
             ["COMBINE", "FUNCTION", "2", "EXPR", "@ss + @vs"],
-            new Ft.HybridFunction { Expr = "@ss + @vs" }.ToArgs());
-
-        _ = Assert.Throws<ArgumentException>(() => new Ft.HybridRrf { Constant = -1 }.ToArgs());
+            new Ft.HybridFunction { Expression = "@ss + @vs" }.ToArgs());
     }
 
     [Fact]
-    public void FtHybrid_RawVectorStartingWithDollarByte_IsNotTreatedAsParamReference()
-    {
-        byte[] vectorStartingWithDollarByte = [0x24, 0x00, 0x00, 0x00];
-        var vsimArm = new Ft.HybridVsimArm { Field = "vec", Vector = vectorStartingWithDollarByte, K = 10 };
-        Assert.False(vsimArm.IsParamReference);
-
-        var args = Request.FtHybrid(
-            "idx",
-            new Ft.HybridSearchArm { Query = "*" },
-            vsimArm).Args;
-
-        GlideString paramsLiteral = "PARAMS";
-        int paramsIdx = Array.IndexOf(args, paramsLiteral);
-        Assert.True(paramsIdx >= 0);
-        GlideString paramValue = args[paramsIdx + 3];
-        Assert.Equal((GlideString)vectorStartingWithDollarByte, paramValue);
-    }
+    public void HybridOptions_NegativeTimeout_ThrowsAtCreation()
+        => Assert.Throws<ArgumentOutOfRangeException>(() => new Ft.HybridOptions
+        {
+            Search = "*",
+            Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$qv" },
+            Timeout = TimeSpan.FromSeconds(-1),
+        });
 
     [Fact]
     public void CursorOptions_NonPositiveMaxIdle_ThrowsAtCreation()
@@ -586,21 +534,25 @@ public class FtCommandTests
             ["idx", "*"],
             Request.FtAggregate("idx", "*", new Ft.AggregateOptions { LoadFieldEntries = Ft.LoadNone }));
 
-        GlideString[] hybridPrefix = ["idx", "SEARCH", "hello", "VSIM", "@vec", "$qv"];
-        Ft.HybridSearchArm searchArm = new() { Query = "hello" };
-        Ft.HybridVsimArm vsimArm = new() { Field = "vec", Vector = "$qv" };
+        static Ft.HybridOptions Hybrid(IEnumerable<Ft.LoadField>? loadFields)
+        {
+            return new()
+            {
+                Search = "hello",
+                Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$qv" },
+                LoadFields = loadFields,
+            };
+        }
 
-        Assert.Equal(
-            hybridPrefix.ToStrings(),
-            Request.FtHybrid("idx", searchArm, vsimArm, new Ft.HybridOptions { Params = new Dictionary<ValkeyValue, ValkeyValue> { ["qv"] = "x" } }).Args.ToStrings().Take(6));
+        CmdAssert.Equal(
+            RequestType.FtHybrid,
+            ["idx", "SEARCH", "hello", "VSIM", "@vec", "$qv", "LOAD", "*"],
+            Request.FtHybrid("idx", Hybrid(Ft.LoadAll)));
 
-        Assert.Equal(
-            ["LOAD", "*"],
-            Request.FtHybrid("idx", searchArm, vsimArm, new Ft.HybridOptions { LoadFields = Ft.LoadAll }).Args.ToStrings().SkipWhile(a => a != "LOAD").Take(2));
-
-        Assert.DoesNotContain(
-            "LOAD",
-            Request.FtHybrid("idx", searchArm, vsimArm, new Ft.HybridOptions { LoadFields = Ft.LoadNone }).Args.ToStrings());
+        CmdAssert.Equal(
+            RequestType.FtHybrid,
+            ["idx", "SEARCH", "hello", "VSIM", "@vec", "$qv"],
+            Request.FtHybrid("idx", Hybrid(Ft.LoadNone)));
     }
 
     [Fact]
@@ -643,9 +595,7 @@ public class FtCommandTests
         ["idx", "SEARCH", "*", "VSIM", "@vec", "$qv", "WITHCURSOR"],
         Request.FtHybridWithCursor(
             "idx",
-            new Ft.HybridSearchArm { Query = "*" },
-            new Ft.HybridVsimArm { Field = "vec", Vector = "$qv" },
-            new Ft.HybridOptions(),
+            new Ft.HybridOptions { Search = "*", Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$qv" } },
             new Ft.CursorOptions()));
 
     [Fact]

@@ -190,11 +190,6 @@ public static partial class Ft
         /// An optional alias used as the field name in query results (<c>AS field-alias</c>).
         /// </summary>
         public ValkeyValue Alias { get; init; }
-
-        /// <summary>
-        /// Whether the field value can be used for sorting (<c>SORTABLE</c>).
-        /// </summary>
-        public bool Sortable { get; init; }
     }
 
     /// <summary>

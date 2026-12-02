@@ -388,7 +388,7 @@ public class FtInfoTests(TestConfiguration config)
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
-    public async Task Info_ReportsCreateOptionsAndFieldFlags(BaseClient client)
+    public async Task Info_ReportsCreateOptions(BaseClient client)
     {
         await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
         var index = FtUtils.NewIndexName();
@@ -396,9 +396,8 @@ public class FtInfoTests(TestConfiguration config)
             client,
             index,
             [
-                new Ft.CreateTextField("title") { Sortable = true },
-                new Ft.CreateTextField("body"),
-                new Ft.CreateNumericField("price") { Sortable = true },
+                new Ft.CreateTextField("title"),
+                new Ft.CreateNumericField("price"),
             ],
             new Ft.CreateOptions { Prefixes = [$"{index}:"], Filter = "@price > 0", Language = Ft.Language.English });
 
@@ -407,13 +406,6 @@ public class FtInfoTests(TestConfiguration config)
         Assert.Equal((ValkeyValue)"@price > 0", info.Filter);
         Assert.Equal(Ft.Language.English, info.Language);
         Assert.Equal(0, info.FilterRejectedKeys);
-
-        var title = Assert.IsType<Ft.InfoTextField>(info.Attributes.Single(a => a.Attribute == "title"));
-        var body = Assert.IsType<Ft.InfoTextField>(info.Attributes.Single(a => a.Attribute == "body"));
-        var price = Assert.IsType<Ft.InfoNumericField>(info.Attributes.Single(a => a.Attribute == "price"));
-        Assert.True(title.Sortable);
-        Assert.False(body.Sortable);
-        Assert.True(price.Sortable);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]

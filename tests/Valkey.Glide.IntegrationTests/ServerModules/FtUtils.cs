@@ -206,7 +206,7 @@ public static class FtUtils
         await Ft.CreateAsync(
             client,
             index,
-            new Ft.CreateTextField("title") { Sortable = true },
+            new Ft.CreateTextField("title"),
             new Ft.CreateOptions { Prefixes = [$"{index}:"] });
         return index;
     }

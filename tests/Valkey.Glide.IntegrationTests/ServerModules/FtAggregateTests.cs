@@ -406,7 +406,7 @@ public class FtAggregateTests(TestConfiguration config)
         await Ft.CreateAsync(
             client,
             index,
-            new Ft.CreateNumericField("n") { Sortable = true },
+            new Ft.CreateNumericField("n"),
             new Ft.CreateOptions { Prefixes = [$"{index}:"] });
 
         for (int i = 1; i <= 15; i++)

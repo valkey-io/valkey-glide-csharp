@@ -10,7 +10,7 @@ public static partial class Ft
 
     /// <summary>
     /// Reads the next page of results from a cursor opened by <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, CursorOptions)"/>
-    /// or <see cref="HybridAsync(BaseClient, ValkeyKey, HybridSearchArm, HybridVsimArm, CursorOptions)"/>.
+    /// or <see cref="HybridAsync(BaseClient, ValkeyKey, HybridOptions, CursorOptions)"/>.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR READ</seealso>
     /// <param name="client">The client to execute the command.</param>
@@ -41,7 +41,7 @@ public static partial class Ft
 
     /// <summary>
     /// Reads the next page of results from a cursor opened by <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, CursorOptions)"/>
-    /// or <see cref="HybridAsync(BaseClient, ValkeyKey, HybridSearchArm, HybridVsimArm, CursorOptions)"/>.
+    /// or <see cref="HybridAsync(BaseClient, ValkeyKey, HybridOptions, CursorOptions)"/>.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR READ</seealso>
     /// <param name="client">The client to execute the command.</param>
@@ -100,7 +100,7 @@ public static partial class Ft
 
     /// <summary>
     /// Options for the cursor opened by a paged <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, CursorOptions)"/>
-    /// or <see cref="HybridAsync(BaseClient, ValkeyKey, HybridSearchArm, HybridVsimArm, CursorOptions)"/> call.
+    /// or <see cref="HybridAsync(BaseClient, ValkeyKey, HybridOptions, CursorOptions)"/> call.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
@@ -167,7 +167,7 @@ public static partial class Ft
 
     /// <summary>
     /// A cursor opened by <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, CursorOptions)"/>
-    /// or <see cref="HybridAsync(BaseClient, ValkeyKey, HybridSearchArm, HybridVsimArm, CursorOptions)"/>.
+    /// or <see cref="HybridAsync(BaseClient, ValkeyKey, HybridOptions, CursorOptions)"/>.
     /// </summary>
     public sealed class AggregateCursor : Cursor
     {

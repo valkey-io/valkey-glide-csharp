@@ -49,11 +49,11 @@ internal static partial class Request
     public static Cmd<string, string> FtCursorDel(Ft.Cursor cursor)
         => Simple<string>(RequestType.FtCursorDel, [cursor.Index, cursor.Id.ToGlideString()]);
 
-    public static Cmd<object?, IDictionary<ValkeyValue, ValkeyValue>[]> FtHybrid(ValkeyKey indexName, Ft.HybridSearchArm searchArm, Ft.HybridVsimArm vsimArm, Ft.HybridOptions? options = null)
-        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, searchArm, vsimArm, options, cursorOptions: null), true, data => data is null ? [] : ParseFtAggregateResponse((object[])data), true);
+    public static Cmd<object?, IDictionary<ValkeyValue, ValkeyValue>[]> FtHybrid(ValkeyKey indexName, Ft.HybridOptions options)
+        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, options, cursorOptions: null), true, data => data is null ? [] : ParseFtAggregateResponse((object[])data), true);
 
-    public static Cmd<object?, Ft.AggregateCursorResult> FtHybridWithCursor(ValkeyKey indexName, Ft.HybridSearchArm searchArm, Ft.HybridVsimArm vsimArm, Ft.HybridOptions? options, Ft.CursorOptions cursorOptions)
-        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, searchArm, vsimArm, options, cursorOptions), true, data => ParseCursorWrappedAggregateResponse(data, indexName), true);
+    public static Cmd<object?, Ft.AggregateCursorResult> FtHybridWithCursor(ValkeyKey indexName, Ft.HybridOptions options, Ft.CursorOptions cursorOptions)
+        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, options, cursorOptions), true, data => ParseCursorWrappedAggregateResponse(data, indexName), true);
 
     public static Cmd<object, Ft.InfoLocalResult> FtInfoLocal(ValkeyKey indexName, Ft.InfoOptions? options = null)
         => new(RequestType.FtInfo, [indexName, ValkeyLiterals.LOCAL, .. ToArgs(options)], false, ParseFtInfoLocalResponse);
@@ -85,7 +85,7 @@ internal static partial class Request
         if (options.Score.HasValue)
         {
             args.Add(ValkeyLiterals.SCORE);
-            args.Add(options.Score.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            args.Add(options.Score.Value.ToGlideString());
         }
 
         if (options.Language.HasValue)
@@ -124,13 +124,13 @@ internal static partial class Request
         if (!options.Filter.IsNull)
         {
             args.Add(ValkeyLiterals.FILTER);
-            args.Add((GlideString)options.Filter);
+            args.Add(options.Filter);
         }
 
         if (!options.ScoreField.IsNull)
         {
             args.Add(ValkeyLiterals.SCORE_FIELD);
-            args.Add((GlideString)options.ScoreField);
+            args.Add(options.ScoreField);
         }
 
         return [.. args];
@@ -211,7 +211,7 @@ internal static partial class Request
             var inKeys = options.InKeys.ToArray();
             args.Add(ValkeyLiterals.INKEYS);
             args.Add(inKeys.Length.ToGlideString());
-            args.AddRange(inKeys.Select(k => (GlideString)k));
+            args.AddRange(inKeys.ToGlideStrings());
         }
 
         if (options.Limit is not null)
@@ -388,11 +388,6 @@ internal static partial class Request
                     args.Add(ValkeyLiterals.NOSUFFIXTRIE);
                 }
 
-                if (text.Sortable)
-                {
-                    args.Add(ValkeyLiterals.SORTABLE);
-                }
-
                 break;
 
             case Ft.CreateTagField tag:
@@ -408,20 +403,10 @@ internal static partial class Request
                     args.Add(ValkeyLiterals.CASESENSITIVE);
                 }
 
-                if (tag.Sortable)
-                {
-                    args.Add(ValkeyLiterals.SORTABLE);
-                }
-
                 break;
 
-            case Ft.CreateNumericField numeric:
+            case Ft.CreateNumericField:
                 args.Add(ValkeyLiterals.NUMERIC);
-                if (numeric.Sortable)
-                {
-                    args.Add(ValkeyLiterals.SORTABLE);
-                }
-
                 break;
 
             case Ft.CreateVectorFieldFlat flat:
@@ -441,11 +426,6 @@ internal static partial class Request
 
                 args.Add(flatAttrs.Count.ToGlideString());
                 args.AddRange(flatAttrs);
-                if (flat.Sortable)
-                {
-                    args.Add(ValkeyLiterals.SORTABLE);
-                }
-
                 break;
 
             case Ft.CreateVectorFieldHnsw hnsw:
@@ -483,11 +463,6 @@ internal static partial class Request
 
                 args.Add(hnswAttrs.Count.ToGlideString());
                 args.AddRange(hnswAttrs);
-                if (hnsw.Sortable)
-                {
-                    args.Add(ValkeyLiterals.SORTABLE);
-                }
-
                 break;
 
             default:
@@ -691,61 +666,29 @@ internal static partial class Request
         return new Ft.AggregateCursorResult { Rows = ParseFtAggregateResponse(rows), Cursor = new Ft.AggregateCursor(index, cursorId) };
     }
 
-    private static GlideString[] BuildHybridArgs(ValkeyKey indexName, Ft.HybridSearchArm searchArm, Ft.HybridVsimArm vsimArm, Ft.HybridOptions? options, Ft.CursorOptions? cursorOptions)
+    private static GlideString[] BuildHybridArgs(ValkeyKey indexName, Ft.HybridOptions options, Ft.CursorOptions? cursorOptions)
     {
-        List<GlideString> args = [indexName, .. searchArm.ToArgs()];
+        List<GlideString> args = [indexName, .. options.Search.ToArgs(), .. options.Vsim.ToArgs()];
 
-        GlideString? generatedParamName = null;
-        ValkeyValue generatedParamValue = default;
-        if (vsimArm.IsParamReference)
-        {
-            args.AddRange(vsimArm.ToArgs((GlideString)vsimArm.Vector));
-        }
-        else
-        {
-            generatedParamName = "$" + Guid.NewGuid().ToString("N");
-            generatedParamValue = vsimArm.Vector;
-            args.AddRange(vsimArm.ToArgs(generatedParamName));
-        }
-
-        if (options?.Combine is not null)
+        if (options.Combine is not null)
         {
             args.AddRange(options.Combine.ToArgs());
         }
 
-        Ft.HybridOptions tailOptions = options ?? new();
+        args.AddRange(Ft.LoadField.ToArgs(options.LoadFields));
 
-        if (tailOptions.LocalOnly)
+        if (options.Params.Count > 0)
         {
-            args.Add(ValkeyLiterals.LOCALONLY);
+            args.AddRange(ToParams(options.Params));
         }
 
-        args.AddRange(Ft.LoadField.ToArgs(tailOptions.LoadFields));
-
-        if (tailOptions.Timeout.HasValue)
+        if (options.TimeoutMs.HasValue)
         {
             args.Add(ValkeyLiterals.TIMEOUT);
-            args.Add(ToULongMs(tailOptions.Timeout.Value, nameof(tailOptions.Timeout)).ToGlideString());
+            args.Add(options.TimeoutMs.Value.ToGlideString());
         }
 
-        Dictionary<ValkeyValue, ValkeyValue> mergedParams = [with(tailOptions.Params)];
-        if (generatedParamName is not null)
-        {
-            ValkeyValue key = (ValkeyValue)(GlideString)generatedParamName.ToString()[1..];
-            if (mergedParams.ContainsKey(key))
-            {
-                throw new ArgumentException($"Generated VSIM parameter name '{generatedParamName}' collides with an entry already present in {nameof(Ft.HybridOptions.Params)}; rename the caller-supplied entry.");
-            }
-
-            mergedParams[key] = generatedParamValue;
-        }
-
-        if (mergedParams.Count > 0)
-        {
-            args.AddRange(ToParams(mergedParams));
-        }
-
-        foreach (var clause in tailOptions.Clauses)
+        foreach (var clause in options.Clauses)
         {
             args.AddRange(clause.ToArgs());
         }
@@ -870,7 +813,6 @@ internal static partial class Request
                     Identifier = identifier,
                     Attribute = attribute,
                     UserIndexedMemory = userIndexedMemory,
-                    Sortable = TryGetBool(fieldMap, "SORTABLE"),
                     WithSuffixTrie = GetBool(fieldMap, "WITH_SUFFIX_TRIE"),
                     NoStem = GetBool(fieldMap, "NO_STEM"),
                 },
@@ -880,7 +822,6 @@ internal static partial class Request
                     Attribute = attribute,
                     UserIndexedMemory = userIndexedMemory,
                     Separator = GetChar(fieldMap, "SEPARATOR"),
-                    Sortable = TryGetBool(fieldMap, "SORTABLE"),
                     CaseSensitive = GetBool(fieldMap, "CASESENSITIVE"),
                     Size = GetLong(fieldMap, "size"),
                 },
@@ -889,7 +830,6 @@ internal static partial class Request
                     Identifier = identifier,
                     Attribute = attribute,
                     UserIndexedMemory = userIndexedMemory,
-                    Sortable = TryGetBool(fieldMap, "SORTABLE"),
                 },
                 "VECTOR" => ParseInfoVectorField(identifier, attribute, userIndexedMemory, fieldMap),
                 _ => throw new RequestException($"Unknown FT.INFO field type: '{type}'"),
