@@ -319,6 +319,7 @@ jobs:
                   os: ubuntu
                   target: x86_64-unknown-linux-gnu
                   server-version: "9.2"
+                  modules-image: valkey/valkey-bundle:9.2.0
 
             - name: Cache Rust
               uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -328,7 +329,22 @@ jobs:
             - name: Install Task
               uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
 
+            - name: Set Search emulate-release to 1.3.0 on module servers
+              shell: bash
+              run: |
+                  for endpoint in "$MODULES_STANDALONE_ENDPOINT" ${MODULES_CLUSTER_ENDPOINTS//,/ }; do
+                      reply=$(valkey-cli -h "${endpoint%:*}" -p "${endpoint##*:}" CONFIG SET search.emulate-release 1.3.0)
+                      if [ "$reply" != "OK" ]; then
+                          echo "CONFIG SET search.emulate-release failed on $endpoint: $reply"
+                          exit 1
+                      fi
+                  done
+
             - name: Run module tests against Docker servers
+              env:
+                  standalone-endpoints: ${{ env.MODULES_STANDALONE_ENDPOINT }}
+                  cluster-endpoints: ${{ env.MODULES_CLUSTER_ENDPOINTS }}
+                  REQUIRE_SEARCH_1_3: "1"
               run: >-
                   task test:integration
                   filter=ServerModules

@@ -9,6 +9,10 @@ namespace Valkey.Glide.IntegrationTests;
 /// </summary>
 internal static class ModuleUtils
 {
+    private const string RequireSearch13EnvVar = "REQUIRE_SEARCH_1_3";
+
+    private static bool RequireSearch13 => Environment.GetEnvironmentVariable(RequireSearch13EnvVar) == "1";
+
     /// <summary>
     /// Checks if the JSON module is available on the server.
     /// </summary>
@@ -72,18 +76,29 @@ internal static class ModuleUtils
                 ex.Message.Contains("ERR unknown", StringComparison.OrdinalIgnoreCase) ||
                 ex.Message.Contains("not loaded", StringComparison.OrdinalIgnoreCase))
         {
-            Assert.Skip("Search module is not available on the server");
+            SkipOrFail("Search module is not available on the server");
         }
     }
 
     /// <summary>
     /// Skips the test unless the Search module is available and is version 1.3 or later.
+    /// When <c>REQUIRE_SEARCH_1_3</c> is set to <c>1</c>, the test fails instead of skipping,
+    /// and the <c>search.emulate-release</c> level must also be 1.3.0.
     /// </summary>
     /// <param name="client">The client to use for the check.</param>
     public static async Task SkipIfSearch13NotAvailableAsync(BaseClient client)
     {
         await SkipIfSearchModuleNotAvailableAsync(client);
-        Assert.SkipUnless(await GetSearchModuleVersionAsync(client) >= 0x01_03_00, "Search module 1.3 or later is not available on the server");
+
+        if (await GetSearchModuleVersionAsync(client) < 0x01_03_00)
+        {
+            SkipOrFail("Search module 1.3 or later is not available on the server");
+        }
+
+        if (RequireSearch13 && !await IsSearchEmulateRelease13Async(client))
+        {
+            Assert.Fail("search.emulate-release is below 1.3.0 on a server where Search 1.3 is required");
+        }
     }
 
     /// <summary>
@@ -109,6 +124,16 @@ internal static class ModuleUtils
         };
 
         return System.Version.TryParse(level, out var version) && version >= new System.Version(1, 3, 0);
+    }
+
+    private static void SkipOrFail(string reason)
+    {
+        if (RequireSearch13)
+        {
+            Assert.Fail(reason);
+        }
+
+        Assert.Skip(reason);
     }
 
     private static async Task<long> GetSearchModuleVersionAsync(BaseClient client)
