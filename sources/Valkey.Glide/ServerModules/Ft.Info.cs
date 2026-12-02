@@ -277,12 +277,6 @@ public static partial class Ft
         /// Whether stemming is disabled for this field (<c>NO_STEM</c>).
         /// </summary>
         public required bool NoStem { get; init; }
-
-        /// <summary>
-        /// Whether the original case is kept in the sort key (<c>UNF</c>),
-        /// or <see langword="null"/> if not reported by the server.
-        /// </summary>
-        public bool? Unf { get; init; }
     }
 
     /// <summary>
@@ -306,12 +300,6 @@ public static partial class Ft
         /// The number of keys that have this tag attribute present (<c>SIZE</c>).
         /// </summary>
         public required long Size { get; init; }
-
-        /// <summary>
-        /// Whether the original case is kept in the sort key (<c>UNF</c>),
-        /// or <see langword="null"/> if not reported by the server.
-        /// </summary>
-        public bool? Unf { get; init; }
     }
 
     /// <summary>
@@ -343,6 +331,11 @@ public static partial class Ft
         /// The distance metric used for vector similarity (<c>index.distance_metric</c>).
         /// </summary>
         public required DistanceMetric DistanceMetric { get; init; }
+
+        /// <summary>
+        /// The element type of the vector (<c>index.data_type</c>).
+        /// </summary>
+        public required VectorType Type { get; init; }
 
         /// <summary>
         /// The number of vectors currently stored in the index (<c>index.size</c>).

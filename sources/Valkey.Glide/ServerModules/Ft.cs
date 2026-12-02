@@ -25,6 +25,113 @@ public static partial class Ft
     public static readonly IEnumerable<LoadField>? LoadAll = null;
 
     #endregion
+    #region Nested Enums
+
+    /// <summary>
+    /// The distance metric used to measure similarity in a vector search index.
+    /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.create/">Valkey commands – FT.CREATE</seealso>
+    public enum DistanceMetric
+    {
+        /// <summary>
+        /// Cosine distance.
+        /// </summary>
+        Cosine,
+
+        /// <summary>
+        /// Euclidean (L2) distance.
+        /// </summary>
+        Euclidean,
+
+        /// <summary>
+        /// Inner product distance.
+        /// </summary>
+        InnerProduct,
+    }
+
+    /// <summary>
+    /// The data type used to store documents in a search index.
+    /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.create/">Valkey commands – FT.CREATE</seealso>
+    public enum DataType
+    {
+        /// <summary>
+        /// Data stored in hashes. Field identifiers are hash field names.
+        /// </summary>
+        Hash,
+
+        /// <summary>
+        /// Data stored as JSON. Field identifiers are JSON paths.
+        /// </summary>
+        Json,
+    }
+
+    /// <summary>
+    /// The element type and encoding of a vector search index field.
+    /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.create/">Valkey commands – FT.CREATE</seealso>
+    public enum VectorType
+    {
+        /// <summary>
+        /// 4 bytes per element, IEEE 754 single precision (<c>FLOAT32</c>).
+        /// </summary>
+        Float32,
+
+        /// <summary>
+        /// 2 bytes per element, IEEE 754 half precision (<c>FLOAT16</c>).
+        /// </summary>
+        Float16,
+
+        /// <summary>
+        /// 2 bytes per element, brain floating point (<c>BFLOAT16</c>).
+        /// </summary>
+        BFloat16,
+    }
+
+    /// <summary>
+    /// The language that controls lexical parsing and stemming of text fields.
+    /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.create/">Valkey commands – FT.CREATE</seealso>
+    public enum Language
+    {
+        /// <summary>Arabic (<c>ARABIC</c>).</summary>
+        Arabic,
+
+        /// <summary>Dutch (<c>DUTCH</c>).</summary>
+        Dutch,
+
+        /// <summary>English (<c>ENGLISH</c>).</summary>
+        English,
+
+        /// <summary>French (<c>FRENCH</c>).</summary>
+        French,
+
+        /// <summary>German (<c>GERMAN</c>).</summary>
+        German,
+
+        /// <summary>Indonesian (<c>INDONESIAN</c>).</summary>
+        Indonesian,
+
+        /// <summary>Italian (<c>ITALIAN</c>).</summary>
+        Italian,
+
+        /// <summary>Portuguese (<c>PORTUGUESE</c>).</summary>
+        Portuguese,
+
+        /// <summary>Russian (<c>RUSSIAN</c>).</summary>
+        Russian,
+
+        /// <summary>Spanish (<c>SPANISH</c>).</summary>
+        Spanish,
+
+        /// <summary>Swedish (<c>SWEDISH</c>).</summary>
+        Swedish,
+
+        /// <summary>Turkish (<c>TURKISH</c>).</summary>
+        Turkish,
+    }
+
+    #endregion
     #region Public Methods
 
     /// <summary>
@@ -56,6 +163,69 @@ public static partial class Ft
     /// </example>
     public static Task<ISet<ValkeyValue>> ListAsync(BaseClient client)
         => client.Command(Request.FtList());
+
+    #endregion
+    #region Internal Methods
+
+    /// <summary>
+    /// Converts the given <see cref="DistanceMetric"/> to the corresponding command arguments.
+    /// </summary>
+    /// <param name="metric">The distance metric to convert.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="metric"/> is not a supported <see cref="DistanceMetric"/> value.</exception>
+    internal static GlideString[] ToArgs(this DistanceMetric metric) => metric switch
+    {
+        DistanceMetric.Cosine => [ValkeyLiterals.COSINE],
+        DistanceMetric.Euclidean => [ValkeyLiterals.L2],
+        DistanceMetric.InnerProduct => [ValkeyLiterals.IP],
+        _ => throw new ArgumentOutOfRangeException(nameof(metric)),
+    };
+
+    /// <summary>
+    /// Converts the given <see cref="DataType"/> to the corresponding command arguments.
+    /// </summary>
+    /// <param name="dataType">The data type to convert.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="dataType"/> is not a supported <see cref="DataType"/> value.</exception>
+    internal static GlideString[] ToArgs(this DataType dataType) => dataType switch
+    {
+        DataType.Hash => [ValkeyLiterals.HASH],
+        DataType.Json => [ValkeyLiterals.JSON],
+        _ => throw new ArgumentOutOfRangeException(nameof(dataType)),
+    };
+
+    /// <summary>
+    /// Converts the given <see cref="VectorType"/> to the corresponding command arguments.
+    /// </summary>
+    /// <param name="vectorType">The vector type to convert.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="vectorType"/> is not a supported <see cref="VectorType"/> value.</exception>
+    internal static GlideString[] ToArgs(this VectorType vectorType) => vectorType switch
+    {
+        VectorType.Float32 => [ValkeyLiterals.FLOAT32],
+        VectorType.Float16 => [ValkeyLiterals.FLOAT16],
+        VectorType.BFloat16 => [ValkeyLiterals.BFLOAT16],
+        _ => throw new ArgumentOutOfRangeException(nameof(vectorType)),
+    };
+
+    /// <summary>
+    /// Converts the given <see cref="Language"/> to the corresponding command arguments.
+    /// </summary>
+    /// <param name="language">The language to convert.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="language"/> is not a supported <see cref="Language"/> value.</exception>
+    internal static GlideString[] ToArgs(this Language language) => language switch
+    {
+        Language.Arabic => [ValkeyLiterals.ARABIC],
+        Language.Dutch => [ValkeyLiterals.DUTCH],
+        Language.English => [ValkeyLiterals.ENGLISH],
+        Language.French => [ValkeyLiterals.FRENCH],
+        Language.German => [ValkeyLiterals.GERMAN],
+        Language.Indonesian => [ValkeyLiterals.INDONESIAN],
+        Language.Italian => [ValkeyLiterals.ITALIAN],
+        Language.Portuguese => [ValkeyLiterals.PORTUGUESE],
+        Language.Russian => [ValkeyLiterals.RUSSIAN],
+        Language.Spanish => [ValkeyLiterals.SPANISH],
+        Language.Swedish => [ValkeyLiterals.SWEDISH],
+        Language.Turkish => [ValkeyLiterals.TURKISH],
+        _ => throw new ArgumentOutOfRangeException(nameof(language)),
+    };
 
     #endregion
     #region Nested Types

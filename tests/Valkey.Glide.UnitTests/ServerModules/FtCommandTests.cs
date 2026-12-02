@@ -294,8 +294,8 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtCreate,
-            ["idx", "SCHEMA", "f", "TEXT", "SORTABLE", "UNF"],
-            Request.FtCreate("idx", [new Ft.CreateTextField("f") { Sortable = true, Unf = true }]));
+            ["idx", "SCHEMA", "f", "TEXT", "SORTABLE"],
+            Request.FtCreate("idx", [new Ft.CreateTextField("f") { Sortable = true }]));
 
         CmdAssert.Equal(
             RequestType.FtCreate,
@@ -304,16 +304,8 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtCreate,
-            ["idx", "SCHEMA", "f", "NUMERIC", "SORTABLE", "UNF"],
-            Request.FtCreate("idx", [new Ft.CreateNumericField("f") { Sortable = true, Unf = true }]));
-
-        _ = Assert.Throws<ArgumentException>(() =>
-            Request.FtCreate("idx", [new Ft.CreateTextField("f") { Unf = true }]));
-
-        CmdAssert.Equal(
-            RequestType.FtCreate,
-            ["idx", "SCHEMA", "f", "TEXT", "WEIGHT", "2.5"],
-            Request.FtCreate("idx", [new Ft.CreateTextField("f") { Weight = 2.5 }]));
+            ["idx", "SCHEMA", "f", "NUMERIC", "SORTABLE"],
+            Request.FtCreate("idx", [new Ft.CreateNumericField("f") { Sortable = true }]));
 
         CmdAssert.Equal(
             RequestType.FtCreate,
@@ -503,11 +495,8 @@ public class FtCommandTests
             new Ft.HybridVsimFilter("@tag:{a}") { Policy = Ft.HybridFilterPolicy.Adhoc }.ToArgs());
 
         Assert.Equal(
-            ["FILTER", "5", "@tag:{a}", "POLICY", "BATCHES", "BATCH_SIZE", "100"],
-            new Ft.HybridVsimFilter("@tag:{a}") { Policy = Ft.HybridFilterPolicy.Batches, BatchSize = 100 }.ToArgs());
-
-        _ = Assert.Throws<ArgumentException>(() =>
-            new Ft.HybridVsimFilter("@tag:{a}") { BatchSize = 100 }.ToArgs());
+            ["FILTER", "3", "@tag:{a}", "POLICY", "BATCHES"],
+            new Ft.HybridVsimFilter("@tag:{a}") { Policy = Ft.HybridFilterPolicy.Batches }.ToArgs());
 
         Assert.Equal(
             ["COMBINE", "LINEAR", "4", "ALPHA", "0.3", "BETA", "0.7"],

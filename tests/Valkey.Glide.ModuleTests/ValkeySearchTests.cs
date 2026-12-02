@@ -596,13 +596,13 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
             new Ft.CursorOptions { Count = 1 });
         Assert.False(page.Cursor.IsFinished);
 
-        await Ft.CursorDelAsync(client, page.Cursor);
+        await Ft.CursorDeleteAsync(client, page.Cursor);
 
         _ = await Assert.ThrowsAsync<Errors.RequestException>(() => Ft.CursorReadAsync(client, page.Cursor));
     }
 
     #endregion
-    #region FT.CREATE: vector types, FILTER, SORTABLE UNF, SCORE_FIELD
+    #region FT.CREATE: vector types, FILTER, SCORE_FIELD
 
     [Fact]
     public async Task Create_Float16VectorField_SupportsKnnQuery()
@@ -768,7 +768,7 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
             client,
             index,
             [
-                new Ft.CreateTextField("title") { Sortable = true, Unf = true },
+                new Ft.CreateTextField("title") { Sortable = true },
                 new Ft.CreateTextField("body"),
                 new Ft.CreateNumericField("price") { Sortable = true },
             ],
@@ -785,14 +785,15 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
         var body = Assert.IsType<Ft.InfoTextField>(info.Attributes.Single(a => a.Attribute == "body"));
         var price = Assert.IsType<Ft.InfoNumericField>(info.Attributes.Single(a => a.Attribute == "price"));
         Assert.True(title.Sortable);
-        Assert.True(title.Unf);
         Assert.False(body.Sortable);
-        Assert.False(body.Unf);
         Assert.True(price.Sortable);
     }
 
-    [Fact]
-    public async Task Create_SortableUnfTextField_PreservesOriginalCaseInSortKey()
+    [Theory]
+    [InlineData(Ft.VectorType.Float32)]
+    [InlineData(Ft.VectorType.Float16)]
+    [InlineData(Ft.VectorType.BFloat16)]
+    public async Task Info_VectorField_ReportsVectorType(Ft.VectorType type)
     {
         BaseClient client = _standaloneForProbe;
         SkipUnlessCapable();
@@ -800,22 +801,14 @@ public class ValkeySearchTests(ModuleTestConfiguration config) : IAsyncLifetime
         await Ft.CreateAsync(
             client,
             index,
-            new Ft.CreateTextField("title") { Sortable = true, Unf = true },
+            new Ft.CreateVectorFieldFlat { Identifier = "vec", Dimensions = 2, DistanceMetric = Ft.DistanceMetric.Euclidean, Type = type },
             new Ft.CreateOptions { Prefixes = [$"{index}:"] });
         _indexesToDrop.Add((client, index));
 
-        _ = await client.HashSetAsync($"{index}:doc1", [new("title", "HELLO World")]);
-        await SearchIndexing.WaitForIndexingAsync(client, index);
+        var info = await Ft.InfoLocalAsync(client, index);
 
-        var result = await Ft.SearchAsync(
-            client,
-            index,
-            "*",
-            new Ft.SearchOptions { SortBy = new Ft.SearchSortBy { Field = "title", WithSortKeys = true } });
-
-        Assert.Equal(1, result.TotalResults);
-        string expectedPrefix = SearchCapability.IsAtLeast130(_level) ? "$" : "#";
-        Assert.Equal((ValkeyValue)$"{expectedPrefix}HELLO World", result.Documents[0].SortKey);
+        var vector = Assert.IsType<Ft.InfoVectorFieldFlat>(Assert.Single(info.Attributes));
+        Assert.Equal(type, vector.Type);
     }
 
     #endregion

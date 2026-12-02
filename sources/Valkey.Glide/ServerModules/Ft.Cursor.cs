@@ -46,7 +46,7 @@ public static partial class Ft
     /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR READ</seealso>
     /// <param name="client">The client to execute the command.</param>
     /// <param name="cursor">The cursor to read from. Must not be finished.</param>
-    /// <param name="count">The number of rows to return in this page, instead of the cursor's own count.</param>
+    /// <param name="count">The maximum number of rows to return in this and later reads of this cursor.</param>
     /// <returns>
     /// The next page of rows and the cursor to pass to the next call (see <see cref="Cursor.IsFinished"/>).
     /// </returns>
@@ -85,14 +85,14 @@ public static partial class Ft
     /// await client.HashSetAsync("item:3", [new("name", "Wrench")]);
     ///
     /// var page = await Ft.AggregateAsync(client, "index", "*", new Ft.CursorOptions { Count = 2 });
-    /// await Ft.CursorDelAsync(client, page.Cursor);
+    /// await Ft.CursorDeleteAsync(client, page.Cursor);
     /// </code>
     /// </example>
     /// <remarks>
     /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
     /// read-from configuration. See <see cref="CursorReadAsync(BaseClient, AggregateCursor)"/>.
     /// </remarks>
-    public static Task CursorDelAsync(BaseClient client, Cursor cursor)
+    public static Task CursorDeleteAsync(BaseClient client, Cursor cursor)
         => client.Command(Request.FtCursorDel(cursor));
 
     #endregion

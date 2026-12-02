@@ -25,7 +25,6 @@ public static partial class Ft
 
         /// <summary>
         /// Applies the filter to batches of candidates drawn from the vector index.
-        /// Required for <see cref="HybridVsimFilter.BatchSize"/> to be set.
         /// </summary>
         Batches,
     }
@@ -261,30 +260,13 @@ public static partial class Ft
         /// </summary>
         public HybridFilterPolicy? Policy { get; init; }
 
-        /// <summary>
-        /// The number of candidates drawn per batch, or <see langword="null"/> for the server default.
-        /// Requires <see cref="Policy"/> to be <see cref="HybridFilterPolicy.Batches"/>.
-        /// </summary>
-        public long? BatchSize { get; init; }
-
         internal GlideString[] ToArgs()
         {
-            if (BatchSize.HasValue && Policy != HybridFilterPolicy.Batches)
-            {
-                throw new ArgumentException($"{nameof(BatchSize)} requires {nameof(Policy)}={nameof(HybridFilterPolicy)}.{nameof(HybridFilterPolicy.Batches)}.");
-            }
-
             List<GlideString> subArgs = [];
             if (Policy.HasValue)
             {
                 subArgs.Add(ValkeyLiterals.POLICY);
                 subArgs.Add(Policy.Value == HybridFilterPolicy.Adhoc ? ValkeyLiterals.ADHOC : ValkeyLiterals.BATCHES);
-            }
-
-            if (BatchSize.HasValue)
-            {
-                subArgs.Add(ValkeyLiterals.BATCH_SIZE);
-                subArgs.Add(BatchSize.Value.ToGlideString());
             }
 
             if (subArgs.Count == 0)
@@ -326,11 +308,6 @@ public static partial class Ft
         public long? EfRuntime { get; init; }
 
         /// <summary>
-        /// Tunes how much of <see cref="K"/> each shard returns during a cluster fanout.
-        /// </summary>
-        public double? ShardKRatio { get; init; }
-
-        /// <summary>
         /// Exposes this arm's score (the vector distance) under the given column name.
         /// Cannot be loaded through <see cref="HybridOptions.LoadFields"/>.
         /// </summary>
@@ -355,7 +332,7 @@ public static partial class Ft
             GlideString fieldRef = $"@{Field}";
             List<GlideString> args = [ValkeyLiterals.VSIM, fieldRef, paramRef];
 
-            if (K.HasValue || EfRuntime.HasValue || ShardKRatio.HasValue)
+            if (K.HasValue || EfRuntime.HasValue)
             {
                 List<GlideString> subArgs = [];
                 if (K.HasValue)
@@ -368,12 +345,6 @@ public static partial class Ft
                 {
                     subArgs.Add(ValkeyLiterals.EF_RUNTIME);
                     subArgs.Add(EfRuntime.Value.ToGlideString());
-                }
-
-                if (ShardKRatio.HasValue)
-                {
-                    subArgs.Add(ValkeyLiterals.SHARD_K_RATIO);
-                    subArgs.Add(ShardKRatio.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 }
 
                 args.Add(ValkeyLiterals.KNN);

@@ -269,6 +269,7 @@ internal static partial class Request
     /// Converts the given <see cref="Ft.AggregateOptions"/> to command arguments.
     /// </summary>
     /// <param name="options">The aggregation options to convert.</param>
+    /// <exception cref="ArgumentException">Thrown if both <c>LoadFields</c> and <c>LoadFieldEntries</c> are set.</exception>
     private static GlideString[] ToArgs(Ft.AggregateOptions? options)
     {
         if (options is null)
@@ -294,7 +295,19 @@ internal static partial class Request
             args.Add(options.Slop.Value.ToGlideString());
         }
 
-        args.AddRange(ToLoadArgs(options.LoadFieldEntries, options.LoadFields));
+        bool entriesSet = options.LoadFieldEntries is null || options.LoadFieldEntries.Any();
+        bool plainFieldsSet = options.LoadFields is null || options.LoadFields.Any();
+
+        if (entriesSet && plainFieldsSet)
+        {
+            throw new ArgumentException(
+                $"{nameof(Ft.AggregateOptions.LoadFields)} and {nameof(Ft.AggregateOptions.LoadFieldEntries)} cannot both be set.",
+                nameof(options));
+        }
+
+        args.AddRange(plainFieldsSet
+            ? Ft.LoadField.ToArgs(options.LoadFields?.Select(f => new Ft.LoadField(f)))
+            : Ft.LoadField.ToArgs(options.LoadFieldEntries));
 
         if (options.Params.Count > 0)
         {
@@ -318,22 +331,6 @@ internal static partial class Request
         }
 
         return [.. args];
-    }
-
-    private static GlideString[] ToLoadArgs(IEnumerable<Ft.LoadField>? entries, IEnumerable<ValkeyValue>? plainFields)
-    {
-        bool entriesSet = entries is null || entries.Any();
-        bool plainFieldsSet = plainFields is null || plainFields.Any();
-
-        if (entriesSet && plainFieldsSet)
-        {
-            throw new ArgumentException(
-                $"{nameof(Ft.AggregateOptions.LoadFields)} and {nameof(Ft.AggregateOptions.LoadFieldEntries)} cannot both be set.");
-        }
-
-        return plainFieldsSet
-            ? Ft.LoadField.ToArgs(plainFields?.Select(f => new Ft.LoadField(f)))
-            : Ft.LoadField.ToArgs(entries);
     }
 
     /// <summary>
@@ -386,18 +383,16 @@ internal static partial class Request
                     args.Add(ValkeyLiterals.NOSTEM);
                 }
 
-                if (text.Weight.HasValue)
-                {
-                    args.Add(ValkeyLiterals.WEIGHT);
-                    args.Add(text.Weight.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                }
-
                 if (!text.WithSuffixTrie)
                 {
                     args.Add(ValkeyLiterals.NOSUFFIXTRIE);
                 }
 
-                AddSortableUnf(args, text.Sortable, text.Unf);
+                if (text.Sortable)
+                {
+                    args.Add(ValkeyLiterals.SORTABLE);
+                }
+
                 break;
 
             case Ft.CreateTagField tag:
@@ -413,12 +408,20 @@ internal static partial class Request
                     args.Add(ValkeyLiterals.CASESENSITIVE);
                 }
 
-                AddSortableUnf(args, tag.Sortable, tag.Unf);
+                if (tag.Sortable)
+                {
+                    args.Add(ValkeyLiterals.SORTABLE);
+                }
+
                 break;
 
             case Ft.CreateNumericField numeric:
                 args.Add(ValkeyLiterals.NUMERIC);
-                AddSortableUnf(args, numeric.Sortable, numeric.Unf);
+                if (numeric.Sortable)
+                {
+                    args.Add(ValkeyLiterals.SORTABLE);
+                }
+
                 break;
 
             case Ft.CreateVectorFieldFlat flat:
@@ -492,23 +495,6 @@ internal static partial class Request
         }
 
         return [.. args];
-    }
-
-    private static void AddSortableUnf(List<GlideString> args, bool sortable, bool unf)
-    {
-        if (unf && !sortable)
-        {
-            throw new ArgumentException("Unf requires Sortable to be set.");
-        }
-
-        if (sortable)
-        {
-            args.Add(ValkeyLiterals.SORTABLE);
-            if (unf)
-            {
-                args.Add(ValkeyLiterals.UNF);
-            }
-        }
     }
 
     /// <summary>
@@ -887,7 +873,6 @@ internal static partial class Request
                     Sortable = TryGetBool(fieldMap, "SORTABLE"),
                     WithSuffixTrie = GetBool(fieldMap, "WITH_SUFFIX_TRIE"),
                     NoStem = GetBool(fieldMap, "NO_STEM"),
-                    Unf = TryGetBool(fieldMap, "UNF"),
                 },
                 "TAG" => new Ft.InfoTagField
                 {
@@ -898,7 +883,6 @@ internal static partial class Request
                     Sortable = TryGetBool(fieldMap, "SORTABLE"),
                     CaseSensitive = GetBool(fieldMap, "CASESENSITIVE"),
                     Size = GetLong(fieldMap, "size"),
-                    Unf = TryGetBool(fieldMap, "UNF"),
                 },
                 "NUMERIC" => new Ft.InfoNumericField
                 {
@@ -943,6 +927,7 @@ internal static partial class Request
                 Capacity = GetLong(indexMap, "capacity"),
                 Dimensions = GetLong(indexMap, "dimensions"),
                 DistanceMetric = ParseDistanceMetric(GetString(indexMap, "distance_metric")),
+                Type = ParseVectorType(GetString(indexMap, "data_type")),
                 Size = GetLong(indexMap, "size"),
                 M = GetLong(algoMap, "m"),
                 EfConstruction = GetLong(algoMap, "ef_construction"),
@@ -960,6 +945,7 @@ internal static partial class Request
                 Capacity = GetLong(indexMap, "capacity"),
                 Dimensions = GetLong(indexMap, "dimensions"),
                 DistanceMetric = ParseDistanceMetric(GetString(indexMap, "distance_metric")),
+                Type = ParseVectorType(GetString(indexMap, "data_type")),
                 Size = GetLong(indexMap, "size"),
                 BlockSize = GetLong(algoMap, "block_size"),
             };
@@ -967,6 +953,14 @@ internal static partial class Request
 
         throw new RequestException($"Unknown FT.INFO vector algorithm: '{algoName}'");
     }
+
+    private static Ft.VectorType ParseVectorType(string type) => type switch
+    {
+        "FLOAT32" => Ft.VectorType.Float32,
+        "FLOAT16" => Ft.VectorType.Float16,
+        "BFLOAT16" => Ft.VectorType.BFloat16,
+        _ => throw new RequestException($"Unknown FT.INFO vector data type: '{type}'"),
+    };
 
     private static Ft.DistanceMetric ParseDistanceMetric(string metric) => metric switch
     {

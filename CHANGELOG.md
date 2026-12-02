@@ -10,9 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Valkey Search 1.3 support: `Ft.HybridAsync` (FT.HYBRID), cursor paging
-  (`Ft.CursorOptions` overloads of `Ft.AggregateAsync` and `Ft.HybridAsync`, `Ft.CursorReadAsync`, `Ft.CursorDelAsync`), scoring (`WITHSCORES`,
+  (`Ft.CursorOptions` overloads of `Ft.AggregateAsync` and `Ft.HybridAsync`, `Ft.CursorReadAsync`, `Ft.CursorDeleteAsync`), scoring (`WITHSCORES`,
   `ADDSCORES`), `INKEYS`, `TOLIST`/`FIRST_VALUE`/`RANDOM_SAMPLE` reducers,
-  `FLOAT16`/`BFLOAT16` vectors, `FILTER`, `SCORE_FIELD`, `UNF`, and `LOAD ... AS` aliases.
+  `FLOAT16`/`BFLOAT16` vectors, `FILTER`, `SCORE_FIELD`, and `LOAD ... AS` aliases.
   See the [Valkey Search documentation](https://valkey.io/docs/topics/search/) for command details.
 - Module test harness for valkey-search 1.3 (`tests/Valkey.Glide.ModuleTests`,
   `utils/start-valkey-docker-modules.sh`).
