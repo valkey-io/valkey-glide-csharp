@@ -1142,7 +1142,6 @@ public abstract class ConnectionConfiguration
         /// </summary>
         /// <seealso href="https://valkey.io/commands/ft.search/">Valkey commands – FT.SEARCH</seealso>
         /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
-        /// <seealso href="https://valkey.io/commands/ft.profile/">Valkey commands – FT.PROFILE</seealso>
         public bool SearchCoordinator
         {
             get => Config.SearchCoordinator;
