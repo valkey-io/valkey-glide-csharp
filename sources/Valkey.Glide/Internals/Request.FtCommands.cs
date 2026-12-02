@@ -497,7 +497,7 @@ internal static partial class Request
     {
         var map = (Dictionary<GlideString, object>)data;
         var indexDefinition = map.TryGetValue("index_definition", out var definitionObj)
-            ? (Dictionary<GlideString, object>)definitionObj
+            ? ToFlatMap(definitionObj)
             : throw new RequestException("FT.INFO LOCAL response missing 'index_definition'");
 
         return new Ft.InfoLocalResult
@@ -528,6 +528,29 @@ internal static partial class Request
         };
     }
 
+    private static Dictionary<GlideString, object> ToFlatMap(object value)
+    {
+        if (value is Dictionary<GlideString, object> alreadyMap)
+        {
+            return alreadyMap;
+        }
+
+        if (value is not object[] flat || flat.Length % 2 != 0)
+        {
+            throw new RequestException(
+                $"Unexpected FT.INFO nested structure: expected a map or an even-length flat array, got {value?.GetType()}" +
+                    (value is object[] odd ? $" (length {odd.Length})" : string.Empty));
+        }
+
+        Dictionary<GlideString, object> result = [];
+        for (int i = 0; i < flat.Length; i += 2)
+        {
+            result[(GlideString)flat[i]] = flat[i + 1];
+        }
+
+        return result;
+    }
+
     private static Ft.InfoState ParseInfoState(string state) => state switch
     {
         "ready" => Ft.InfoState.Ready,
@@ -546,7 +569,7 @@ internal static partial class Request
         var fields = new List<Ft.InfoField>();
         foreach (var attr in attrs)
         {
-            var fieldMap = (Dictionary<GlideString, object>)attr;
+            var fieldMap = ToFlatMap(attr);
             var type = GetString(fieldMap, "type");
             var identifier = GetValkeyValue(fieldMap, "identifier");
             var attribute = GetValkeyValue(fieldMap, "attribute");
@@ -594,11 +617,11 @@ internal static partial class Request
         Dictionary<GlideString, object> fieldMap)
     {
         var indexMap = fieldMap.TryGetValue("index", out var indexObj)
-            ? (Dictionary<GlideString, object>)indexObj
+            ? ToFlatMap(indexObj)
             : [];
 
         var algoMap = indexMap.TryGetValue("algorithm", out var algoObj)
-            ? (Dictionary<GlideString, object>)algoObj
+            ? ToFlatMap(algoObj)
             : [];
 
         var algoName = GetString(algoMap, "name");

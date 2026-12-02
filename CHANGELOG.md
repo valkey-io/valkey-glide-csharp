@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Ft.InfoLocalAsync` parses nested `FT.INFO` sections returned as flat arrays (#691)
 - Culture-sensitive formatting and parsing of command arguments and replies (#651)
 - Loading parameterized scripts with `IServer.ScriptLoadAsync(LuaScript)` (#674)
 
