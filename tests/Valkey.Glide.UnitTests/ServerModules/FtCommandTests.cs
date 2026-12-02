@@ -97,6 +97,30 @@ public class FtCommandTests
             RequestType.FtCreate,
             ["idx", "ON", "HASH", "PREFIX", "1", "p:", "SCHEMA", "t", "TEXT", "c", "TAG", "n", "NUMERIC", "v", "VECTOR", "FLAT", "6", "DIM", "3", "DISTANCE_METRIC", "COSINE", "TYPE", "FLOAT32"],
             Request.FtCreate("idx", [new Ft.CreateTextField("t"), new Ft.CreateTagField("c"), new Ft.CreateNumericField("n"), new Ft.CreateVectorFieldFlat { Identifier = "v", Dimensions = 3, DistanceMetric = Ft.DistanceMetric.Cosine }], new Ft.CreateOptions { Prefixes = ["p:"] }));
+
+        CmdAssert.Equal(
+            RequestType.FtCreate,
+            ["idx", "SCHEMA", "v", "VECTOR", "FLAT", "6", "DIM", "4", "DISTANCE_METRIC", "L2", "TYPE", "FLOAT16"],
+            Request.FtCreate("idx", [new Ft.CreateVectorFieldFlat { Identifier = "v", Dimensions = 4, DistanceMetric = Ft.DistanceMetric.Euclidean, Type = Ft.VectorType.Float16 }]));
+
+        CmdAssert.Equal(
+            RequestType.FtCreate,
+            ["idx", "SCHEMA", "v", "VECTOR", "HNSW", "6", "DIM", "4", "DISTANCE_METRIC", "L2", "TYPE", "BFLOAT16"],
+            Request.FtCreate("idx", [new Ft.CreateVectorFieldHnsw { Identifier = "v", Dimensions = 4, DistanceMetric = Ft.DistanceMetric.Euclidean, Type = Ft.VectorType.BFloat16 }]));
+
+        CmdAssert.Equal(
+            RequestType.FtCreate,
+            ["idx", "ON", "HASH", "SCORE", "0.5", "LANGUAGE", "ENGLISH", "FILTER", "@active:{true}", "SCORE_FIELD", "popularity", "SCHEMA", "f", "TEXT"],
+            Request.FtCreate(
+                "idx",
+                [new Ft.CreateTextField("f")],
+                new Ft.CreateOptions
+                {
+                    Score = 0.5,
+                    Language = Ft.Language.English,
+                    Filter = "@active:{true}",
+                    ScoreField = "popularity",
+                }));
     }
 
     [Fact]
@@ -179,6 +203,26 @@ public class FtCommandTests
             RequestType.FtSearch,
             ["idx", "*", "TIMEOUT", "500"],
             Request.FtSearch("idx", "*", new Ft.SearchOptions { Timeout = TimeSpan.FromMilliseconds(500) }));
+
+        CmdAssert.Equal(
+            RequestType.FtSearch,
+            ["idx", "*", "WITHSCORES"],
+            Request.FtSearch("idx", "*", new Ft.SearchOptions { WithScores = true }));
+
+        CmdAssert.Equal(
+            RequestType.FtSearch,
+            ["idx", "*", "INKEYS", "2", "k1", "k2"],
+            Request.FtSearch("idx", "*", new Ft.SearchOptions { InKeys = ["k1", "k2"] }));
+
+        CmdAssert.Equal(
+            RequestType.FtSearch,
+            ["idx", "*", "INKEYS", "0"],
+            Request.FtSearch("idx", "*", new Ft.SearchOptions { InKeys = [] }));
+
+        CmdAssert.Equal(
+            RequestType.FtSearch,
+            ["idx", "*", "LIMIT", "0", "0"],
+            Request.FtSearch("idx", "*", new Ft.SearchOptions { Limit = new Ft.SearchLimit { Count = 0 } }));
     }
 
     [Fact]
@@ -253,87 +297,7 @@ public class FtCommandTests
             RequestType.FtAggregate,
             ["idx", "*", "GROUPBY", "1", "@c", "SORTBY", "1", "@n", "LIMIT", "0", "5"],
             Request.FtAggregate("idx", "*", new Ft.AggregateOptions { Clauses = [new Ft.AggregateGroupBy { Fields = ["@c"] }, new Ft.AggregateSortBy { Expressions = ["@n"] }, new Ft.AggregateLimit { Count = 5 }] }));
-    }
 
-    [Fact]
-    public void FtInfoLocal()
-    {
-        CmdAssert.Equal(
-            RequestType.FtInfo,
-            ["idx", "LOCAL"],
-            Request.FtInfoLocal("idx"));
-
-        CmdAssert.Equal(
-            RequestType.FtInfo,
-            ["idx", "LOCAL", "SOMESHARDS"],
-            Request.FtInfoLocal("idx", new Ft.InfoOptions { SomeShards = true }));
-
-        CmdAssert.Equal(
-            RequestType.FtInfo,
-            ["idx", "LOCAL", "INCONSISTENT"],
-            Request.FtInfoLocal("idx", new Ft.InfoOptions { Inconsistent = true }));
-
-        CmdAssert.Equal(
-            RequestType.FtInfo,
-            ["idx", "LOCAL", "SOMESHARDS", "INCONSISTENT"],
-            Request.FtInfoLocal("idx", new Ft.InfoOptions { SomeShards = true, Inconsistent = true }));
-    }
-
-    [Fact]
-    public void FtCreateArgs()
-    {
-        CmdAssert.Equal(
-            RequestType.FtCreate,
-            ["idx", "SCHEMA", "v", "VECTOR", "FLAT", "6", "DIM", "4", "DISTANCE_METRIC", "L2", "TYPE", "FLOAT16"],
-            Request.FtCreate("idx", [new Ft.CreateVectorFieldFlat { Identifier = "v", Dimensions = 4, DistanceMetric = Ft.DistanceMetric.Euclidean, Type = Ft.VectorType.Float16 }]));
-
-        CmdAssert.Equal(
-            RequestType.FtCreate,
-            ["idx", "SCHEMA", "v", "VECTOR", "HNSW", "6", "DIM", "4", "DISTANCE_METRIC", "L2", "TYPE", "BFLOAT16"],
-            Request.FtCreate("idx", [new Ft.CreateVectorFieldHnsw { Identifier = "v", Dimensions = 4, DistanceMetric = Ft.DistanceMetric.Euclidean, Type = Ft.VectorType.BFloat16 }]));
-
-        CmdAssert.Equal(
-            RequestType.FtCreate,
-            ["idx", "ON", "HASH", "SCORE", "0.5", "LANGUAGE", "ENGLISH", "FILTER", "@active:{true}", "SCORE_FIELD", "popularity", "SCHEMA", "f", "TEXT"],
-            Request.FtCreate(
-                "idx",
-                [new Ft.CreateTextField("f")],
-                new Ft.CreateOptions
-                {
-                    Score = 0.5,
-                    Language = Ft.Language.English,
-                    Filter = "@active:{true}",
-                    ScoreField = "popularity",
-                }));
-    }
-
-    [Fact]
-    public void FtSearchScoring()
-    {
-        CmdAssert.Equal(
-            RequestType.FtSearch,
-            ["idx", "*", "WITHSCORES"],
-            Request.FtSearch("idx", "*", new Ft.SearchOptions { WithScores = true }));
-
-        CmdAssert.Equal(
-            RequestType.FtSearch,
-            ["idx", "*", "INKEYS", "2", "k1", "k2"],
-            Request.FtSearch("idx", "*", new Ft.SearchOptions { InKeys = ["k1", "k2"] }));
-
-        CmdAssert.Equal(
-            RequestType.FtSearch,
-            ["idx", "*", "INKEYS", "0"],
-            Request.FtSearch("idx", "*", new Ft.SearchOptions { InKeys = [] }));
-
-        CmdAssert.Equal(
-            RequestType.FtSearch,
-            ["idx", "*", "LIMIT", "0", "0"],
-            Request.FtSearch("idx", "*", new Ft.SearchOptions { Limit = new Ft.SearchLimit { Count = 0 } }));
-    }
-
-    [Fact]
-    public void FtAggregateScoringAndCursor()
-    {
         CmdAssert.Equal(
             RequestType.FtAggregate,
             ["idx", "*", "ADDSCORES"],
@@ -363,10 +327,39 @@ public class FtCommandTests
             RequestType.FtAggregate,
             ["idx", "*", "GROUPBY", "1", "@c", "REDUCE", "RANDOM_SAMPLE", "2", "@score", "5", "AS", "sample"],
             Request.FtAggregate("idx", "*", new Ft.AggregateOptions { Clauses = [new Ft.AggregateGroupBy { Fields = ["@c"], Reducers = [Ft.AggregateReducer.RandomSample("@score", 5).As("sample")] }] }));
+
+        CmdAssert.Equal(
+            RequestType.FtAggregate,
+            ["idx", "*", "WITHCURSOR"],
+            Request.FtAggregateWithCursor("idx", "*", new Ft.AggregateOptions(), new Ft.CursorOptions()));
     }
 
     [Fact]
-    public void FtCursor()
+    public void FtInfoLocal()
+    {
+        CmdAssert.Equal(
+            RequestType.FtInfo,
+            ["idx", "LOCAL"],
+            Request.FtInfoLocal("idx"));
+
+        CmdAssert.Equal(
+            RequestType.FtInfo,
+            ["idx", "LOCAL", "SOMESHARDS"],
+            Request.FtInfoLocal("idx", new Ft.InfoOptions { SomeShards = true }));
+
+        CmdAssert.Equal(
+            RequestType.FtInfo,
+            ["idx", "LOCAL", "INCONSISTENT"],
+            Request.FtInfoLocal("idx", new Ft.InfoOptions { Inconsistent = true }));
+
+        CmdAssert.Equal(
+            RequestType.FtInfo,
+            ["idx", "LOCAL", "SOMESHARDS", "INCONSISTENT"],
+            Request.FtInfoLocal("idx", new Ft.InfoOptions { SomeShards = true, Inconsistent = true }));
+    }
+
+    [Fact]
+    public void FtCursorRead()
     {
         CmdAssert.Equal(
             RequestType.FtCursorRead,
@@ -377,27 +370,28 @@ public class FtCommandTests
             RequestType.FtCursorRead,
             ["idx", "42", "COUNT", "5"],
             Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), 5));
-
-        CmdAssert.Equal(
-            RequestType.FtCursorDel,
-            ["idx", "42"],
-            Request.FtCursorDel(new Ft.AggregateCursor("idx", 42)));
     }
 
     [Fact]
-    public void FtHybridArgs()
-    {
-        Ft.HybridOptions basic = new()
-        {
-            Search = "hello world",
-            Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$qv", K = 10 },
-            Params = new Dictionary<ValkeyValue, ValkeyValue> { ["qv"] = "bytes" },
-        };
+    public void FtCursorDel() => CmdAssert.Equal(
+        RequestType.FtCursorDel,
+        ["idx", "42"],
+        Request.FtCursorDel(new Ft.AggregateCursor("idx", 42)));
 
+    [Fact]
+    public void FtHybrid()
+    {
         CmdAssert.Equal(
             RequestType.FtHybrid,
             ["idx", "SEARCH", "hello world", "VSIM", "@vec", "$qv", "KNN", "2", "K", "10", "PARAMS", "2", "qv", "bytes"],
-            Request.FtHybrid("idx", basic));
+            Request.FtHybrid(
+                "idx",
+                new Ft.HybridOptions
+                {
+                    Search = "hello world",
+                    Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$qv", K = 10 },
+                    Params = new Dictionary<ValkeyValue, ValkeyValue> { ["qv"] = "bytes" },
+                }));
 
         CmdAssert.Equal(
             RequestType.FtHybrid,
@@ -433,11 +427,15 @@ public class FtCommandTests
                     Clauses = [new Ft.AggregateFilter("@price > 10")],
                 },
                 new Ft.CursorOptions { Count = 10 }));
-    }
 
-    [Fact]
-    public void FtHybridVsimFilterAndCombineVariants()
-    {
+        CmdAssert.Equal(
+            RequestType.FtHybrid,
+            ["idx", "SEARCH", "*", "VSIM", "@vec", "$qv", "WITHCURSOR"],
+            Request.FtHybridWithCursor(
+                "idx",
+                new Ft.HybridOptions { Search = "*", Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$qv" } },
+                new Ft.CursorOptions()));
+
         Assert.Equal(
             ["FILTER", "@tag:{a}"],
             new Ft.HybridOptions.VsimFilter("@tag:{a}").ToArgs());
@@ -582,21 +580,6 @@ public class FtCommandTests
         RequestType.FtCreate,
         ["idx", "ON", "HASH", "LANGUAGE", keyword, "SCHEMA", "f", "TEXT"],
         Request.FtCreate("idx", [new Ft.CreateTextField("f")], new Ft.CreateOptions { Language = language }));
-
-    [Fact]
-    public void FtAggregateWithCursor_DefaultCursorOptions_EmitsBareWithCursor() => CmdAssert.Equal(
-        RequestType.FtAggregate,
-        ["idx", "*", "WITHCURSOR"],
-        Request.FtAggregateWithCursor("idx", "*", new Ft.AggregateOptions(), new Ft.CursorOptions()));
-
-    [Fact]
-    public void FtHybridWithCursor_DefaultCursorOptions_EmitsBareWithCursor() => CmdAssert.Equal(
-        RequestType.FtHybrid,
-        ["idx", "SEARCH", "*", "VSIM", "@vec", "$qv", "WITHCURSOR"],
-        Request.FtHybridWithCursor(
-            "idx",
-            new Ft.HybridOptions { Search = "*", Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$qv" } },
-            new Ft.CursorOptions()));
 
     [Fact]
     public void FtAggregate_ArrayValuedReducer_RendersValidJsonWithEscapesAndNesting()
