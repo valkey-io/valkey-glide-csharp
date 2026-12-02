@@ -61,7 +61,7 @@ public static class Assertions
         /// Asserts that the given result is a map equal to the expected string dictionary.
         /// </summary>
         public static void Equal(Dictionary<string, string> expected, ValkeyResult actual)
-            => Assert.Equal(expected, actual.ToDictionary().ToDictionary(kv => kv.Key, kv => (string)kv.Value!));
+            => Assert.Equal(expected, actual.ToDictionary(StringComparer.Ordinal).ToDictionary(kv => kv.Key, kv => (string)kv.Value!));
 
         #endregion
         #region Collection Assertions
