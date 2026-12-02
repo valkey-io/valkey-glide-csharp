@@ -11,7 +11,7 @@ public static partial class Ft
     #region Nested Enums
 
     /// <summary>
-    /// Controls how a VSIM pre-filter (see <see cref="HybridVsimFilter"/>) is applied against the vector search.
+    /// Controls how a VSIM pre-filter (see <see cref="HybridOptions.VsimFilter"/>) is applied against the vector search.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public enum HybridFilterPolicy
@@ -57,7 +57,7 @@ public static partial class Ft
     /// var rows = await Ft.HybridAsync(client, "index", new Ft.HybridOptions
     /// {
     ///     Search = "hello",
-    ///     Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$vec", K = 3 },
+    ///     Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$vec", K = 3 },
     ///     LoadFields = [new Ft.LoadField("title")],
     ///     Params = new Dictionary&lt;ValkeyValue, ValkeyValue&gt; { ["vec"] = ToBytes(0f, 0f) },
     /// });
@@ -100,7 +100,7 @@ public static partial class Ft
     ///     new Ft.HybridOptions
     ///     {
     ///         Search = "hello",
-    ///         Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$vec", K = 3 },
+    ///         Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$vec", K = 3 },
     ///         Params = new Dictionary&lt;ValkeyValue, ValkeyValue&gt; { ["vec"] = ToBytes(0f, 0f) },
     ///     },
     ///     new Ft.CursorOptions { Count = 2 });
@@ -133,138 +133,6 @@ public static partial class Ft
 
     #endregion
     #region Nested Types
-
-    /// <summary>
-    /// The text, tag or numeric query of an FT.HYBRID command (<c>SEARCH</c>), fused with the vector search.
-    /// Vector queries belong in <see cref="HybridVsim"/>.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
-    public sealed class HybridSearch
-    {
-        /// <summary>
-        /// The text, tag or numeric query, in the FT.SEARCH query language. Must not be a vector query.
-        /// </summary>
-        public required ValkeyValue Query { get; init; }
-
-        /// <summary>
-        /// Exposes this query's score under the given name, or <see cref="ValkeyValue.Null"/> for none (<c>YIELD_SCORE_AS</c>).
-        /// The name must differ from the fused score's name and from any column <see cref="HybridOptions.LoadFields"/> emits.
-        /// </summary>
-        public ValkeyValue YieldScoreAs { get; init; }
-
-        /// <summary>
-        /// Converts a <see cref="string"/> to a <see cref="HybridSearch"/>.
-        /// </summary>
-        /// <param name="query">The query expression.</param>
-        public static implicit operator HybridSearch(string query)
-            => new() { Query = query };
-
-        /// <summary>
-        /// Converts a <see cref="ValkeyValue"/> to a <see cref="HybridSearch"/>.
-        /// </summary>
-        /// <param name="query">The query value.</param>
-        public static implicit operator HybridSearch(ValkeyValue query)
-            => new() { Query = query };
-
-        internal GlideString[] ToArgs() => YieldScoreAs.IsNull
-            ? [ValkeyLiterals.SEARCH, Query]
-            : [ValkeyLiterals.SEARCH, Query, ValkeyLiterals.YIELD_SCORE_AS, YieldScoreAs];
-    }
-
-    /// <summary>
-    /// A pre-filter applied to the vector search of <see cref="HybridVsim"/>, written in the FT.SEARCH query language.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
-    /// <param name="expression">The filter expression.</param>
-    [method: SetsRequiredMembers]
-    public sealed class HybridVsimFilter(ValkeyValue expression)
-    {
-        /// <summary>
-        /// The filter expression, in the FT.SEARCH query language.
-        /// </summary>
-        public required ValkeyValue Expression { get; init; } = expression;
-
-        /// <summary>
-        /// Controls how the filter is applied, or <see langword="null"/> for the server default (<c>POLICY</c>).
-        /// </summary>
-        public HybridFilterPolicy? Policy { get; init; }
-
-        internal GlideString[] ToArgs() => Policy.HasValue
-            ? [ValkeyLiterals.FILTER, 3.ToGlideString(), Expression, ValkeyLiterals.POLICY, .. Policy.Value.ToArgs()]
-            : [ValkeyLiterals.FILTER, Expression];
-    }
-
-    /// <summary>
-    /// The vector similarity search of an FT.HYBRID command (<c>VSIM</c>), fused with the text, tag or numeric query.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
-    public sealed class HybridVsim
-    {
-        /// <summary>
-        /// The vector attribute to search, as an attribute reference such as <c>@vec</c> (<c>VSIM @field</c>).
-        /// </summary>
-        public required ValkeyValue Field { get; init; }
-
-        /// <summary>
-        /// A reference to the query vector, such as <c>$vec</c> (<c>VSIM @field $param</c>).
-        /// The vector itself must be added to <see cref="HybridOptions.Params"/> under the same name, without the <c>$</c>.
-        /// </summary>
-        public required ValkeyValue Vector { get; init; }
-
-        /// <summary>
-        /// The number of nearest neighbours to return, or <see langword="null"/> for the server default (<c>K</c>).
-        /// </summary>
-        public long? K { get; init; }
-
-        /// <summary>
-        /// The HNSW search-time effort, or <see langword="null"/> for the server default (<c>EF_RUNTIME</c>).
-        /// </summary>
-        public long? EfRuntime { get; init; }
-
-        /// <summary>
-        /// A pre-filter on the vector search, or <see langword="null"/> for none. See <see cref="HybridVsimFilter"/>.
-        /// </summary>
-        public HybridVsimFilter? Filter { get; init; }
-
-        /// <summary>
-        /// Exposes this search's similarity score under the given name, or <see cref="ValkeyValue.Null"/> for none (<c>YIELD_SCORE_AS</c>).
-        /// The name must differ from the fused score's name and from any column <see cref="HybridOptions.LoadFields"/> emits.
-        /// </summary>
-        public ValkeyValue YieldScoreAs { get; init; }
-
-        internal GlideString[] ToArgs()
-        {
-            List<GlideString> args = [ValkeyLiterals.VSIM, Field, Vector];
-
-            List<GlideString> knnArgs = [];
-            if (K.HasValue)
-            {
-                knnArgs.AddRange([ValkeyLiterals.K, K.Value.ToGlideString()]);
-            }
-
-            if (EfRuntime.HasValue)
-            {
-                knnArgs.AddRange([ValkeyLiterals.EF_RUNTIME, EfRuntime.Value.ToGlideString()]);
-            }
-
-            if (knnArgs.Count > 0)
-            {
-                args.AddRange([ValkeyLiterals.KNN, knnArgs.Count.ToGlideString(), .. knnArgs]);
-            }
-
-            if (Filter is not null)
-            {
-                args.AddRange(Filter.ToArgs());
-            }
-
-            if (!YieldScoreAs.IsNull)
-            {
-                args.AddRange([ValkeyLiterals.YIELD_SCORE_AS, YieldScoreAs]);
-            }
-
-            return [.. args];
-        }
-    }
 
     /// <summary>
     /// Base class for the COMBINE clause of FT.HYBRID, which fuses the two scores into one ranking.
@@ -389,12 +257,12 @@ public static partial class Ft
         /// <summary>
         /// The text, tag or numeric query (<c>SEARCH</c>).
         /// </summary>
-        public required HybridSearch Search { get; init; }
+        public required SearchOptions Search { get; init; }
 
         /// <summary>
         /// The vector similarity search (<c>VSIM</c>).
         /// </summary>
-        public required HybridVsim Vsim { get; init; }
+        public required VsimOptions Vsim { get; init; }
 
         /// <summary>
         /// The score fusion method (<see cref="HybridRrf"/>, <see cref="HybridLinear"/> or
@@ -409,7 +277,7 @@ public static partial class Ft
         public IEnumerable<LoadField>? LoadFields { get; init; } = LoadNone;
 
         /// <summary>
-        /// Values for the <c>$name</c> references in <see cref="HybridVsim.Vector"/> and the query expressions (<c>PARAMS</c>).
+        /// Values for the <c>$name</c> references in <see cref="VsimOptions.Vector"/> and the query expressions (<c>PARAMS</c>).
         /// </summary>
         public IDictionary<ValkeyValue, ValkeyValue> Params { get; init; } = new Dictionary<ValkeyValue, ValkeyValue>();
 
@@ -430,6 +298,138 @@ public static partial class Ft
         public IEnumerable<IAggregateClause> Clauses { get; init; } = [];
 
         internal ulong? TimeoutMs { get; private init; }
+
+        /// <summary>
+        /// The text, tag or numeric query of an FT.HYBRID command (<c>SEARCH</c>), fused with the vector search.
+        /// Vector queries belong in <see cref="VsimOptions"/>.
+        /// </summary>
+        /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
+        public sealed class SearchOptions
+        {
+            /// <summary>
+            /// The text, tag or numeric query, in the FT.SEARCH query language. Must not be a vector query.
+            /// </summary>
+            public required ValkeyValue Query { get; init; }
+
+            /// <summary>
+            /// Exposes this query's score under the given name, or <see cref="ValkeyValue.Null"/> for none (<c>YIELD_SCORE_AS</c>).
+            /// The name must differ from the fused score's name and from any column <see cref="LoadFields"/> emits.
+            /// </summary>
+            public ValkeyValue YieldScoreAs { get; init; }
+
+            /// <summary>
+            /// Converts a <see cref="string"/> to a <see cref="SearchOptions"/>.
+            /// </summary>
+            /// <param name="query">The query expression.</param>
+            public static implicit operator SearchOptions(string query)
+                => new() { Query = query };
+
+            /// <summary>
+            /// Converts a <see cref="ValkeyValue"/> to a <see cref="SearchOptions"/>.
+            /// </summary>
+            /// <param name="query">The query value.</param>
+            public static implicit operator SearchOptions(ValkeyValue query)
+                => new() { Query = query };
+
+            internal GlideString[] ToArgs() => YieldScoreAs.IsNull
+                ? [ValkeyLiterals.SEARCH, Query]
+                : [ValkeyLiterals.SEARCH, Query, ValkeyLiterals.YIELD_SCORE_AS, YieldScoreAs];
+        }
+
+        /// <summary>
+        /// A pre-filter applied to the vector search of <see cref="VsimOptions"/>, written in the FT.SEARCH query language.
+        /// </summary>
+        /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
+        /// <param name="expression">The filter expression.</param>
+        [method: SetsRequiredMembers]
+        public sealed class VsimFilter(ValkeyValue expression)
+        {
+            /// <summary>
+            /// The filter expression, in the FT.SEARCH query language.
+            /// </summary>
+            public required ValkeyValue Expression { get; init; } = expression;
+
+            /// <summary>
+            /// Controls how the filter is applied, or <see langword="null"/> for the server default (<c>POLICY</c>).
+            /// </summary>
+            public HybridFilterPolicy? Policy { get; init; }
+
+            internal GlideString[] ToArgs() => Policy.HasValue
+                ? [ValkeyLiterals.FILTER, 3.ToGlideString(), Expression, ValkeyLiterals.POLICY, .. Policy.Value.ToArgs()]
+                : [ValkeyLiterals.FILTER, Expression];
+        }
+
+        /// <summary>
+        /// The vector similarity search of an FT.HYBRID command (<c>VSIM</c>), fused with the text, tag or numeric query.
+        /// </summary>
+        /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
+        public sealed class VsimOptions
+        {
+            /// <summary>
+            /// The vector attribute to search, as an attribute reference such as <c>@vec</c> (<c>VSIM @field</c>).
+            /// </summary>
+            public required ValkeyValue Field { get; init; }
+
+            /// <summary>
+            /// A reference to the query vector, such as <c>$vec</c> (<c>VSIM @field $param</c>).
+            /// The vector itself must be added to <see cref="Params"/> under the same name, without the <c>$</c>.
+            /// </summary>
+            public required ValkeyValue Vector { get; init; }
+
+            /// <summary>
+            /// The number of nearest neighbours to return, or <see langword="null"/> for the server default (<c>K</c>).
+            /// </summary>
+            public long? K { get; init; }
+
+            /// <summary>
+            /// The HNSW search-time effort, or <see langword="null"/> for the server default (<c>EF_RUNTIME</c>).
+            /// </summary>
+            public long? EfRuntime { get; init; }
+
+            /// <summary>
+            /// A pre-filter on the vector search, or <see langword="null"/> for none. See <see cref="VsimFilter"/>.
+            /// </summary>
+            public VsimFilter? Filter { get; init; }
+
+            /// <summary>
+            /// Exposes this search's similarity score under the given name, or <see cref="ValkeyValue.Null"/> for none (<c>YIELD_SCORE_AS</c>).
+            /// The name must differ from the fused score's name and from any column <see cref="LoadFields"/> emits.
+            /// </summary>
+            public ValkeyValue YieldScoreAs { get; init; }
+
+            internal GlideString[] ToArgs()
+            {
+                List<GlideString> args = [ValkeyLiterals.VSIM, Field, Vector];
+
+                List<GlideString> knnArgs = [];
+                if (K.HasValue)
+                {
+                    knnArgs.AddRange([ValkeyLiterals.K, K.Value.ToGlideString()]);
+                }
+
+                if (EfRuntime.HasValue)
+                {
+                    knnArgs.AddRange([ValkeyLiterals.EF_RUNTIME, EfRuntime.Value.ToGlideString()]);
+                }
+
+                if (knnArgs.Count > 0)
+                {
+                    args.AddRange([ValkeyLiterals.KNN, knnArgs.Count.ToGlideString(), .. knnArgs]);
+                }
+
+                if (Filter is not null)
+                {
+                    args.AddRange(Filter.ToArgs());
+                }
+
+                if (!YieldScoreAs.IsNull)
+                {
+                    args.AddRange([ValkeyLiterals.YIELD_SCORE_AS, YieldScoreAs]);
+                }
+
+                return [.. args];
+            }
+        }
     }
 
     #endregion

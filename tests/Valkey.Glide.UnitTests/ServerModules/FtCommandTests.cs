@@ -390,7 +390,7 @@ public class FtCommandTests
         Ft.HybridOptions basic = new()
         {
             Search = "hello world",
-            Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$qv", K = 10 },
+            Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$qv", K = 10 },
             Params = new Dictionary<ValkeyValue, ValkeyValue> { ["qv"] = "bytes" },
         };
 
@@ -416,14 +416,14 @@ public class FtCommandTests
                 "idx",
                 new Ft.HybridOptions
                 {
-                    Search = new Ft.HybridSearch { Query = "hello world", YieldScoreAs = "ss" },
-                    Vsim = new Ft.HybridVsim
+                    Search = new Ft.HybridOptions.SearchOptions { Query = "hello world", YieldScoreAs = "ss" },
+                    Vsim = new Ft.HybridOptions.VsimOptions
                     {
                         Field = "@vec",
                         Vector = "$qv",
                         K = 10,
                         EfRuntime = 5,
-                        Filter = new Ft.HybridVsimFilter("@tag:{a}"),
+                        Filter = new Ft.HybridOptions.VsimFilter("@tag:{a}"),
                         YieldScoreAs = "vs",
                     },
                     Combine = new Ft.HybridRrf { Constant = 60, Window = 20 },
@@ -440,15 +440,15 @@ public class FtCommandTests
     {
         Assert.Equal(
             ["FILTER", "@tag:{a}"],
-            new Ft.HybridVsimFilter("@tag:{a}").ToArgs());
+            new Ft.HybridOptions.VsimFilter("@tag:{a}").ToArgs());
 
         Assert.Equal(
             ["FILTER", "3", "@tag:{a}", "POLICY", "ADHOC"],
-            new Ft.HybridVsimFilter("@tag:{a}") { Policy = Ft.HybridFilterPolicy.Adhoc }.ToArgs());
+            new Ft.HybridOptions.VsimFilter("@tag:{a}") { Policy = Ft.HybridFilterPolicy.Adhoc }.ToArgs());
 
         Assert.Equal(
             ["FILTER", "3", "@tag:{a}", "POLICY", "BATCHES"],
-            new Ft.HybridVsimFilter("@tag:{a}") { Policy = Ft.HybridFilterPolicy.Batches }.ToArgs());
+            new Ft.HybridOptions.VsimFilter("@tag:{a}") { Policy = Ft.HybridFilterPolicy.Batches }.ToArgs());
 
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => ((Ft.HybridFilterPolicy)99).ToArgs());
 
@@ -474,7 +474,7 @@ public class FtCommandTests
         => Assert.Throws<ArgumentOutOfRangeException>(() => new Ft.HybridOptions
         {
             Search = "*",
-            Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$qv" },
+            Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$qv" },
             Timeout = TimeSpan.FromSeconds(-1),
         });
 
@@ -539,7 +539,7 @@ public class FtCommandTests
             return new()
             {
                 Search = "hello",
-                Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$qv" },
+                Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$qv" },
                 LoadFields = loadFields,
             };
         }
@@ -595,7 +595,7 @@ public class FtCommandTests
         ["idx", "SEARCH", "*", "VSIM", "@vec", "$qv", "WITHCURSOR"],
         Request.FtHybridWithCursor(
             "idx",
-            new Ft.HybridOptions { Search = "*", Vsim = new Ft.HybridVsim { Field = "@vec", Vector = "$qv" } },
+            new Ft.HybridOptions { Search = "*", Vsim = new Ft.HybridOptions.VsimOptions { Field = "@vec", Vector = "$qv" } },
             new Ft.CursorOptions()));
 
     [Fact]
