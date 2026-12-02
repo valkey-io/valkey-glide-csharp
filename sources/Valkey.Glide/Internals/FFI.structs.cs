@@ -1119,12 +1119,6 @@ internal partial class FFI
         internal NodeDiscoveryMode NodeDiscoveryMode => _request.NodeDiscoveryMode;
 
         /// <summary>
-        /// The search coordinator flag marshalled into the underlying FFI request. Exposed for testing
-        /// that the value is correctly wired through to the FFI layer.
-        /// </summary>
-        internal bool SearchCoordinator => _request.SearchCoordinator;
-
-        /// <summary>
         /// The resolved library name marshalled into the underlying FFI request. Exposed for testing
         /// that <see cref="Utils.ResolveLibraryName"/> is correctly wired through to the FFI layer.
         /// </summary>

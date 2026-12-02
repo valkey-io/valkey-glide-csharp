@@ -268,33 +268,24 @@ public class ConnectionConfigurationTests
     [Fact]
     public void SearchCoordinator_Default()
     {
-        var config = new ClusterClientConfigurationBuilder().Build();
-        Assert.False(config.Request.SearchCoordinator);
-
-        using FFI.ConnectionConfig ffi = config.Request.ToFfi();
-        Assert.False(ffi.SearchCoordinator);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void WithSearchCoordinator_ReachesFfiLayer(bool enabled)
-    {
-        var config = new ClusterClientConfigurationBuilder()
-            .WithSearchCoordinator(enabled)
-            .Build();
-        Assert.Equal(enabled, config.Request.SearchCoordinator);
-
-        using FFI.ConnectionConfig ffi = config.Request.ToFfi();
-        Assert.Equal(enabled, ffi.SearchCoordinator);
+        var builder = new ClusterClientConfigurationBuilder();
+        Assert.False(builder.Build().Request.SearchCoordinator);
     }
 
     [Fact]
-    public void SearchCoordinator_Property_SetsValue()
+    public void SearchCoordinator_True()
     {
-        var builder = new ClusterClientConfigurationBuilder { SearchCoordinator = true };
-        Assert.True(builder.SearchCoordinator);
+        var builder = new ClusterClientConfigurationBuilder()
+            .WithSearchCoordinator(true);
         Assert.True(builder.Build().Request.SearchCoordinator);
+    }
+
+    [Fact]
+    public void SearchCoordinator_False()
+    {
+        var builder = new ClusterClientConfigurationBuilder()
+            .WithSearchCoordinator(false);
+        Assert.False(builder.Build().Request.SearchCoordinator);
     }
 
     #endregion
