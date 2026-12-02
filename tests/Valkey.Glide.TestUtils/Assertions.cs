@@ -23,45 +23,68 @@ public static class Assertions
         /// Asserts that the given result is a single value that is equal to the expected string.
         /// </summary>
         public static void Equal(string expected, ValkeyResult actual)
-            => Assert.Equal(expected, (string?)actual);
+        {
+            Assert.NotNull(actual);
+            Assert.Equal(expected, (string?)actual);
+        }
 
         /// <summary>
         /// Asserts that the given result is a single value that is equal to the expected key.
         /// </summary>
         public static void Equal(ValkeyKey expected, ValkeyResult actual)
-            => Assert.Equal(expected, (ValkeyKey)actual);
+        {
+            Assert.NotNull(actual);
+            Assert.Equal(expected, (ValkeyKey)actual);
+        }
 
         /// <summary>
         /// Asserts that the given result is a single value that is equal to the expected value.
         /// </summary>
         public static void Equal(ValkeyValue expected, ValkeyResult actual)
-            => Assert.Equal(expected, (ValkeyValue)actual);
+        {
+            Assert.NotNull(actual);
+            Assert.Equal(expected, (ValkeyValue)actual);
+        }
 
         /// <summary>
         /// Asserts that the given result is an array equal to the expected booleans.
         /// </summary>
         public static void Equal(bool[] expected, ValkeyResult actual)
-            => Assert.Equal(expected, (bool[]?)actual);
+        {
+            Assert.NotNull(actual);
+            Assert.Equal(expected, (bool[]?)actual);
+        }
 
         /// <summary>
         /// Asserts that the given result is an array equal to the expected strings.
         /// </summary>
         public static void Equal(string?[] expected, ValkeyResult actual)
-            => Assert.Equal(expected, (string?[]?)actual);
+        {
+            Assert.NotNull(actual);
+            Assert.Equal(expected, (string?[]?)actual);
+        }
 
         // TODO #678: Assert that the result is a set (Resp3Type is Set under RESP3).
         /// <summary>
         /// Asserts that the given result is an array containing exactly the expected strings, in any order.
         /// </summary>
         public static void Equal(ISet<string> expected, ValkeyResult actual)
-            => Assert.EqualIgnoreOrder(expected, ((string?[]?)actual)!);
+        {
+            Assert.NotNull(actual);
+            Assert.False(actual.IsNull);
+            Assert.EqualIgnoreOrder(expected, ((string?[]?)actual)!.Select(s => s!));
+        }
 
         // TODO #678: Assert that the result is a map (Resp3Type is Map under RESP3).
         /// <summary>
         /// Asserts that the given result is a map equal to the expected string dictionary.
         /// </summary>
         public static void Equal(Dictionary<string, string> expected, ValkeyResult actual)
-            => Assert.Equal(expected, actual.ToDictionary(StringComparer.Ordinal).ToDictionary(kv => kv.Key, kv => (string)kv.Value!));
+        {
+            Assert.NotNull(actual);
+            Assert.False(actual.IsNull);
+            Assert.Equal(expected, actual.ToDictionary(StringComparer.Ordinal).ToDictionary(kv => kv.Key, kv => (string)kv.Value!));
+        }
 
         #endregion
         #region Collection Assertions
