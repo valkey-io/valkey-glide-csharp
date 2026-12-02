@@ -54,7 +54,7 @@ public static class Assertions
         /// Asserts that the given result is an array containing exactly the expected strings, in any order.
         /// </summary>
         public static void Equal(ISet<string> expected, ValkeyResult actual)
-            => Assert.Equal(expected, new HashSet<string>(((string?[]?)actual)!.Select(s => s!)));
+            => Assert.EqualIgnoreOrder(expected, ((string?[]?)actual)!);
 
         // TODO #678: Assert that the result is a map (Resp3Type is Map under RESP3).
         /// <summary>
