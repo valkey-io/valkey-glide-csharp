@@ -24,6 +24,7 @@ public static class Assertions
         /// </summary>
         public static void Equal(string expected, ValkeyResult actual)
             => Assert.Equal(expected, (string?)actual);
+
         /// <summary>
         /// Asserts that the given result is a single value that is equal to the expected key.
         /// </summary>
@@ -31,7 +32,7 @@ public static class Assertions
             => Assert.Equal(expected, (ValkeyKey)actual);
 
         /// <summary>
-        /// Asserts that the given result is a single value that is equal to the   expected value.
+        /// Asserts that the given result is a single value that is equal to the expected value.
         /// </summary>
         public static void Equal(ValkeyValue expected, ValkeyResult actual)
             => Assert.Equal(expected, (ValkeyValue)actual);
