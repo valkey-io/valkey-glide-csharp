@@ -1,6 +1,6 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
-using static Valkey.Glide.TestUtils.Assertions;
+using Valkey.Glide.TestUtils;
 
 namespace Valkey.Glide.IntegrationTests.StackExchange;
 
@@ -175,7 +175,7 @@ public class SetCommandTests(TestConfiguration config)
         _ = await db.SetAddAsync(key, ["a", "b", "c"]);
 
         var members = await db.SetMembersAsync(key);
-        AssertEqualIgnoreOrder(["a", "b", "c"], members);
+        Assert.EqualIgnoreOrder(["a", "b", "c"], members);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -334,7 +334,7 @@ public class SetCommandTests(TestConfiguration config)
         _ = await db.SetAddAsync(key2, ["b", "c"]);
 
         var result = await db.SetCombineAsync(SetOperation.Union, key1, key2);
-        AssertEqualIgnoreOrder(["a", "b", "c"], result);
+        Assert.EqualIgnoreOrder(["a", "b", "c"], result);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -347,7 +347,7 @@ public class SetCommandTests(TestConfiguration config)
         _ = await db.SetAddAsync(key2, ["b", "c", "d"]);
 
         var result = await db.SetCombineAsync(SetOperation.Intersect, key1, key2);
-        AssertEqualIgnoreOrder(["b", "c"], result);
+        Assert.EqualIgnoreOrder(["b", "c"], result);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -360,7 +360,7 @@ public class SetCommandTests(TestConfiguration config)
         _ = await db.SetAddAsync(key2, ["b", "c", "d"]);
 
         var result = await db.SetCombineAsync(SetOperation.Difference, key1, key2);
-        AssertEqualIgnoreOrder(["a"], result);
+        Assert.EqualIgnoreOrder(["a"], result);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -376,7 +376,7 @@ public class SetCommandTests(TestConfiguration config)
 
         ValkeyKey[] keys = [key1, key2, key3];
         var result = await db.SetCombineAsync(SetOperation.Union, keys);
-        AssertEqualIgnoreOrder(["a", "b", "c", "d"], result);
+        Assert.EqualIgnoreOrder(["a", "b", "c", "d"], result);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -392,7 +392,7 @@ public class SetCommandTests(TestConfiguration config)
 
         ValkeyKey[] keys = [key1, key2, key3];
         var result = await db.SetCombineAsync(SetOperation.Intersect, keys);
-        AssertEqualIgnoreOrder(["b", "c"], result);
+        Assert.EqualIgnoreOrder(["b", "c"], result);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -408,7 +408,7 @@ public class SetCommandTests(TestConfiguration config)
 
         ValkeyKey[] keys = [key1, key2, key3];
         var result = await db.SetCombineAsync(SetOperation.Difference, keys);
-        AssertEqualIgnoreOrder(["a"], result);
+        Assert.EqualIgnoreOrder(["a"], result);
     }
 
     #endregion
@@ -426,7 +426,7 @@ public class SetCommandTests(TestConfiguration config)
 
         long count = await db.SetCombineAndStoreAsync(SetOperation.Union, dest, key1, key2);
         Assert.Equal(3, count);
-        AssertEqualIgnoreOrder(["a", "b", "c"], await db.SetMembersAsync(dest));
+        Assert.EqualIgnoreOrder(["a", "b", "c"], await db.SetMembersAsync(dest));
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -441,7 +441,7 @@ public class SetCommandTests(TestConfiguration config)
 
         long count = await db.SetCombineAndStoreAsync(SetOperation.Intersect, dest, key1, key2);
         Assert.Equal(2, count);
-        AssertEqualIgnoreOrder(["b", "c"], await db.SetMembersAsync(dest));
+        Assert.EqualIgnoreOrder(["b", "c"], await db.SetMembersAsync(dest));
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -456,7 +456,7 @@ public class SetCommandTests(TestConfiguration config)
 
         long count = await db.SetCombineAndStoreAsync(SetOperation.Difference, dest, key1, key2);
         Assert.Equal(1, count);
-        AssertEqualIgnoreOrder(["a"], await db.SetMembersAsync(dest));
+        Assert.EqualIgnoreOrder(["a"], await db.SetMembersAsync(dest));
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]

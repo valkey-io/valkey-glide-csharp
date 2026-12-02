@@ -7,7 +7,6 @@ using System.Text;
 using Valkey.Glide.TestUtils;
 
 using static Valkey.Glide.IntegrationTests.PubSubUtils;
-using static Valkey.Glide.TestUtils.Assertions;
 
 // Type alias for readability.
 using MessageInfo = (
@@ -686,7 +685,7 @@ public class PubSubCommandTests(TestConfiguration config)
             interval: AssertRetryInterval);
 
         // Handler invocation order is not guaranteed.
-        AssertEqualIgnoreOrder(expected, actual);
+        Assert.EqualIgnoreOrder(expected, actual);
         actual.Clear();
     }
 

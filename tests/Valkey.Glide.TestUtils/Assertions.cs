@@ -13,10 +13,12 @@ public static class Assertions
     private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(0.5);
 
     #endregion
-    #region ValkeyResult Assertions
+    #region Assert Extensions
 
     extension(Assert)
     {
+        #region ValkeyResult Assertions
+
         /// <summary>
         /// Asserts that the given result is a single value that is equal to the expected string.
         /// </summary>
@@ -59,103 +61,97 @@ public static class Assertions
         /// </summary>
         public static void Equal(Dictionary<string, string> expected, ValkeyResult actual)
             => Assert.Equal(expected, actual.ToDictionary().ToDictionary(kv => kv.Key, kv => (string)kv.Value!));
-    }
 
-    #endregion
-    #region Collection Assertions
+        #endregion
+        #region Collection Assertions
 
-    /// <summary>
-    /// Asserts that the given collections contain equal elements with equal multiplicities, in any order.
-    /// </summary>
-    /// <typeparam name="T">The element type.</typeparam>
-    /// <param name="expected">The expected elements.</param>
-    /// <param name="actual">The actual elements.</param>
-    public static void AssertEqualIgnoreOrder<T>(IEnumerable<T> expected, IEnumerable<T> actual)
-    {
-        List<T> unexpected = [.. actual];
-        List<T> missing = [];
-
-        foreach (var item in expected)
+        /// <summary>
+        /// Asserts that the given collections contain equal elements with equal multiplicities, in any order.
+        /// </summary>
+        /// <typeparam name="T">The element type.</typeparam>
+        /// <param name="expected">The expected elements.</param>
+        /// <param name="actual">The actual elements.</param>
+        public static void EqualIgnoreOrder<T>(IEnumerable<T> expected, IEnumerable<T> actual)
         {
-            if (!unexpected.Remove(item))
+            List<T> unexpected = [.. actual];
+            List<T> missing = [.. expected.Where(item => !unexpected.Remove(item))];
+
+            if (missing.Count > 0 || unexpected.Count > 0)
             {
-                missing.Add(item);
+                Assert.Fail(
+                    "Collections differ (ignoring order).\n" +
+                        $"Missing:    [{string.Join(", ", missing)}]\n" +
+                        $"Unexpected: [{string.Join(", ", unexpected)}]");
             }
         }
 
-        if (missing.Count > 0 || unexpected.Count > 0)
+        #endregion
+        #region Server Assertions
+
+        /// <summary>
+        /// Asserts that the given server is connected.
+        /// </summary>
+        /// <param name="server">The server to test.</param>
+        public static async Task ConnectedAsync(IServer server)
+            => Assert.True(await server.PingAsync() > TimeSpan.Zero);
+
+        /// <summary>
+        /// Asserts that the given server connection reconnects within the timeout.
+        /// </summary>
+        /// <param name="server">The server to test.</param>
+        public static async Task ReconnectedAsync(IServer server)
         {
-            Assert.Fail(
-                "Collections differ (ignoring order).\n" +
-                    $"Missing:    [{string.Join(", ", missing)}]\n" +
-                    $"Unexpected: [{string.Join(", ", unexpected)}]");
-        }
-    }
-
-    #endregion
-    #region Server Assertions
-
-    /// <summary>
-    /// Asserts that the given server is connected.
-    /// </summary>
-    /// <param name="server">The server to test.</param>
-    public static async Task AssertConnected(IServer server)
-        => Assert.True(await server.PingAsync() > TimeSpan.Zero);
-
-    /// <summary>
-    /// Asserts that the given server connection reconnects within the timeout.
-    /// </summary>
-    /// <param name="server">The server to test.</param>
-    public static async Task AssertReconnected(IServer server)
-    {
-        using CancellationTokenSource cts = new(ReconnectTimeout);
-        while (!cts.Token.IsCancellationRequested)
-        {
-            try
+            using CancellationTokenSource cts = new(ReconnectTimeout);
+            while (!cts.Token.IsCancellationRequested)
             {
-                await AssertConnected(server);
-                return;
+                try
+                {
+                    await Assert.ConnectedAsync(server);
+                    return;
+                }
+                catch when (!cts.Token.IsCancellationRequested)
+                {
+                    await Task.Delay(RetryInterval);
+                }
             }
-            catch when (!cts.Token.IsCancellationRequested)
-            {
-                await Task.Delay(RetryInterval);
-            }
+
+            Assert.Fail("Reconnection failed.");
         }
 
-        Assert.Fail("Reconnection failed.");
-    }
+        #endregion
+        #region Client Assertions
 
-    #endregion
-    #region Client Assertions
+        /// <summary>
+        /// Asserts that the given client is connected.
+        /// </summary>
+        /// <param name="client">The client to test.</param>
+        public static async Task ConnectedAsync(BaseClient client)
+            => Assert.Equal("PONG", await client.PingAsync());
 
-    /// <summary>
-    /// Asserts that the given client is connected.
-    /// </summary>
-    /// <param name="client">The client to test.</param>
-    public static async Task AssertConnected(BaseClient client)
-        => Assert.Equal("PONG", await client.PingAsync());
-
-    /// <summary>
-    /// Asserts that the given client reconnects within the timeout.
-    /// </summary>
-    /// <param name="client">The client to test.</param>
-    public static async Task AssertReconnected(BaseClient client)
-    {
-        using CancellationTokenSource cts = new(ReconnectTimeout);
-        while (!cts.Token.IsCancellationRequested)
+        /// <summary>
+        /// Asserts that the given client reconnects within the timeout.
+        /// </summary>
+        /// <param name="client">The client to test.</param>
+        public static async Task ReconnectedAsync(BaseClient client)
         {
-            try
+            using CancellationTokenSource cts = new(ReconnectTimeout);
+            while (!cts.Token.IsCancellationRequested)
             {
-                await AssertConnected(client);
-                return;
+                try
+                {
+                    await Assert.ConnectedAsync(client);
+                    return;
+                }
+                catch when (!cts.Token.IsCancellationRequested)
+                {
+                    await Task.Delay(RetryInterval);
+                }
             }
-            catch when (!cts.Token.IsCancellationRequested)
-            {
-                await Task.Delay(RetryInterval);
-            }
+
+            Assert.Fail("Reconnection failed.");
         }
 
-        Assert.Fail("Reconnection failed.");
+        #endregion
     }
 
     #endregion

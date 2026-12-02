@@ -2,7 +2,6 @@
 
 using Valkey.Glide.TestUtils;
 
-using static Valkey.Glide.TestUtils.Assertions;
 using static Valkey.Glide.TestUtils.Client;
 using static Valkey.Glide.TestUtils.Config;
 using static Valkey.Glide.TestUtils.Data;
@@ -30,7 +29,7 @@ public class AddressResolverTests
         var config = BuildConfig(useCluster, address, addressResolver: Resolver);
         await using var client = await CreateClient(config);
 
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
         Assert.True(count > 0);
     }
 
@@ -43,7 +42,7 @@ public class AddressResolverTests
         var config = BuildConfig(useCluster, address, addressResolver: (_, _) => throw new InvalidOperationException("Resolution failed!"));
         await using var client = await CreateClient(config);
 
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
     }
 
     [Theory]
@@ -55,7 +54,7 @@ public class AddressResolverTests
         var config = BuildConfig(useCluster, address, addressResolver: (_, _) => ("", address.Port));
         await using var client = await CreateClient(config);
 
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
     }
 
     [Theory]
@@ -67,7 +66,7 @@ public class AddressResolverTests
         var config = BuildConfig(useCluster, address, addressResolver: (_, _) => (address.Host, 0));
         await using var client = await CreateClient(config);
 
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
     }
 
     [Theory]
@@ -79,6 +78,6 @@ public class AddressResolverTests
         var config = BuildConfig(useCluster, address, addressResolver: (_, _) => (new string('a', 2048), address.Port));
         await using var client = await CreateClient(config);
 
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
     }
 }

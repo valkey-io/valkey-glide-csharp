@@ -4,8 +4,6 @@ using System.Net;
 
 using Valkey.Glide.TestUtils;
 
-using static Valkey.Glide.TestUtils.Assertions;
-
 namespace Valkey.Glide.IntegrationTests;
 
 /// <summary>
@@ -78,7 +76,7 @@ public class ServerTests(TestConfiguration config)
         var server = conn.GetServers().First();
         await server.ClientKillAsync(endpoint);
 
-        await AssertReconnected(target);
+        await Assert.ReconnectedAsync(target);
         Assert.NotEqual(targetId, await target.ClientIdAsync());
     }
 

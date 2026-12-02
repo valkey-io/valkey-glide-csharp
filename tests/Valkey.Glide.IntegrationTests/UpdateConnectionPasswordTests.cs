@@ -3,7 +3,6 @@
 using Valkey.Glide.TestUtils;
 
 using static Valkey.Glide.Errors;
-using static Valkey.Glide.TestUtils.Assertions;
 using static Valkey.Glide.TestUtils.Data;
 
 namespace Valkey.Glide.IntegrationTests;
@@ -29,21 +28,21 @@ public class UpdateConnectionPasswordTests(ServerFixture fixture) : IClassFixtur
 
         // Update password and verify connection.
         await client.UpdateConnectionPasswordAsync(Password, immediateAuth: false);
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
 
         // Update password, kill clients, and verify reconnection.
         await server.SetAuthenticationAsync(Password);
         await server.KillClientsAsync();
-        await AssertReconnected(client);
+        await Assert.ReconnectedAsync(client);
 
         // Clear password and verify connection.
         await client.ClearConnectionPasswordAsync(immediateAuth: false);
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
 
         // Clear password, kill clients, and verify reconnection.
         await server.ClearAuthenticationAsync();
         await server.KillClientsAsync();
-        await AssertReconnected(client);
+        await Assert.ReconnectedAsync(client);
     }
 
     [Theory]
@@ -56,12 +55,12 @@ public class UpdateConnectionPasswordTests(ServerFixture fixture) : IClassFixtur
         // Update password and verify connection.
         await server.SetAuthenticationAsync(Password);
         await client.UpdateConnectionPasswordAsync(Password, immediateAuth: true);
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
 
         // Clear passwords, kill clients, and verify reconnection.
         await server.ClearAuthenticationAsync();
         await server.KillClientsAsync();
-        await AssertReconnected(client);
+        await Assert.ReconnectedAsync(client);
     }
 
     [Theory]
