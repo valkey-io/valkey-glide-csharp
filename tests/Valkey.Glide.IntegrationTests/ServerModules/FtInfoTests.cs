@@ -1,7 +1,6 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
 using Valkey.Glide.ServerModules;
-using Valkey.Glide.TestUtils;
 
 using static Valkey.Glide.Errors;
 
@@ -58,7 +57,7 @@ public class FtInfoTests(TestConfiguration config)
             new("vec", (ValkeyValue)new byte[8])]);
 
         // Wait for indexing to complete
-        await SearchIndexing.WaitForIndexingAsync(client, index);
+        await FtUtils.WaitForIndexingAsync(client, index);
 
         var info = await Ft.InfoLocalAsync(client, index);
 
@@ -308,5 +307,135 @@ public class FtInfoTests(TestConfiguration config)
             => Ft.InfoLocalAsync(client, Guid.NewGuid().ToString()));
 
     #endregion
+    #region Search 1.3 Tests
 
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Create_ScoreFieldInIndexDefinition_ReportedOnlyWhenCompatibilityLevelAllows(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        bool emulates13 = await ModuleUtils.IsSearchEmulateRelease13Async(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            new Ft.CreateTextField("title"),
+            new Ft.CreateOptions { Prefixes = [$"{index}:"], ScoreField = "boost" });
+
+        var info = await Ft.InfoLocalAsync(client, index);
+
+        if (emulates13)
+        {
+            Assert.Equal((ValkeyValue)"boost", info.ScoreField);
+            _ = Assert.NotNull(info.DefaultScore);
+        }
+        else
+        {
+            Assert.True(info.ScoreField.IsNull);
+            Assert.Null(info.DefaultScore);
+        }
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Create_NoScoreField_ReportsEmptyStringWhenCompatibilityLevelAllows(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        bool emulates13 = await ModuleUtils.IsSearchEmulateRelease13Async(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            new Ft.CreateTextField("title"),
+            new Ft.CreateOptions { Prefixes = [$"{index}:"] });
+
+        var info = await Ft.InfoLocalAsync(client, index);
+
+        if (emulates13)
+        {
+            Assert.Equal(ValkeyValue.EmptyString, info.ScoreField);
+        }
+        else
+        {
+            Assert.True(info.ScoreField.IsNull);
+        }
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Create_Score_DefaultScoreReportedOnlyWhenCompatibilityLevelAllows(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        bool emulates13 = await ModuleUtils.IsSearchEmulateRelease13Async(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            new Ft.CreateTextField("title"),
+            new Ft.CreateOptions { Prefixes = [$"{index}:"], Score = 0.5 });
+
+        var info = await Ft.InfoLocalAsync(client, index);
+
+        if (emulates13)
+        {
+            Assert.Equal(0.5, info.DefaultScore);
+        }
+        else
+        {
+            Assert.Null(info.DefaultScore);
+        }
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Info_ReportsCreateOptionsAndFieldFlags(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            [
+                new Ft.CreateTextField("title") { Sortable = true },
+                new Ft.CreateTextField("body"),
+                new Ft.CreateNumericField("price") { Sortable = true },
+            ],
+            new Ft.CreateOptions { Prefixes = [$"{index}:"], Filter = "@price > 0", Language = Ft.Language.English });
+
+        var info = await Ft.InfoLocalAsync(client, index);
+
+        Assert.Equal((ValkeyValue)"@price > 0", info.Filter);
+        Assert.Equal(Ft.Language.English, info.Language);
+        Assert.Equal(0, info.FilterRejectedKeys);
+
+        var title = Assert.IsType<Ft.InfoTextField>(info.Attributes.Single(a => a.Attribute == "title"));
+        var body = Assert.IsType<Ft.InfoTextField>(info.Attributes.Single(a => a.Attribute == "body"));
+        var price = Assert.IsType<Ft.InfoNumericField>(info.Attributes.Single(a => a.Attribute == "price"));
+        Assert.True(title.Sortable);
+        Assert.False(body.Sortable);
+        Assert.True(price.Sortable);
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Info_VectorField_ReportsVectorType(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        foreach (Ft.VectorType type in Enum.GetValues<Ft.VectorType>())
+        {
+            var index = FtUtils.NewIndexName();
+            await Ft.CreateAsync(
+                client,
+                index,
+                new Ft.CreateVectorFieldFlat { Identifier = $"vec_{type}", Dimensions = 2, DistanceMetric = Ft.DistanceMetric.Euclidean, Type = type },
+                new Ft.CreateOptions { Prefixes = [$"{index}:"] });
+
+            var info = await Ft.InfoLocalAsync(client, index);
+
+            var vector = Assert.IsType<Ft.InfoVectorFieldFlat>(Assert.Single(info.Attributes));
+            Assert.Equal(type, vector.Type);
+        }
+    }
+
+    #endregion
 }

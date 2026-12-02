@@ -135,4 +135,81 @@ public class FtCreateTests(TestConfiguration config)
     }
 
     #endregion
+    #region Search 1.3 Tests
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Create_Float16VectorField_SupportsKnnQuery(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            new Ft.CreateVectorFieldFlat { Identifier = "half_vec", Dimensions = 2, DistanceMetric = Ft.DistanceMetric.Euclidean, Type = Ft.VectorType.Float16 },
+            new Ft.CreateOptions { Prefixes = [$"{index}:"] });
+
+        _ = await client.HashSetAsync($"{index}:near", [new("half_vec", FtUtils.PackHalfVector(1f, 1f))]);
+        _ = await client.HashSetAsync($"{index}:far", [new("half_vec", FtUtils.PackHalfVector(100f, 100f))]);
+        await FtUtils.WaitForIndexingAsync(client, index);
+
+        var result = await Ft.SearchAsync(
+            client,
+            index,
+            "*=>[KNN 1 @half_vec $blob]",
+            new Ft.SearchOptions { Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"blob"] = (ValkeyValue)FtUtils.PackHalfVector(1f, 1f) } });
+
+        Assert.Equal(1, result.TotalResults);
+        Assert.Equal($"{index}:near", result.Documents[0].Key.ToString());
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Create_BFloat16VectorField_SupportsKnnQuery(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            new Ft.CreateVectorFieldFlat { Identifier = "bf16_vec", Dimensions = 2, DistanceMetric = Ft.DistanceMetric.Euclidean, Type = Ft.VectorType.BFloat16 },
+            new Ft.CreateOptions { Prefixes = [$"{index}:"] });
+
+        _ = await client.HashSetAsync($"{index}:near", [new("bf16_vec", FtUtils.PackBFloat16Vector(1f, 1f))]);
+        _ = await client.HashSetAsync($"{index}:far", [new("bf16_vec", FtUtils.PackBFloat16Vector(100f, 100f))]);
+        await FtUtils.WaitForIndexingAsync(client, index);
+
+        var result = await Ft.SearchAsync(
+            client,
+            index,
+            "*=>[KNN 1 @bf16_vec $blob]",
+            new Ft.SearchOptions { Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"blob"] = (ValkeyValue)FtUtils.PackBFloat16Vector(1f, 1f) } });
+
+        Assert.Equal(1, result.TotalResults);
+        Assert.Equal($"{index}:near", result.Documents[0].Key.ToString());
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Create_WithFilterOption_ExcludesNonMatchingDocuments(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            [new Ft.CreateTextField("title"), new Ft.CreateNumericField("price")],
+            new Ft.CreateOptions { Prefixes = [$"{index}:"], Filter = "@price > 0" });
+
+        _ = await client.HashSetAsync($"{index}:included", [new("title", "hello"), new("price", "10")]);
+        _ = await client.HashSetAsync($"{index}:excluded", [new("title", "hello"), new("price", "-5")]);
+        await FtUtils.WaitForIndexingAsync(client, index);
+
+        var result = await Ft.SearchAsync(client, index, "*");
+
+        Assert.Equal(1, result.TotalResults);
+        Assert.Equal($"{index}:included", result.Documents[0].Key.ToString());
+    }
+
+    #endregion
 }

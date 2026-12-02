@@ -280,7 +280,7 @@ public class FtCommandTests
     }
 
     [Fact]
-    public void FtCreateParity()
+    public void FtCreateArgs()
     {
         CmdAssert.Equal(
             RequestType.FtCreate,
@@ -400,7 +400,7 @@ public class FtCommandTests
     }
 
     [Fact]
-    public void FtHybridArgvParity()
+    public void FtHybridArgs()
     {
         var args1 = Request.FtHybrid(
             "idx",
