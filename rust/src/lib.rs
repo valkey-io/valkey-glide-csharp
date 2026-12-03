@@ -779,14 +779,11 @@ pub unsafe extern "C-unwind" fn batch(
         // Process batch response for decompression if compression is enabled
         match result {
             Ok(value) => {
-                let decompressed = match compression_manager {
-                    Some(ref manager) => glide_core::compression::decompress_batch_response(
-                        value,
-                        manager.as_ref(),
-                        raise_on_error,
-                    ),
-                    None => Ok(value),
-                };
+                let decompressed = glide_core::compression::try_decompress_batch_response(
+                    value,
+                    compression_manager.as_deref(),
+                    raise_on_error,
+                );
                 match decompressed
                     .map_err(|e| e.to_string())
                     .and_then(ResponseValue::from_value)
