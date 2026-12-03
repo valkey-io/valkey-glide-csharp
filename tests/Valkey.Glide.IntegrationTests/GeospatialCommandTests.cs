@@ -1,6 +1,6 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
-using static Valkey.Glide.TestUtils.Assertions;
+using Valkey.Glide.TestUtils;
 
 namespace Valkey.Glide.IntegrationTests;
 
@@ -411,10 +411,10 @@ public class GeospatialCommandTests(TestConfiguration config)
             new(TrapaniName)
         };
 
-        AssertEqualIgnoreOrder(expected, await client.GeoSearchAsync(key, PalermoPos, shapeMeters));
-        AssertEqualIgnoreOrder(expected, await client.GeoSearchAsync(key, PalermoPos, shapeKilometers));
-        AssertEqualIgnoreOrder(expected, await client.GeoSearchAsync(key, PalermoPos, shapeMiles));
-        AssertEqualIgnoreOrder(expected, await client.GeoSearchAsync(key, PalermoPos, shapeFeet));
+        Assert.EqualIgnoreOrder(expected, await client.GeoSearchAsync(key, PalermoPos, shapeMeters));
+        Assert.EqualIgnoreOrder(expected, await client.GeoSearchAsync(key, PalermoPos, shapeKilometers));
+        Assert.EqualIgnoreOrder(expected, await client.GeoSearchAsync(key, PalermoPos, shapeMiles));
+        Assert.EqualIgnoreOrder(expected, await client.GeoSearchAsync(key, PalermoPos, shapeFeet));
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -446,7 +446,7 @@ public class GeospatialCommandTests(TestConfiguration config)
         _ = await client.GeoAddAsync(key, members);
 
         var results = await client.GeoSearchAsync(key, PalermoName, Circle200Km);
-        AssertEqualIgnoreOrder([new(CataniaName), new(PalermoName), new("edge")], results);
+        Assert.EqualIgnoreOrder([new(CataniaName), new(PalermoName), new("edge")], results);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -457,7 +457,7 @@ public class GeospatialCommandTests(TestConfiguration config)
         _ = await client.GeoAddAsync(key, PalermoCatania);
 
         var results = await client.GeoSearchAsync(key, PalermoPos, Circle200Km);
-        AssertEqualIgnoreOrder([new(CataniaName), new(PalermoName)], results);
+        Assert.EqualIgnoreOrder([new(CataniaName), new(PalermoName)], results);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -474,7 +474,7 @@ public class GeospatialCommandTests(TestConfiguration config)
         _ = await client.GeoAddAsync(key, members);
 
         var results = await client.GeoSearchAsync(key, PalermoName, Box400Km);
-        AssertEqualIgnoreOrder([new(CataniaName), new(PalermoName), new("edge")], results);
+        Assert.EqualIgnoreOrder([new(CataniaName), new(PalermoName), new("edge")], results);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -485,7 +485,7 @@ public class GeospatialCommandTests(TestConfiguration config)
         _ = await client.GeoAddAsync(key, PalermoCatania);
 
         var results = await client.GeoSearchAsync(key, PalermoPos, Box400Km);
-        AssertEqualIgnoreOrder([new(CataniaName), new(PalermoName)], results);
+        Assert.EqualIgnoreOrder([new(CataniaName), new(PalermoName)], results);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -527,7 +527,7 @@ public class GeospatialCommandTests(TestConfiguration config)
 
         var closestResults = await client.GeoSearchAsync(key, PalermoName, Circle200Km, new GeoSearchOptions { Count = 3 });
         var closestExpected = new GeoSearchResult[] { new(PalermoName), new("close1"), new("edge2") };
-        AssertEqualIgnoreOrder(closestExpected, closestResults);
+        Assert.EqualIgnoreOrder(closestExpected, closestResults);
 
         // Test that demandClosest=false works (should return any results, not necessarily closest)
         var anyResults = await client.GeoSearchAsync(key, PalermoName, Circle200Km, new GeoSearchOptions { Count = 3, Any = true });

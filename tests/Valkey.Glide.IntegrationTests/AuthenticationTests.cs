@@ -2,7 +2,6 @@
 
 using Valkey.Glide.TestUtils;
 
-using static Valkey.Glide.TestUtils.Assertions;
 using static Valkey.Glide.TestUtils.Data;
 
 namespace Valkey.Glide.IntegrationTests;
@@ -32,7 +31,7 @@ public class AuthenticationTests(ServerFixture fixture) : IClassFixture<ServerFi
         await server.SetAuthenticationAsync(Password);
 
         await using var client = await server.CreateClientAsync();
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
 
         await server.ClearAuthenticationAsync();
     }
@@ -45,7 +44,7 @@ public class AuthenticationTests(ServerFixture fixture) : IClassFixture<ServerFi
         await server.SetAuthenticationAsync(Username, Password);
 
         await using var client = await server.CreateClientAsync();
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
 
         await server.ClearAuthenticationAsync();
     }
@@ -58,7 +57,7 @@ public class AuthenticationTests(ServerFixture fixture) : IClassFixture<ServerFi
         await server.SetAuthenticationAsync(NonAsciiPassword);
 
         await using var client = await server.CreateClientAsync();
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
 
         await server.ClearAuthenticationAsync();
     }
@@ -71,7 +70,7 @@ public class AuthenticationTests(ServerFixture fixture) : IClassFixture<ServerFi
         await server.SetAuthenticationAsync(NonAsciiUsername, NonAsciiPassword);
 
         await using var client = await server.CreateClientAsync();
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
 
         await server.ClearAuthenticationAsync();
     }

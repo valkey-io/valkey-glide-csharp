@@ -1,8 +1,7 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
 using Valkey.Glide.ServerModules;
-
-using static Valkey.Glide.TestUtils.Assertions;
+using Valkey.Glide.TestUtils;
 
 namespace Valkey.Glide.IntegrationTests.ServerModules;
 
@@ -1934,7 +1933,7 @@ public class JsonCommandTests(TestConfiguration config)
         await GlideJson.SetAsync(client, key, "$", jsonValue);
         var result = await GlideJson.StrLenAsync(client, key, "$..a");
 
-        AssertEqualIgnoreOrder([3L, 5L], result!);
+        Assert.EqualIgnoreOrder([3L, 5L], result!);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]

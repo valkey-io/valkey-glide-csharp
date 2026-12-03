@@ -4,8 +4,6 @@ using System.Net;
 
 using Valkey.Glide.TestUtils;
 
-using static Valkey.Glide.TestUtils.Assertions;
-
 namespace Valkey.Glide.IntegrationTests;
 
 /// <summary>
@@ -78,7 +76,7 @@ public class ServerTests(TestConfiguration config)
         var server = conn.GetServers().First();
         await server.ClientKillAsync(endpoint);
 
-        await AssertReconnected(target);
+        await Assert.ReconnectedAsync(target);
         Assert.NotEqual(targetId, await target.ClientIdAsync());
     }
 
@@ -141,8 +139,8 @@ public class ServerTests(TestConfiguration config)
 
         foreach (IServer server in conn.GetServers())
         {
-            Assert.Equal(key, (ValkeyKey)await server.ExecuteAsync("ECHO", key));
-            Assert.Equal(value, (ValkeyValue)await server.ExecuteAsync("ECHO", value));
+            Assert.Equal(key, await server.ExecuteAsync("ECHO", key));
+            Assert.Equal(value, await server.ExecuteAsync("ECHO", value));
         }
     }
 
@@ -153,7 +151,7 @@ public class ServerTests(TestConfiguration config)
         var channel = ValkeyChannel.Literal($"channel-{Guid.NewGuid()}");
         foreach (IServer server in conn.GetServers())
         {
-            Assert.Equal(0L, (long)await server.ExecuteAsync("PUBLISH", channel, "message"));
+            Assert.Equal(0L, await server.ExecuteAsync("PUBLISH", channel, "message"));
         }
     }
 
@@ -251,7 +249,7 @@ public class ServerTests(TestConfiguration config)
     [MemberData(nameof(Config.TestConnections), MemberType = typeof(TestConfiguration))]
     public async Task PingAsync_ReturnsPositiveLatency(ConnectionMultiplexer conn, bool _)
     {
-        foreach (IServer server in conn.GetServers())
+        foreach (var server in conn.GetServers())
         {
             Assert.True(await server.PingAsync() > TimeSpan.Zero);
         }
@@ -261,10 +259,9 @@ public class ServerTests(TestConfiguration config)
     [MemberData(nameof(Config.TestConnections), MemberType = typeof(TestConfiguration))]
     public async Task PingAsync_WithMessage_ReturnsPositiveLatency(ConnectionMultiplexer conn, bool _)
     {
-        ValkeyValue message = "hello";
-        foreach (IServer server in conn.GetServers())
+        foreach (var server in conn.GetServers())
         {
-            Assert.True(await server.PingAsync(message) > TimeSpan.Zero);
+            Assert.True(await server.PingAsync("hello") > TimeSpan.Zero);
         }
     }
 
