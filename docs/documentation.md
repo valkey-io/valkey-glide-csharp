@@ -107,6 +107,16 @@ Guidelines for command method documentation content:
      - Cluster mode behavior: when a multi-key command has non-atomic behavior across hash slots.
      - Slot constraints: when keys must reside in the same hash slot
        (e.g., `When in cluster mode, both key and newKey must map to the same hash slot.`).
+     - Compression incompatibility: when a command is not supported with compression, include this block:
+
+       ```xml
+       <para>
+       Not supported when compression is enabled.
+       See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
+       </para>
+       ```
+
+       If `<inheritdoc>` already includes the source method's remarks, do not repeat this block. Make sure its `path` filter does not exclude `<remarks>`.
 
 ### Inheritdoc
 

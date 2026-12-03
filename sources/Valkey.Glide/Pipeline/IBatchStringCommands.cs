@@ -57,106 +57,44 @@ internal interface IBatchStringCommands
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.GetSetExpiryAsync(ValkeyKey, ValkeyValue, SetExpiryOptions)" /></returns>
     IBatch GetSetExpiry(ValkeyKey key, ValkeyValue value, SetExpiryOptions expiry);
 
-    /// <inheritdoc cref="IBaseClient.GetRangeAsync(ValkeyKey, long, long)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.GetRangeAsync(ValkeyKey, long, long)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.GetRangeAsync(ValkeyKey, long, long)" /></returns>
-    /// <remarks>
-    /// <para>
-    /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
-    /// </para>
-    /// </remarks>
     IBatch GetRange(ValkeyKey key, long start, long end);
 
-    /// <inheritdoc cref="IBaseClient.SetRangeAsync(ValkeyKey, long, ValkeyValue)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.SetRangeAsync(ValkeyKey, long, ValkeyValue)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.SetRangeAsync(ValkeyKey, long, ValkeyValue)" /></returns>
-    /// <remarks>
-    /// <para>
-    /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
-    /// </para>
-    /// </remarks>
     IBatch SetRange(ValkeyKey key, long offset, ValkeyValue value);
 
-    /// <inheritdoc cref="IBaseClient.LengthAsync(ValkeyKey)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.LengthAsync(ValkeyKey)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.LengthAsync(ValkeyKey)" /></returns>
-    /// <remarks>
-    /// <para>
-    /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
-    /// </para>
-    /// </remarks>
     IBatch Length(ValkeyKey key);
 
-    /// <inheritdoc cref="IBaseClient.AppendAsync(ValkeyKey, ValkeyValue)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.AppendAsync(ValkeyKey, ValkeyValue)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.AppendAsync(ValkeyKey, ValkeyValue)" /></returns>
-    /// <remarks>
-    /// <para>
-    /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
-    /// </para>
-    /// </remarks>
     IBatch Append(ValkeyKey key, ValkeyValue value);
 
-    /// <inheritdoc cref="IBaseClient.DecrementAsync(ValkeyKey, long)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.DecrementAsync(ValkeyKey, long)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.DecrementAsync(ValkeyKey, long)" /></returns>
-    /// <remarks>
-    /// <para>
-    /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
-    /// </para>
-    /// </remarks>
     IBatch Decrement(ValkeyKey key, long value = 1);
 
-    /// <inheritdoc cref="IBaseClient.DecrementAsync(ValkeyKey, double)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.DecrementAsync(ValkeyKey, double)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.DecrementAsync(ValkeyKey, double)" /></returns>
-    /// <remarks>
-    /// <para>
-    /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
-    /// </para>
-    /// </remarks>
     IBatch Decrement(ValkeyKey key, double value);
 
-    /// <inheritdoc cref="IBaseClient.DeleteAsync(ValkeyKey, DeleteCondition)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.DeleteAsync(ValkeyKey, DeleteCondition)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.DeleteAsync(ValkeyKey, DeleteCondition)" /></returns>
-    /// <remarks>
-    /// <para>Since Valkey 9.2.0.</para>
-    /// <para>
-    /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
-    /// </para>
-    /// </remarks>
     IBatch Delete(ValkeyKey key, DeleteCondition condition);
 
-    /// <inheritdoc cref="IBaseClient.DeleteIfEqualAsync(ValkeyKey, ValkeyValue)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.DeleteIfEqualAsync(ValkeyKey, ValkeyValue)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.DeleteIfEqualAsync(ValkeyKey, ValkeyValue)" /></returns>
-    /// <remarks>
-    /// <para>Since Valkey 9.0.0.</para>
-    /// <para>
-    /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
-    /// </para>
-    /// </remarks>
     IBatch DeleteIfEqual(ValkeyKey key, ValkeyValue value);
 
-    /// <inheritdoc cref="IBaseClient.IncrementAsync(ValkeyKey, long)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.IncrementAsync(ValkeyKey, long)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.IncrementAsync(ValkeyKey, long)" /></returns>
-    /// <remarks>
-    /// <para>
-    /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
-    /// </para>
-    /// </remarks>
     IBatch Increment(ValkeyKey key, long value = 1);
 
-    /// <inheritdoc cref="IBaseClient.IncrementAsync(ValkeyKey, double)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.IncrementAsync(ValkeyKey, double)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.IncrementAsync(ValkeyKey, double)" /></returns>
-    /// <remarks>
-    /// <para>
-    /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
-    /// </para>
-    /// </remarks>
     IBatch Increment(ValkeyKey key, double value);
 
     /// <inheritdoc cref="IBaseClient.GetDeleteAsync(ValkeyKey)" path="/*[not(self::remarks) and not(self::returns)]" />

@@ -8,8 +8,7 @@ namespace Valkey.Glide;
 /// and decompression when receiving from the server.
 /// </summary>
 /// <remarks>
-/// <para>For supported commands, see <see href="https://github.com/valkey-io/valkey-glide/blob/main/glide-core/src/request_type.rs">compression_behavior()</see>.</para>
-/// <para>For incompatible commands, see <see href="https://github.com/valkey-io/valkey-glide/blob/main/glide-core/src/request_type.rs">compression_incompatibility_reason()</see>.</para>
+/// <para>For supported commands and compression limitations, see <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.</para>
 /// </remarks>
 public sealed class CompressionConfig
 {
@@ -30,7 +29,7 @@ public sealed class CompressionConfig
     /// <param name="compressionLevel">Optional compression level. If null, uses backend default.</param>
     /// <param name="minCompressionSize">Minimum value size to compress.</param>
     /// <param name="maxDecompressedSize">Maximum allowed size for decompressed data. If null, uses default (512 MB).</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if minCompressionSize is less than <see cref="MinCompressionSizeLimit"/> (6) bytes.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if minCompressionSize is less than <see cref="MinCompressionSizeLimit"/> bytes.</exception>
     public CompressionConfig(
         CompressionBackend backend,
         int? compressionLevel = null,
