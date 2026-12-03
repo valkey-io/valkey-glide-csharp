@@ -1143,10 +1143,10 @@ public abstract class ConnectionConfiguration
         /// </summary>
         /// <seealso href="https://valkey.io/commands/ft.search/">Valkey commands – FT.SEARCH</seealso>
         /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
-        public bool SearchCoordinator
+        public bool UseSearchCoordinator
         {
-            get => Config.SearchCoordinator;
-            set => Config.SearchCoordinator = value;
+            get => Config.UseSearchCoordinator;
+            set => Config.UseSearchCoordinator = value;
         }
 
         /// <summary>
@@ -1161,10 +1161,10 @@ public abstract class ConnectionConfiguration
             return this;
         }
 
-        /// <inheritdoc cref="SearchCoordinator" />
-        public ClusterClientConfigurationBuilder WithSearchCoordinator(bool searchCoordinator)
+        /// <inheritdoc cref="UseSearchCoordinator" />
+        public ClusterClientConfigurationBuilder WithSearchCoordinator(bool useSearchCoordinator = true)
         {
-            SearchCoordinator = searchCoordinator;
+            UseSearchCoordinator = useSearchCoordinator;
             return this;
         }
 
@@ -1240,7 +1240,7 @@ public abstract class ConnectionConfiguration
         public string? ClientInfoTag;
         public bool LazyConnect;
         public bool RefreshTopologyFromInitialNodes;
-        public bool SearchCoordinator;
+        public bool UseSearchCoordinator;
         public BasePubSubSubscriptionConfig? PubSubSubscriptions;
         public uint? PubSubReconciliationIntervalMs;
         public CompressionConfig? CompressionConfig;
@@ -1291,7 +1291,7 @@ public abstract class ConnectionConfiguration
             ClientName,
             LazyConnect,
             RefreshTopologyFromInitialNodes,
-            SearchCoordinator,
+            UseSearchCoordinator,
             PubSubSubscriptions,
             PubSubReconciliationIntervalMs,
             CompressionConfig?.ToFfi(),

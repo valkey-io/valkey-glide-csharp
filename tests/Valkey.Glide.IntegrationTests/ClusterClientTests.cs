@@ -636,4 +636,6 @@ public class ClusterClientTests(TestConfiguration config)
         await using var client = await GlideClusterClient.CreateClient(builder.Build());
         await AssertConnected(client);
     }
+
+    // TODO #695: Add an integration test for SearchCoordinator routing on a coordinator-enabled cluster.
 }

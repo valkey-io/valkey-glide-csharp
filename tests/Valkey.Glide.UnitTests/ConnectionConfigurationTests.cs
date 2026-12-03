@@ -265,29 +265,35 @@ public class ConnectionConfigurationTests
     #endregion
     #region Search Coordinator Configuration Tests
 
-    // TODO #695: Add an integration test for SearchCoordinator routing on a coordinator-enabled cluster.
-
     [Fact]
-    public void SearchCoordinator_Default()
+    public void UseSearchCoordinator_Default()
     {
         var builder = new ClusterClientConfigurationBuilder();
-        Assert.False(builder.Build().Request.SearchCoordinator);
+        Assert.False(builder.Build().Request.UseSearchCoordinator);
     }
 
     [Fact]
-    public void SearchCoordinator_True()
+    public void WithSearchCoordinator_True()
     {
         var builder = new ClusterClientConfigurationBuilder()
             .WithSearchCoordinator(true);
-        Assert.True(builder.Build().Request.SearchCoordinator);
+        Assert.True(builder.Build().Request.UseSearchCoordinator);
     }
 
     [Fact]
-    public void SearchCoordinator_False()
+    public void WithSearchCoordinator_False()
     {
         var builder = new ClusterClientConfigurationBuilder()
             .WithSearchCoordinator(false);
-        Assert.False(builder.Build().Request.SearchCoordinator);
+        Assert.False(builder.Build().Request.UseSearchCoordinator);
+    }
+
+    [Fact]
+    public void WithSearchCoordinator_NoArgument_EnablesSearchCoordinator()
+    {
+        var builder = new ClusterClientConfigurationBuilder()
+            .WithSearchCoordinator();
+        Assert.True(builder.Build().Request.UseSearchCoordinator);
     }
 
     #endregion
