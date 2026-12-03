@@ -275,6 +275,7 @@ public class FtCommandTests
             Request.FtInfoLocal("idx", new Ft.InfoOptions { SomeShards = true, Inconsistent = true }));
     }
 
+    // TODO valkey-io/valkey-glide#7972: Remove this test once glide-core normalizes all FT.INFO dictionaries to maps.
     [Fact]
     public void FtInfoLocal_NestedFlatArrays_AreParsed()
     {
@@ -307,6 +308,7 @@ public class FtCommandTests
         Assert.Equal(1024L, vector.BlockSize);
     }
 
+    // TODO valkey-io/valkey-glide#7972: Remove this helper with FtInfoLocal_NestedFlatArrays_AreParsed.
     private static object[] Flat(params object[] pairs)
         => [.. pairs.Select((item, i) => i % 2 == 0 ? (GlideString)(string)item : item)];
 }
