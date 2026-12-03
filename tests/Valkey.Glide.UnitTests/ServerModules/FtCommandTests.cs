@@ -724,32 +724,12 @@ public class FtCommandTests
         _ = Assert.Throws<Errors.RequestException>(() => Request.FtInfoLocal("idx").Converter(reply));
     }
 
-    private static Dictionary<GlideString, object> InfoLocalReply() => new()
-    {
-        [(GlideString)"index_name"] = (GlideString)"idx",
-        [(GlideString)"index_definition"] = new Dictionary<GlideString, object>
-        {
-            [(GlideString)"key_type"] = (GlideString)"HASH",
-            [(GlideString)"prefixes"] = new object[] { (GlideString)"doc:" },
-        },
-        [(GlideString)"num_docs"] = 0L,
-        [(GlideString)"num_records"] = 0L,
-        [(GlideString)"total_term_occurrences"] = 0L,
-        [(GlideString)"num_terms"] = 0L,
-        [(GlideString)"hash_indexing_failures"] = 0L,
-        [(GlideString)"backfill_in_progress"] = (GlideString)"0",
-        [(GlideString)"backfill_complete_percent"] = (GlideString)"1.0",
-        [(GlideString)"mutation_queue_size"] = 0L,
-        [(GlideString)"recent_mutations_queue_delay"] = (GlideString)"0 sec",
-        [(GlideString)"state"] = (GlideString)"ready",
-    };
-
     // TODO valkey-io/valkey-glide#7972: Remove this test once glide-core normalizes all FT.INFO dictionaries to maps.
     [Fact]
     public void FtInfoLocal_NestedFlatArrays_AreParsed()
     {
         object[] algorithm = Flat("name", (GlideString)"FLAT", "block_size", 1024L);
-        object[] vectorIndex = Flat("capacity", 10L, "dimensions", 4L, "distance_metric", (GlideString)"L2", "size", 0L, "algorithm", algorithm);
+        object[] vectorIndex = Flat("capacity", 10L, "dimensions", 4L, "distance_metric", (GlideString)"L2", "data_type", (GlideString)"FLOAT32", "size", 0L, "algorithm", algorithm);
         object[] vectorField = Flat("identifier", (GlideString)"v", "attribute", (GlideString)"v", "type", (GlideString)"VECTOR", "user_indexed_memory", 0L, "index", vectorIndex);
         Dictionary<GlideString, object> reply = new()
         {
@@ -776,6 +756,26 @@ public class FtCommandTests
         Assert.Equal(4L, vector.Dimensions);
         Assert.Equal(1024L, vector.BlockSize);
     }
+
+    private static Dictionary<GlideString, object> InfoLocalReply() => new()
+    {
+        [(GlideString)"index_name"] = (GlideString)"idx",
+        [(GlideString)"index_definition"] = new Dictionary<GlideString, object>
+        {
+            [(GlideString)"key_type"] = (GlideString)"HASH",
+            [(GlideString)"prefixes"] = new object[] { (GlideString)"doc:" },
+        },
+        [(GlideString)"num_docs"] = 0L,
+        [(GlideString)"num_records"] = 0L,
+        [(GlideString)"total_term_occurrences"] = 0L,
+        [(GlideString)"num_terms"] = 0L,
+        [(GlideString)"hash_indexing_failures"] = 0L,
+        [(GlideString)"backfill_in_progress"] = (GlideString)"0",
+        [(GlideString)"backfill_complete_percent"] = (GlideString)"1.0",
+        [(GlideString)"mutation_queue_size"] = 0L,
+        [(GlideString)"recent_mutations_queue_delay"] = (GlideString)"0 sec",
+        [(GlideString)"state"] = (GlideString)"ready",
+    };
 
     // TODO valkey-io/valkey-glide#7972: Remove this helper with FtInfoLocal_NestedFlatArrays_AreParsed.
     private static object[] Flat(params object[] pairs)
