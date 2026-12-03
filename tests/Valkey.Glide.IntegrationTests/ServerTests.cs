@@ -249,7 +249,7 @@ public class ServerTests(TestConfiguration config)
     [MemberData(nameof(Config.TestConnections), MemberType = typeof(TestConfiguration))]
     public async Task PingAsync_ReturnsPositiveLatency(ConnectionMultiplexer conn, bool _)
     {
-        foreach (IServer server in conn.GetServers())
+        foreach (var server in conn.GetServers())
         {
             Assert.True(await server.PingAsync() > TimeSpan.Zero);
         }
@@ -259,10 +259,9 @@ public class ServerTests(TestConfiguration config)
     [MemberData(nameof(Config.TestConnections), MemberType = typeof(TestConfiguration))]
     public async Task PingAsync_WithMessage_ReturnsPositiveLatency(ConnectionMultiplexer conn, bool _)
     {
-        ValkeyValue message = "hello";
-        foreach (IServer server in conn.GetServers())
+        foreach (var server in conn.GetServers())
         {
-            Assert.True(await server.PingAsync(message) > TimeSpan.Zero);
+            Assert.True(await server.PingAsync("hello") > TimeSpan.Zero);
         }
     }
 

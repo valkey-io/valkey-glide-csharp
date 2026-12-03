@@ -59,10 +59,9 @@ public class ReadFromTests(TestConfiguration config)
 
         // Verify the configuration reaches the underlying client by testing functionality
         IDatabase database = connectionMultiplexer.GetDatabase();
-        Assert.NotNull(database);
 
-        // Test a basic operation to ensure the connection works with ReadFrom configuration
-        _ = await database.PingAsync();
+        // Test that the connection works with ReadFrom configuration
+        await Assert.ConnectedAsync(database);
 
         // Test data operations to verify the ReadFrom configuration is active
         string testKey = Guid.NewGuid().ToString();
@@ -91,9 +90,9 @@ public class ReadFromTests(TestConfiguration config)
             ConfigurationOptions parsedConfig = ConfigurationOptions.Parse(connectionString);
             Assert.Null(parsedConfig.ReadFrom);
 
-            // Test a basic operation to ensure the connection works without ReadFrom configuration
+            // Test that the connection works without ReadFrom configuration
             IDatabase database = connectionMultiplexer.GetDatabase();
-            _ = await database.PingAsync();
+            await Assert.ConnectedAsync(database);
 
             // Test data operations to verify default behavior works
             string testKey = Guid.NewGuid().ToString();
@@ -122,9 +121,9 @@ public class ReadFromTests(TestConfiguration config)
             // Verify ReadFrom is null (default behavior)
             Assert.Null(configOptions.ReadFrom);
 
-            // Test a basic operation to ensure the connection works without ReadFrom configuration
+            // Test that the connection works without ReadFrom configuration
             IDatabase database = connectionMultiplexer.GetDatabase();
-            _ = await database.PingAsync();
+            await Assert.ConnectedAsync(database);
 
             // Test data operations to verify default behavior works
             string testKey = Guid.NewGuid().ToString();
@@ -157,9 +156,9 @@ public class ReadFromTests(TestConfiguration config)
         await using ConnectionMultiplexer connectionMultiplexer = await ConnectionMultiplexer.ConnectAsync(configOptions);
         Assert.NotNull(connectionMultiplexer);
 
-        // Test basic functionality
+        // Test basic connectivity
         IDatabase database = connectionMultiplexer.GetDatabase();
-        _ = await database.PingAsync();
+        await Assert.ConnectedAsync(database);
     }
 
     [Fact]
@@ -190,9 +189,9 @@ public class ReadFromTests(TestConfiguration config)
         // Verify original configuration was modified independently
         Assert.Equal(primary, Assert.NotNull(config.ReadFrom));
 
-        // Test basic functionality
+        // Test basic connectivity
         IDatabase database = connectionMultiplexer.GetDatabase();
-        _ = await database.PingAsync();
+        await Assert.ConnectedAsync(database);
     }
 
     #endregion
@@ -226,7 +225,7 @@ public class ReadFromTests(TestConfiguration config)
 
             // Verify full functionality
             IDatabase database = connectionMultiplexer.GetDatabase();
-            _ = await database.PingAsync();
+            await Assert.ConnectedAsync(database);
 
             // Test basic operations to ensure legacy behavior works
             string testKey = "legacy-config-test-key";
@@ -255,7 +254,7 @@ public class ReadFromTests(TestConfiguration config)
 
             // Verify full functionality
             IDatabase database = connectionMultiplexer.GetDatabase();
-            _ = await database.PingAsync();
+            await Assert.ConnectedAsync(database);
 
             // Test basic operations to ensure legacy behavior works
             string testKey = "legacy-connection-string-test-key";

@@ -143,6 +143,16 @@ public static class Assertions
         }
 
         #endregion
+        #region Database Assertions
+
+        /// <summary>
+        /// Asserts that the given database is connected.
+        /// </summary>
+        /// <param name="database">The database to test.</param>
+        public static async Task ConnectedAsync(IDatabaseAsync database)
+            => Assert.True(await database.PingAsync() > TimeSpan.Zero);
+
+        #endregion
         #region Client Assertions
 
         /// <summary>
