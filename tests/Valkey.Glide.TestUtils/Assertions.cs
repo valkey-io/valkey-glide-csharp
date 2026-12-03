@@ -41,20 +41,14 @@ public static class Assertions
         /// Asserts that the given result is an array equal to the expected integers.
         /// </summary>
         public static void Equal(long[] expected, ValkeyResult actual)
-        {
-            Assert.NotNull(actual);
-            Assert.Equal(ResultType.Array, actual.Resp3Type);
-
-            var elements = (ValkeyResult[])actual!;
-            Assert.Equal(expected.Length, elements.Length);
-            Assert.All(expected.Zip(elements), pair => Assert.Equal(pair.First, pair.Second));
-        }
+            => EqualElements(expected, actual, Assert.Equal);
 
         /// <summary>
         /// Asserts that the given result is a single string value that is equal to the expected string.
         /// </summary>
         public static void Equal(string expected, ValkeyResult actual)
         {
+            Assert.NotNull(actual);
             Assert.Contains(actual.Resp3Type, StringTypes);
             Assert.Equal(expected, (string?)actual);
         }
@@ -63,14 +57,7 @@ public static class Assertions
         /// Asserts that the given result is an array equal to the expected strings.
         /// </summary>
         public static void Equal(string[] expected, ValkeyResult actual)
-        {
-            Assert.NotNull(actual);
-            Assert.Equal(ResultType.Array, actual.Resp3Type);
-
-            var elements = (ValkeyResult[])actual!;
-            Assert.Equal(expected.Length, elements.Length);
-            Assert.All(expected.Zip(elements), pair => Assert.Equal(pair.First, pair.Second));
-        }
+            => EqualElements(expected, actual, Assert.Equal);
 
         /// <summary>
         /// Asserts that the given result is a single string value that is equal to the expected key.
@@ -96,14 +83,7 @@ public static class Assertions
         /// Asserts that the given result is an array equal to the expected values.
         /// </summary>
         public static void Equal(ValkeyValue[] expected, ValkeyResult actual)
-        {
-            Assert.NotNull(actual);
-            Assert.Equal(ResultType.Array, actual.Resp3Type);
-
-            var elements = (ValkeyResult[])actual!;
-            Assert.Equal(expected.Length, elements.Length);
-            Assert.All(expected.Zip(elements), pair => Assert.Equal(pair.First, pair.Second));
-        }
+            => EqualElements(expected, actual, Assert.Equal);
 
         // TODO #678: Assert that the result is a set (Resp3Type is Set under RESP3).
         /// <summary>
@@ -227,6 +207,23 @@ public static class Assertions
         }
 
         #endregion
+    }
+
+    #endregion
+    #region Helpers
+
+    /// <summary>
+    /// Asserts that the given result is an array with the same number of elements as expected,
+    /// and that each element satisfies the given equality assertion.
+    /// </summary>
+    private static void EqualElements<T>(T[] expected, ValkeyResult actual, Action<T, ValkeyResult> equal)
+    {
+        Assert.NotNull(actual);
+        Assert.Equal(ResultType.Array, actual.Resp3Type);
+
+        var elements = (ValkeyResult[])actual!;
+        Assert.Equal(expected.Length, elements.Length);
+        Assert.All(expected.Zip(elements), pair => equal(pair.First, pair.Second));
     }
 
     #endregion
