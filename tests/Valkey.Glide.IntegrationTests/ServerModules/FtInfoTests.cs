@@ -306,6 +306,100 @@ public class FtInfoTests(TestConfiguration config)
         => await Assert.ThrowsAsync<RequestException>(()
             => Ft.InfoLocalAsync(client, Guid.NewGuid().ToString()));
 
-    #endregion
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Info_ScoreFieldInIndexDefinition_ReportsScoreField(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            new Ft.CreateTextField("title"),
+            new Ft.CreateOptions { Prefixes = [$"{index}:"], ScoreField = "boost" });
 
+        var info = await Ft.InfoLocalAsync(client, index);
+
+        Assert.Equal((ValkeyValue)"boost", info.ScoreField);
+        _ = Assert.NotNull(info.DefaultScore);
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Info_NoScoreField_ReportsEmptyString(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            new Ft.CreateTextField("title"),
+            new Ft.CreateOptions { Prefixes = [$"{index}:"] });
+
+        var info = await Ft.InfoLocalAsync(client, index);
+
+        Assert.Equal(ValkeyValue.EmptyString, info.ScoreField);
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Info_Score_ReportsDefaultScore(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            new Ft.CreateTextField("title"),
+            new Ft.CreateOptions { Prefixes = [$"{index}:"], Score = 0.5 });
+
+        var info = await Ft.InfoLocalAsync(client, index);
+
+        Assert.Equal(0.5, info.DefaultScore);
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Info_ReportsCreateOptions(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            [
+                new Ft.CreateTextField("title"),
+                new Ft.CreateNumericField("price"),
+            ],
+            new Ft.CreateOptions { Prefixes = [$"{index}:"], Filter = "@price > 0", Language = Ft.Language.English });
+
+        var info = await Ft.InfoLocalAsync(client, index);
+
+        Assert.Equal((ValkeyValue)"@price > 0", info.Filter);
+        Assert.Equal(Ft.Language.English, info.Language);
+        Assert.Equal(0, info.FilterRejectedKeys);
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Info_VectorField_ReportsVectorType(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
+        foreach (Ft.VectorType type in Enum.GetValues<Ft.VectorType>())
+        {
+            var index = FtUtils.NewIndexName();
+            await Ft.CreateAsync(
+                client,
+                index,
+                new Ft.CreateVectorFieldFlat { Identifier = $"vec_{type}", Dimensions = 2, DistanceMetric = Ft.DistanceMetric.Euclidean, Type = type },
+                new Ft.CreateOptions { Prefixes = [$"{index}:"] });
+
+            var info = await Ft.InfoLocalAsync(client, index);
+
+            var vector = Assert.IsType<Ft.InfoVectorFieldFlat>(Assert.Single(info.Attributes));
+            Assert.Equal(type, vector.Type);
+        }
+    }
+
+    #endregion
 }

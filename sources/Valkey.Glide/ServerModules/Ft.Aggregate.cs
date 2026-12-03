@@ -50,6 +50,22 @@ public static partial class Ft
         /// Returns the standard deviation of the values of an expression (<c>STDDEV</c>).
         /// </summary>
         Stddev,
+
+        /// <summary>
+        /// Returns all values of an expression as a list (<c>TOLIST</c>).
+        /// </summary>
+        ToList,
+
+        /// <summary>
+        /// Returns the value of an expression from a single record, optionally the first when ordered by
+        /// another expression (<c>FIRST_VALUE</c>).
+        /// </summary>
+        FirstValue,
+
+        /// <summary>
+        /// Returns a random sample of the values of an expression (<c>RANDOM_SAMPLE</c>).
+        /// </summary>
+        RandomSample,
     }
 
     #endregion
@@ -104,7 +120,7 @@ public static partial class Ft
     /// <param name="index">The name of the index to aggregate.</param>
     /// <param name="query">The search query expression.</param>
     /// <param name="options">Additional options for the aggregation command.</param>
-    /// <returns>An array of result row dictionaries</returns>    /// <remarks>
+    /// <returns>An array of result row dictionaries</returns>
     /// <example>
     /// <code>
     /// await Ft.CreateAsync(client, "index",
@@ -122,7 +138,7 @@ public static partial class Ft
     ///             new Ft.AggregateGroupBy
     ///             {
     ///                 Fields = ["@category"],
-    ///                 Reducers = [new Ft.AggregateReducer { Function = Ft.ReducerFunction.Count, Name = "count" }],
+    ///                 Reducers = [Ft.AggregateReducer.Count().As("count")],
     ///             },
     ///             new Ft.AggregateSortBy { Expressions = [new Ft.AggregateSortExpression { Expression = "@count", Order = SortOrder.Descending }] },
     ///         ],
@@ -133,9 +149,77 @@ public static partial class Ft
     /// Console.WriteLine($"{rows[1]["category"]}: {rows[1]["count"]}");  // "hardware: 1"
     /// </code>
     /// </example>
-    /// </remarks>
     public static Task<IDictionary<ValkeyValue, ValkeyValue>[]> AggregateAsync(BaseClient client, ValkeyKey index, ValkeyValue query, AggregateOptions options)
         => client.Command(Request.FtAggregate(index, query, options));
+
+    /// <summary>
+    /// Runs an aggregate command against an index and returns the results one page at a time.
+    /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
+    /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR</seealso>
+    /// <param name="client">The client to execute the command.</param>
+    /// <param name="index">The name of the index to aggregate.</param>
+    /// <param name="query">The search query expression.</param>
+    /// <param name="cursorOptions">The paging options of the cursor to open.</param>
+    /// <returns>
+    /// The first page of rows and the cursor to pass to <see cref="CursorReadAsync(BaseClient, AggregateCursor)"/> for the next page
+    /// (see <see cref="Cursor.IsFinished"/>).
+    /// </returns>
+    /// <example>
+    /// <code>
+    /// await Ft.CreateAsync(client, "index", [new Ft.CreateTextField("name")], new Ft.CreateOptions { Prefixes = ["item:"] });
+    /// await client.HashSetAsync("item:1", [new("name", "Widget")]);
+    /// await client.HashSetAsync("item:2", [new("name", "Gadget")]);
+    /// await client.HashSetAsync("item:3", [new("name", "Wrench")]);
+    ///
+    /// var page = await Ft.AggregateAsync(client, "index", "*", new Ft.CursorOptions { Count = 2 });
+    ///
+    /// Console.WriteLine(page.Rows.Length);  // 2
+    /// Console.WriteLine(page.Cursor.IsFinished);  // False
+    /// </code>
+    /// </example>
+    /// <remarks>
+    /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
+    /// read-from configuration.
+    /// </remarks>
+    public static Task<AggregateCursorResult> AggregateAsync(BaseClient client, ValkeyKey index, ValkeyValue query, CursorOptions cursorOptions)
+        => client.Command(Request.FtAggregateWithCursor(index, query, null, cursorOptions));
+
+    /// <summary>
+    /// Runs an aggregate command against an index with additional options and returns the results one page at a time.
+    /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
+    /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR</seealso>
+    /// <param name="client">The client to execute the command.</param>
+    /// <param name="index">The name of the index to aggregate.</param>
+    /// <param name="query">The search query expression.</param>
+    /// <param name="options">Additional options for the aggregation command.</param>
+    /// <param name="cursorOptions">The paging options of the cursor to open.</param>
+    /// <returns>
+    /// The first page of rows and the cursor to pass to <see cref="CursorReadAsync(BaseClient, AggregateCursor)"/> for the next page
+    /// (see <see cref="Cursor.IsFinished"/>).
+    /// </returns>
+    /// <example>
+    /// <code>
+    /// await Ft.CreateAsync(client, "index", [new Ft.CreateTextField("name")], new Ft.CreateOptions { Prefixes = ["item:"] });
+    /// await client.HashSetAsync("item:1", [new("name", "Widget")]);
+    /// await client.HashSetAsync("item:2", [new("name", "Gadget")]);
+    /// await client.HashSetAsync("item:3", [new("name", "Wrench")]);
+    ///
+    /// var page = await Ft.AggregateAsync(client, "index", "*",
+    ///     new Ft.AggregateOptions { LoadFields = ["name"] },
+    ///     new Ft.CursorOptions { Count = 2 });
+    ///
+    /// Console.WriteLine(page.Rows.Length);  // 2
+    /// Console.WriteLine(page.Rows[0].ContainsKey("name"));  // True
+    /// </code>
+    /// </example>
+    /// <remarks>
+    /// In cluster mode, the command is routed to the primary of the index's slot regardless of the client's
+    /// read-from configuration.
+    /// </remarks>
+    public static Task<AggregateCursorResult> AggregateAsync(BaseClient client, ValkeyKey index, ValkeyValue query, AggregateOptions options, CursorOptions cursorOptions)
+        => client.Command(Request.FtAggregateWithCursor(index, query, options, cursorOptions));
 
     #endregion
     #region Private Methods
@@ -150,6 +234,9 @@ public static partial class Ft
             ReducerFunction.Max => ValkeyLiterals.MAX,
             ReducerFunction.Avg => ValkeyLiterals.AVG,
             ReducerFunction.Stddev => ValkeyLiterals.STDDEV,
+            ReducerFunction.ToList => ValkeyLiterals.TOLIST,
+            ReducerFunction.FirstValue => ValkeyLiterals.FIRST_VALUE,
+            ReducerFunction.RandomSample => ValkeyLiterals.RANDOM_SAMPLE,
             _ => throw new ArgumentOutOfRangeException(nameof(function)),
         };
 
@@ -219,6 +306,8 @@ public static partial class Ft
     /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
     public sealed class AggregateReducer
     {
+        // TODO #685: Remove ReducerFunction and the public Function, Expressions and Name in the next major release.
+        // TODO #686: Add the COUNT_DISTINCTISH and QUANTILE reducers.
         /// <summary>
         /// The reduction function to apply (<c>REDUCE</c>).
         /// </summary>
@@ -233,6 +322,104 @@ public static partial class Ft
         /// An optional output property name (<c>AS</c>).
         /// </summary>
         public ValkeyValue Name { get; init; }
+
+        /// <summary>
+        /// Creates a reducer that counts the records in each group (<c>COUNT</c>).
+        /// </summary>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer Count()
+            => new() { Function = ReducerFunction.Count };
+
+        /// <summary>
+        /// Creates a reducer that counts the distinct values of an expression (<c>COUNT_DISTINCT</c>).
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer CountDistinct(ValkeyValue expression)
+            => new() { Function = ReducerFunction.CountDistinct, Expressions = [expression] };
+
+        /// <summary>
+        /// Creates a reducer that sums the values of an expression (<c>SUM</c>).
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer Sum(ValkeyValue expression)
+            => new() { Function = ReducerFunction.Sum, Expressions = [expression] };
+
+        /// <summary>
+        /// Creates a reducer that returns the minimum value of an expression (<c>MIN</c>).
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer Min(ValkeyValue expression)
+            => new() { Function = ReducerFunction.Min, Expressions = [expression] };
+
+        /// <summary>
+        /// Creates a reducer that returns the maximum value of an expression (<c>MAX</c>).
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer Max(ValkeyValue expression)
+            => new() { Function = ReducerFunction.Max, Expressions = [expression] };
+
+        /// <summary>
+        /// Creates a reducer that returns the average value of an expression (<c>AVG</c>).
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer Avg(ValkeyValue expression)
+            => new() { Function = ReducerFunction.Avg, Expressions = [expression] };
+
+        /// <summary>
+        /// Creates a reducer that returns the standard deviation of the values of an expression (<c>STDDEV</c>).
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer Stddev(ValkeyValue expression)
+            => new() { Function = ReducerFunction.Stddev, Expressions = [expression] };
+
+        /// <summary>
+        /// Creates a reducer that returns all values of an expression as a list (<c>TOLIST</c>).
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer ToList(ValkeyValue expression)
+            => new() { Function = ReducerFunction.ToList, Expressions = [expression] };
+
+        /// <summary>
+        /// Creates a reducer that returns the value of an expression from the first record encountered in each group (<c>FIRST_VALUE</c>).
+        /// </summary>
+        /// <param name="expression">The expression whose value is returned.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer FirstValue(ValkeyValue expression)
+            => new() { Function = ReducerFunction.FirstValue, Expressions = [expression] };
+
+        /// <summary>
+        /// Creates a reducer that returns the value of an expression from the record that sorts first by another
+        /// expression (<c>FIRST_VALUE ... BY</c>).
+        /// </summary>
+        /// <param name="expression">The expression whose value is returned.</param>
+        /// <param name="by">The expression and direction that choose the record. Ties keep the first record encountered.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer FirstValue(ValkeyValue expression, AggregateSortExpression by)
+            => new() { Function = ReducerFunction.FirstValue, Expressions = [expression, ValkeyLiterals.BY, .. by.ToArgs().Select(arg => (ValkeyValue)arg)] };
+
+        /// <summary>
+        /// Creates a reducer that returns a uniform random sample of the values of an expression (<c>RANDOM_SAMPLE</c>).
+        /// </summary>
+        /// <param name="expression">The expression to sample.</param>
+        /// <param name="size">The maximum number of values to sample.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer RandomSample(ValkeyValue expression, long size)
+            => new() { Function = ReducerFunction.RandomSample, Expressions = [expression, size] };
+
+        /// <summary>
+        /// Returns a copy of this reducer that stores its result in a property with the given name (<c>AS</c>).
+        /// </summary>
+        /// <param name="name">The name of the output property.</param>
+        /// <returns>The reducer with the name set.</returns>
+        public AggregateReducer As(ValkeyValue name)
+            => new() { Function = Function, Expressions = Expressions, Name = name };
 
         /// <summary>
         /// Converts to command arguments.
@@ -277,25 +464,8 @@ public static partial class Ft
         /// <inheritdoc cref="IAggregateClause.ToArgs"/>
         GlideString[] IAggregateClause.ToArgs()
         {
-            int nargs = Expressions.Count() + Expressions.Count(e => e.Order != SortOrder.Default);
-            List<GlideString> args = [ValkeyLiterals.SORTBY, nargs.ToGlideString()];
-
-            foreach (var expr in Expressions)
-            {
-                args.Add(expr.Expression);
-                switch (expr.Order)
-                {
-                    case SortOrder.Ascending:
-                        args.Add(ValkeyLiterals.ASC);
-                        break;
-                    case SortOrder.Descending:
-                        args.Add(ValkeyLiterals.DESC);
-                        break;
-                    case SortOrder.Default:
-                    default:
-                        break;
-                }
-            }
+            GlideString[] expressionArgs = [.. Expressions.SelectMany(expression => expression.ToArgs())];
+            List<GlideString> args = [ValkeyLiterals.SORTBY, expressionArgs.Length.ToGlideString(), .. expressionArgs];
 
             if (Max.HasValue)
             {
@@ -336,6 +506,9 @@ public static partial class Ft
         /// <param name="expression">The sort expression.</param>
         public static implicit operator AggregateSortExpression(ValkeyValue expression)
             => new() { Expression = expression };
+
+        internal GlideString[] ToArgs()
+            => [Expression, .. Order.ToArgs()];
     }
 
     /// <summary>
@@ -385,6 +558,8 @@ public static partial class Ft
     {
         #region Constants
 
+        // TODO #689: Remove LoadNone and LoadAll in the next major release, in favor of Ft.LoadNone and Ft.LoadAll.
+
         /// <summary>
         /// Indicates that no fields should be loaded (<c>LOAD 0</c>).
         /// </summary>
@@ -403,10 +578,22 @@ public static partial class Ft
         /// </summary>
         public bool InOrder { get; init; }
 
+        // TODO #689: Change LoadFields to IEnumerable<LoadField>? defaulting to Ft.LoadNone in the next major release.
+
         /// <summary>
         /// Fields to load from the document hash.
+        /// Cannot be combined with <see cref="LoadFieldEntries"/>: setting both throws <see cref="ArgumentException"/>.
         /// </summary>
         public IEnumerable<ValkeyValue>? LoadFields { get; init; } = LoadNone;
+
+        // TODO #689: Remove LoadFieldEntries in the next major release.
+
+        /// <summary>
+        /// Fields to load from the document hash, optionally renamed via <see cref="LoadField.Alias"/>,
+        /// <see cref="Ft.LoadAll"/>, or <see cref="Ft.LoadNone"/> (the default).
+        /// Cannot be combined with <see cref="LoadFields"/>: setting both throws <see cref="ArgumentException"/>.
+        /// </summary>
+        public IEnumerable<LoadField>? LoadFieldEntries { get; init; } = Ft.LoadNone;
 
         /// <summary>
         /// Key/value pairs referenced from within the query expression (<c>PARAMS</c>).
@@ -434,6 +621,11 @@ public static partial class Ft
         /// The aggregate clauses to apply.
         /// </summary>
         public IEnumerable<IAggregateClause> Clauses { get; init; } = [];
+
+        /// <summary>
+        /// Whether to expose the relevance score as a pipeline field named <c>__score</c> (<c>ADDSCORES</c>).
+        /// </summary>
+        public bool AddScores { get; init; }
 
         #endregion
     }

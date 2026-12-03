@@ -8,48 +8,6 @@ namespace Valkey.Glide.ServerModules;
 
 public static partial class Ft
 {
-    #region Nested Enums
-
-    /// <summary>
-    /// The distance metric used to measure similarity in a vector search index.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/ft.create/">Valkey commands – FT.CREATE</seealso>
-    public enum DistanceMetric
-    {
-        /// <summary>
-        /// Cosine distance.
-        /// </summary>
-        Cosine,
-
-        /// <summary>
-        /// Euclidean (L2) distance.
-        /// </summary>
-        Euclidean,
-
-        /// <summary>
-        /// Inner product distance.
-        /// </summary>
-        InnerProduct,
-    }
-
-    /// <summary>
-    /// The data type used to store documents in a search index.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/ft.create/">Valkey commands – FT.CREATE</seealso>
-    public enum DataType
-    {
-        /// <summary>
-        /// Data stored in hashes. Field identifiers are hash field names.
-        /// </summary>
-        Hash,
-
-        /// <summary>
-        /// Data stored as JSON. Field identifiers are JSON paths.
-        /// </summary>
-        Json,
-    }
-
-    #endregion
     #region Public Methods
 
     /// <summary>
@@ -135,34 +93,6 @@ public static partial class Ft
         => client.Command(Request.FtCreate(index, schema, options));
 
     #endregion
-    #region Internal Methods
-
-    /// <summary>
-    /// Converts the given <see cref="DistanceMetric"/> to the corresponding command arguments.
-    /// </summary>
-    /// <param name="metric">The distance metric to convert.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="metric"/> is not a supported <see cref="DistanceMetric"/> value.</exception>
-    internal static GlideString[] ToArgs(this DistanceMetric metric) => metric switch
-    {
-        DistanceMetric.Cosine => [ValkeyLiterals.COSINE],
-        DistanceMetric.Euclidean => [ValkeyLiterals.L2],
-        DistanceMetric.InnerProduct => [ValkeyLiterals.IP],
-        _ => throw new ArgumentOutOfRangeException(nameof(metric)),
-    };
-
-    /// <summary>
-    /// Converts the given <see cref="DataType"/> to the corresponding command arguments.
-    /// </summary>
-    /// <param name="dataType">The data type to convert.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="dataType"/> is not a supported <see cref="DataType"/> value.</exception>
-    internal static GlideString[] ToArgs(this DataType dataType) => dataType switch
-    {
-        DataType.Hash => [ValkeyLiterals.HASH],
-        DataType.Json => [ValkeyLiterals.JSON],
-        _ => throw new ArgumentOutOfRangeException(nameof(dataType)),
-    };
-
-    #endregion
     #region Nested Classes
 
     /// <summary>
@@ -203,7 +133,8 @@ public static partial class Ft
         public long? MinStemSize { get; init; }
 
         /// <summary>
-        /// Whether to disable term offset storage (<c>NOOFFSETS</c>).
+        /// Whether to disable the retention of per-word offsets within a text field (<c>NOOFFSETS</c>).
+        /// By default, offsets are enabled (<c>WITHOFFSETS</c>).
         /// </summary>
         public bool NoOffsets { get; init; }
 
@@ -218,6 +149,28 @@ public static partial class Ft
         /// or <see cref="ValkeyValue.Null"/> for server default (<c>PUNCTUATION punctuation</c>).
         /// </summary>
         public ValkeyValue Punctuation { get; init; }
+
+        /// <summary>
+        /// The default relevance score for documents in the index,
+        /// or <see langword="null"/> for server default (<c>SCORE score</c>).
+        /// </summary>
+        public double? Score { get; init; }
+
+        /// <summary>
+        /// The default stemming language for documents in the index,
+        /// or <see langword="null"/> for server default (<c>LANGUAGE language</c>).
+        /// </summary>
+        public Language? Language { get; init; }
+
+        /// <summary>
+        /// A filter expression that limits which documents are indexed (<c>FILTER expression</c>).
+        /// </summary>
+        public ValkeyValue Filter { get; init; }
+
+        /// <summary>
+        /// The name of a document field whose numeric value scales the relevance score (<c>SCORE_FIELD field</c>).
+        /// </summary>
+        public ValkeyValue ScoreField { get; init; }
 
         #endregion
     }
@@ -337,6 +290,11 @@ public static partial class Ft
         /// Initial vector capacity, or <see langword="null"/> for server default (<c>INITIAL_CAP size</c>).
         /// </summary>
         public long? InitialCap { get; init; }
+
+        /// <summary>
+        /// The element type and encoding of the vector (<c>TYPE</c>).
+        /// </summary>
+        public VectorType Type { get; init; } = VectorType.Float32;
     }
 
     /// <summary>
