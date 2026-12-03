@@ -267,6 +267,33 @@ env standalone-endpoints=localhost:6379 task test:integration
 env standalone-endpoints=localhost:6379 cluster-endpoints=localhost:7000,localhost:7001,localhost:7002 tls=true task test:integration filter=ReadFromTests
 ```
 
+### Module Tests
+
+The `ServerModules` integration tests cover the Valkey Search commands (`FT.*`) and need Search 1.3 with
+`search.emulate-release` at 1.3.0 or later on every server. They run in CI against the `valkey/valkey-bundle:9.2.0`
+image. Locally, start the module servers with the submodule's `start-valkey-docker-modules.sh`, which starts one
+standalone server (`:6389`) and a six-node cluster (`:8001` to `:8006`) in Docker:
+
+```bash
+IMAGE=valkey/valkey-bundle:9.2.0 ENGINE_VERSION=9.2 SEARCH_MODULE_ARGS="--emulate-release 1.3.0" \
+  valkey-glide/utils/start-valkey-docker-modules.sh
+source valkey-glide/.module-ci-local-scratch/endpoints.env
+
+env standalone-endpoints="$MODULES_STANDALONE_ENDPOINT" cluster-endpoints="$MODULES_CLUSTER_ENDPOINTS" \
+  task test:integration filter=ServerModules
+
+docker rm -f valkey-modules-standalone valkey-modules-cluster-{8001..8006}
+```
+
+Docker and `valkey-cli` must be on `PATH`. On macOS, enable host networking in Docker Desktop (Settings > Resources >
+Network > Enable host networking), or the containers start but their ports stay unreachable.
+
+Before the first module test runs, the suite reads `MODULE LIST` and `CONFIG GET search.emulate-release` from every
+server (each cluster node included). If the search module is absent, its tests skip as before. If the module is
+present but older than Search 1.3, or `search.emulate-release` is below 1.3.0, every module test fails with a message
+naming the server and the unmet value. The `valkey/valkey-bundle:9.1.3` image ships an older Search, so it fails this
+check by design.
+
 ### Test Coverage
 
 This project includes support for measuring line and branch coverage,

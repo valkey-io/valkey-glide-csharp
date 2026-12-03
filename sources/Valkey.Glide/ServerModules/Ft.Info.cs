@@ -107,6 +107,7 @@ public static partial class Ft
     /// <summary>
     /// Information about a search index from the local node.
     /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.info/">Valkey commands – FT.INFO</seealso>
     public sealed class InfoLocalResult : InfoResult
     {
         internal InfoLocalResult() { }
@@ -120,6 +121,36 @@ public static partial class Ft
         /// The key prefixes included in the index (<c>index_definition.prefixes</c>).
         /// </summary>
         public required ValkeyValue[] Prefixes { get; init; }
+
+        /// <summary>
+        /// The document field whose value scales the relevance score (<c>index_definition.score_field</c>),
+        /// <see cref="ValkeyValue.EmptyString"/> if none is configured, or <see cref="ValkeyValue.Null"/> if not reported by the server.
+        /// </summary>
+        public ValkeyValue ScoreField { get; init; }
+
+        /// <summary>
+        /// The default relevance score of the index (<c>index_definition.default_score</c>),
+        /// or <see langword="null"/> if not reported by the server.
+        /// </summary>
+        public double? DefaultScore { get; init; }
+
+        /// <summary>
+        /// The filter expression the index was created with (<c>index_definition.filter</c>),
+        /// or <see cref="ValkeyValue.Null"/> if none was configured.
+        /// </summary>
+        public ValkeyValue Filter { get; init; }
+
+        /// <summary>
+        /// The number of keys rejected by the index filter (<c>filter_rejected_keys</c>),
+        /// or <see langword="null"/> if not reported by the server.
+        /// </summary>
+        public long? FilterRejectedKeys { get; init; }
+
+        /// <summary>
+        /// The default language of the index (<c>language</c>),
+        /// or <see langword="null"/> if not reported by the server.
+        /// </summary>
+        public Language? Language { get; init; }
 
         /// <summary>
         /// The field attributes defined in the index schema (<c>attributes</c>).
@@ -294,6 +325,11 @@ public static partial class Ft
         /// The distance metric used for vector similarity (<c>index.distance_metric</c>).
         /// </summary>
         public required DistanceMetric DistanceMetric { get; init; }
+
+        /// <summary>
+        /// The element type of the vector (<c>index.data_type</c>).
+        /// </summary>
+        public required VectorType Type { get; init; }
 
         /// <summary>
         /// The number of vectors currently stored in the index (<c>index.size</c>).
