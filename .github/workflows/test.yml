@@ -329,6 +329,7 @@ jobs:
             - name: Install Task
               uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
 
+            # TODO #698: Set search.emulate-release in install-shared-dependencies and verify the module servers here once.
             - name: Set Search emulate-release to 1.3.0 on module servers
               shell: bash
               run: |

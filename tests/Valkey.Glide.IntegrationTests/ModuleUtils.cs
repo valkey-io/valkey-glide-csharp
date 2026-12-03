@@ -70,6 +70,7 @@ internal static class ModuleUtils
     public static async Task SkipIfSearchModuleNotAvailableAsync(BaseClient client)
     {
         // TODO #361: Use client.ModuleListAsync() once implemented.
+        // TODO #697: Fail instead of skip when the Search module is missing from a module server.
         try
         {
             _ = await Ft.ListAsync(client);
@@ -82,6 +83,7 @@ internal static class ModuleUtils
             Assert.Skip("Search module is not available on the server");
         }
 
+        // TODO #698: Verify the Search 1.3 requirement once in the module job's CI step and remove this per-server check.
         Lazy<Task<string?>> check = SearchFeatureChecks.GetOrAdd(
             client is GlideClusterClient,
             _ => new Lazy<Task<string?>>(() => UnmetSearchFeaturesAsync(client)));
