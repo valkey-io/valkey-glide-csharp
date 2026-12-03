@@ -741,6 +741,7 @@ internal static partial class Request
         };
     }
 
+    // TODO valkey-io/valkey-glide#7972: Remove ToFlatMap once glide-core normalizes all FT.INFO dictionaries to maps.
     private static Dictionary<GlideString, object> ToFlatMap(object value)
     {
         if (value is Dictionary<GlideString, object> alreadyMap)

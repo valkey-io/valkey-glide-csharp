@@ -1,6 +1,6 @@
 {
   "server_type": "valkey",
   "server_version": "9.2",
-  "line_coverage": 78.1,
-  "branch_coverage": 67.1
+  "line_coverage": 78.6,
+  "branch_coverage": 67.0
 }
