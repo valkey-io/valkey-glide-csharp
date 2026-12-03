@@ -12,6 +12,7 @@ namespace Valkey.Glide.IntegrationTests.ServerModules;
 /// </list>
 /// </summary>
 /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
+// TODO #696: Cover $weight query attributes and the HYBRID_POLICY KNN sub-parameters.
 public class FtHybridTests(TestConfiguration config)
 {
     public TestConfiguration Config { get; } = config;

@@ -31,6 +31,7 @@ internal static partial class Request
     public static Cmd<object[], IDictionary<ValkeyValue, ValkeyValue>[]> FtAggregate(ValkeyKey indexName, ValkeyValue query, Ft.AggregateOptions? options = null)
         => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options)], false, ParseFtAggregateResponse);
 
+    // TODO valkey-io/valkey-glide#7973: Route standalone FT.AGGREGATE WITHCURSOR to the primary once glide-core does.
     public static Cmd<object?, Ft.AggregateCursorResult> FtAggregateWithCursor(ValkeyKey indexName, ValkeyValue query, Ft.AggregateOptions? options, Ft.CursorOptions cursorOptions)
         => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options), .. cursorOptions.ToArgs()], true, data => ParseCursorWrappedAggregateResponse(data, indexName), true);
 
