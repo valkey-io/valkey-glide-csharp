@@ -263,6 +263,40 @@ public class ConnectionConfigurationTests
     }
 
     #endregion
+    #region Search Coordinator Configuration Tests
+
+    [Fact]
+    public void UseSearchCoordinator_Default()
+    {
+        var builder = new ClusterClientConfigurationBuilder();
+        Assert.False(builder.Build().Request.UseSearchCoordinator);
+    }
+
+    [Fact]
+    public void WithSearchCoordinator_True()
+    {
+        var builder = new ClusterClientConfigurationBuilder()
+            .WithSearchCoordinator(true);
+        Assert.True(builder.Build().Request.UseSearchCoordinator);
+    }
+
+    [Fact]
+    public void WithSearchCoordinator_False()
+    {
+        var builder = new ClusterClientConfigurationBuilder()
+            .WithSearchCoordinator(false);
+        Assert.False(builder.Build().Request.UseSearchCoordinator);
+    }
+
+    [Fact]
+    public void WithSearchCoordinator_NoArgument_EnablesSearchCoordinator()
+    {
+        var builder = new ClusterClientConfigurationBuilder()
+            .WithSearchCoordinator();
+        Assert.True(builder.Build().Request.UseSearchCoordinator);
+    }
+
+    #endregion
     #region Node Discovery Mode Tests
 
     [Fact]

@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Support new Valkey 9.x commands:
   - `DELEX` (#578)
+- Add a cluster option that sends search queries to random shards instead of the index's shard (#684)
 
 ### Deprecated
 

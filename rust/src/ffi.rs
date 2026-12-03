@@ -163,6 +163,7 @@ pub struct ConnectionConfig {
     pub lib_name: *const c_char,
     pub lazy_connect: bool,
     pub refresh_topology_from_initial_nodes: bool,
+    pub search_coordinator: bool,
     pub pubsub_config: PubSubConfigInfo,
 
     pub has_pubsub_reconciliation_interval_ms: bool,
@@ -371,6 +372,7 @@ pub(crate) unsafe fn create_connection_request(
         }),
         lazy_connect: config.lazy_connect,
         refresh_topology_from_initial_nodes: config.refresh_topology_from_initial_nodes,
+        search_coordinator: config.search_coordinator,
         pubsub_subscriptions: Some(unsafe { convert_pubsub_config(&config.pubsub_config) }),
         pubsub_reconciliation_interval_ms: config
             .has_pubsub_reconciliation_interval_ms
