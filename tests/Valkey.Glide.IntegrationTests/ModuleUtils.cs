@@ -1,5 +1,7 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
+using System.Collections.Concurrent;
+
 using Valkey.Glide.ServerModules;
 
 namespace Valkey.Glide.IntegrationTests;
@@ -9,9 +11,9 @@ namespace Valkey.Glide.IntegrationTests;
 /// </summary>
 internal static class ModuleUtils
 {
-    private const string RequireSearch13EnvVar = "REQUIRE_SEARCH_1_3";
+    private static readonly System.Version MinimumSearchFeatureLevel = new(1, 3, 0);
 
-    private static bool RequireSearch13 => Environment.GetEnvironmentVariable(RequireSearch13EnvVar) == "1";
+    private static readonly ConcurrentDictionary<bool, Lazy<Task<string?>>> SearchFeatureChecks = new();
 
     /// <summary>
     /// Checks if the JSON module is available on the server.
@@ -61,7 +63,8 @@ internal static class ModuleUtils
     }
 
     /// <summary>
-    /// Skips the test if the Search module is not available on the server.
+    /// Skips the test if the Search module is not available on the server. When it is available, fails the test
+    /// unless every server runs Search 1.3 or later with <c>search.emulate-release</c> at 1.3.0 or later.
     /// </summary>
     /// <param name="client">The client to use for the check.</param>
     public static async Task SkipIfSearchModuleNotAvailableAsync(BaseClient client)
@@ -76,77 +79,57 @@ internal static class ModuleUtils
                 ex.Message.Contains("ERR unknown", StringComparison.OrdinalIgnoreCase) ||
                 ex.Message.Contains("not loaded", StringComparison.OrdinalIgnoreCase))
         {
-            SkipOrFail("Search module is not available on the server");
+            Assert.Skip("Search module is not available on the server");
+        }
+
+        Lazy<Task<string?>> check = SearchFeatureChecks.GetOrAdd(
+            client is GlideClusterClient,
+            _ => new Lazy<Task<string?>>(() => UnmetSearchFeaturesAsync(client)));
+
+        if (await check.Value is { } unmet)
+        {
+            Assert.Fail(unmet);
         }
     }
 
-    /// <summary>
-    /// Skips the test unless the Search module is available and is version 1.3 or later.
-    /// When <c>REQUIRE_SEARCH_1_3</c> is set to <c>1</c>, the test fails instead of skipping,
-    /// and the <c>search.emulate-release</c> level must also be 1.3.0.
-    /// </summary>
-    /// <param name="client">The client to use for the check.</param>
-    public static async Task SkipIfSearch13NotAvailableAsync(BaseClient client)
+    private static async Task<string?> UnmetSearchFeaturesAsync(BaseClient client)
     {
-        await SkipIfSearchModuleNotAvailableAsync(client);
+        Dictionary<string, object?> moduleLists = await CustomCommandOnEachServerAsync(client, ["MODULE", "LIST"]);
+        Dictionary<string, object?> emulateReleases = await CustomCommandOnEachServerAsync(client, ["CONFIG", "GET", "search.emulate-release"]);
 
-        if (await GetSearchModuleVersionAsync(client) < 0x01_03_00)
+        List<string> unmet = [];
+        foreach ((string server, object? moduleList) in moduleLists)
         {
-            SkipOrFail("Search module 1.3 or later is not available on the server");
+            System.Version searchVersion = SearchModuleVersion((object[])moduleList!);
+            if (searchVersion < MinimumSearchFeatureLevel)
+            {
+                unmet.Add($"{server} runs search module {searchVersion}");
+            }
+
+            string? emulateRelease = ConfigValue(emulateReleases[server]);
+            if (!(System.Version.TryParse(emulateRelease, out System.Version? emulateVersion) && emulateVersion >= MinimumSearchFeatureLevel))
+            {
+                unmet.Add($"{server} has search.emulate-release {emulateRelease ?? "unset"}");
+            }
         }
 
-        if (RequireSearch13 && !await IsSearchEmulateRelease13Async(client))
-        {
-            Assert.Fail("search.emulate-release is below 1.3.0 on a server where Search 1.3 is required");
-        }
+        return unmet.Count == 0
+            ? null
+            : "Search 1.3 features need search module 1.3.0 or later and search.emulate-release 1.3.0 or later on every server "
+                + $"(see Module Tests in DEVELOPER.md). Unmet: {string.Join("; ", unmet)}";
     }
 
-    /// <summary>
-    /// Returns whether the Search module's active <c>search.emulate-release</c> level is 1.3.0 or later,
-    /// which enables the 1.3 behaviour of options whose results differ between releases.
-    /// </summary>
-    /// <param name="client">The client to use for the check.</param>
-    public static async Task<bool> IsSearchEmulateRelease13Async(BaseClient client)
-    {
-        GlideString[] args = ["CONFIG", "GET", "search.emulate-release"];
-        object? reply = client switch
+    private static async Task<Dictionary<string, object?>> CustomCommandOnEachServerAsync(BaseClient client, GlideString[] args)
+        => client switch
         {
-            GlideClient standalone => await standalone.CustomCommand(args),
-            GlideClusterClient cluster => (await cluster.CustomCommand(args, Route.Random)).SingleValue,
+            GlideClient standalone => new Dictionary<string, object?> { ["standalone"] = await standalone.CustomCommand(args) },
+            GlideClusterClient cluster => (await cluster.CustomCommand(args, Route.AllNodes)).MultiValue,
             _ => throw new ArgumentException($"Unsupported client type: {client.GetType()}", nameof(client)),
         };
 
-        string? level = reply switch
-        {
-            Dictionary<GlideString, object> map when map.TryGetValue("search.emulate-release", out var value) => value?.ToString(),
-            object[] pairs when pairs.Length >= 2 => pairs[1]?.ToString(),
-            _ => null,
-        };
-
-        return System.Version.TryParse(level, out var version) && version >= new System.Version(1, 3, 0);
-    }
-
-    private static void SkipOrFail(string reason)
+    private static System.Version SearchModuleVersion(object[] modules)
     {
-        if (RequireSearch13)
-        {
-            Assert.Fail(reason);
-        }
-
-        Assert.Skip(reason);
-    }
-
-    private static async Task<long> GetSearchModuleVersionAsync(BaseClient client)
-    {
-        GlideString[] args = ["MODULE", "LIST"];
-        object? reply = client switch
-        {
-            GlideClient standalone => await standalone.CustomCommand(args),
-            GlideClusterClient cluster => (await cluster.CustomCommand(args, Route.Random)).SingleValue,
-            _ => throw new ArgumentException($"Unsupported client type: {client.GetType()}", nameof(client)),
-        };
-
-        foreach (object module in (object[])reply!)
+        foreach (object module in modules)
         {
             Dictionary<string, string> fields = module switch
             {
@@ -155,12 +138,20 @@ internal static class ModuleUtils
                 _ => [],
             };
 
-            if (fields.TryGetValue("name", out string? name) && name == "search" && long.TryParse(fields["ver"], System.Globalization.CultureInfo.InvariantCulture, out long version))
+            if (fields.TryGetValue("name", out string? name) && name == "search" && long.TryParse(fields["ver"], System.Globalization.CultureInfo.InvariantCulture, out long packed))
             {
-                return version;
+                return new System.Version((int)(packed >> 16), (int)((packed >> 8) & 0xff), (int)(packed & 0xff));
             }
         }
 
-        return 0;
+        return new System.Version(0, 0, 0);
     }
+
+    private static string? ConfigValue(object? reply)
+        => reply switch
+        {
+            Dictionary<GlideString, object> map when map.TryGetValue("search.emulate-release", out var value) => value?.ToString(),
+            object[] pairs when pairs.Length >= 2 => pairs[1]?.ToString(),
+            _ => null,
+        };
 }

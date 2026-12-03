@@ -134,14 +134,11 @@ public class FtCreateTests(TestConfiguration config)
             () => Ft.CreateAsync(client, index, new Ft.CreateTextField("title")));
     }
 
-    #endregion
-    #region Search 1.3 Tests
-
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Create_Float16VectorField_SupportsKnnQuery(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = FtUtils.NewIndexName();
         await Ft.CreateAsync(
             client,
@@ -167,7 +164,7 @@ public class FtCreateTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Create_BFloat16VectorField_SupportsKnnQuery(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = FtUtils.NewIndexName();
         await Ft.CreateAsync(
             client,
@@ -193,7 +190,7 @@ public class FtCreateTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Create_WithFilterOption_ExcludesNonMatchingDocuments(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = FtUtils.NewIndexName();
         await Ft.CreateAsync(
             client,
@@ -209,6 +206,30 @@ public class FtCreateTests(TestConfiguration config)
 
         Assert.Equal(1, result.TotalResults);
         Assert.Equal($"{index}:included", result.Documents[0].Key.ToString());
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Create_ScoreFieldAffectsRanking_MultipliesIntoRelevanceScore(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            [new Ft.CreateTextField("title"), new Ft.CreateNumericField("boost")],
+            new Ft.CreateOptions { Prefixes = [$"{index}:"], ScoreField = "boost" });
+
+        _ = await client.HashSetAsync($"{index}:boosted", [new("title", "hello"), new("boost", "100")]);
+        _ = await client.HashSetAsync($"{index}:plain", [new("title", "hello"), new("boost", "1")]);
+        await FtUtils.WaitForIndexingAsync(client, index);
+
+        var result = await Ft.SearchAsync(client, index, "hello", new Ft.SearchOptions { WithScores = true });
+
+        Assert.Equal(2, result.TotalResults);
+        double boostedScore = result.Documents.Single(d => d.Key.ToString() == $"{index}:boosted").Score!.Value;
+        double plainScore = result.Documents.Single(d => d.Key.ToString() == $"{index}:plain").Score!.Value;
+        Assert.True(boostedScore > plainScore, $"expected boosted ({boostedScore}) > plain ({plainScore})");
     }
 
     #endregion

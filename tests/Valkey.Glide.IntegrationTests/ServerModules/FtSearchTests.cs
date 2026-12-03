@@ -213,14 +213,11 @@ public class FtSearchTests(TestConfiguration config)
         _ = Assert.Single(result.Documents);
     }
 
-    #endregion
-    #region Search 1.3 Tests
-
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task InKeys_RestrictsSearchToGivenKeys(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateBasicIndexAsync(client);
         _ = await client.HashSetAsync($"{index}:doc1", [new("title", "hello")]);
         _ = await client.HashSetAsync($"{index}:doc2", [new("title", "hello")]);
@@ -246,7 +243,7 @@ public class FtSearchTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task BareWildcard_MatchesEveryDocument(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateBasicIndexAsync(client);
         _ = await client.HashSetAsync($"{index}:doc1", [new("title", "hello")]);
         _ = await client.HashSetAsync($"{index}:doc2", [new("title", "goodbye")]);
@@ -265,7 +262,7 @@ public class FtSearchTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Search_VectorRange_RestrictsToRadiusAndYieldsDistance(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = FtUtils.NewIndexName();
         await Ft.CreateAsync(
             client,
@@ -296,7 +293,7 @@ public class FtSearchTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Search_WithScores_RanksMatchingDocumentAboveNonMatching(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateBasicIndexAsync(client);
         _ = await client.HashSetAsync($"{index}:strong", [new("title", "hello hello hello world")]);
         _ = await client.HashSetAsync($"{index}:weak", [new("title", "hello")]);
@@ -319,7 +316,7 @@ public class FtSearchTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Search_WithScoresAndWithSortKeys_ReturnsThreeTupleShape(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = FtUtils.NewIndexName();
         await Ft.CreateAsync(
             client,
@@ -361,7 +358,7 @@ public class FtSearchTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Search_WithSortKeysAndNoContent_ReturnsEveryKeyWithoutSortKeys(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = FtUtils.NewIndexName();
         await Ft.CreateAsync(
             client,
@@ -404,7 +401,7 @@ public class FtSearchTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Search_LimitCountZero_ReturnsTotalOnly(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateBasicIndexAsync(client);
         _ = await client.HashSetAsync($"{index}:doc1", [new("title", "hello")]);
         _ = await client.HashSetAsync($"{index}:doc2", [new("title", "hello")]);
@@ -414,30 +411,6 @@ public class FtSearchTests(TestConfiguration config)
 
         Assert.Equal(2, result.TotalResults);
         Assert.Empty(result.Documents);
-    }
-
-    [Theory(DisableDiscoveryEnumeration = true)]
-    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
-    public async Task Create_ScoreFieldAffectsRanking_MultipliesIntoRelevanceScore(BaseClient client)
-    {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
-        var index = FtUtils.NewIndexName();
-        await Ft.CreateAsync(
-            client,
-            index,
-            [new Ft.CreateTextField("title"), new Ft.CreateNumericField("boost")],
-            new Ft.CreateOptions { Prefixes = [$"{index}:"], ScoreField = "boost" });
-
-        _ = await client.HashSetAsync($"{index}:boosted", [new("title", "hello"), new("boost", "100")]);
-        _ = await client.HashSetAsync($"{index}:plain", [new("title", "hello"), new("boost", "1")]);
-        await FtUtils.WaitForIndexingAsync(client, index);
-
-        var result = await Ft.SearchAsync(client, index, "hello", new Ft.SearchOptions { WithScores = true });
-
-        Assert.Equal(2, result.TotalResults);
-        double boostedScore = result.Documents.Single(d => d.Key.ToString() == $"{index}:boosted").Score!.Value;
-        double plainScore = result.Documents.Single(d => d.Key.ToString() == $"{index}:plain").Score!.Value;
-        Assert.True(boostedScore > plainScore, $"expected boosted ({boostedScore}) > plain ({plainScore})");
     }
 
     #endregion

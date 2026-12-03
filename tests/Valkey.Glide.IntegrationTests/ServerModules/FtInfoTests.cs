@@ -306,15 +306,11 @@ public class FtInfoTests(TestConfiguration config)
         => await Assert.ThrowsAsync<RequestException>(()
             => Ft.InfoLocalAsync(client, Guid.NewGuid().ToString()));
 
-    #endregion
-    #region Search 1.3 Tests
-
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
-    public async Task Create_ScoreFieldInIndexDefinition_ReportedOnlyWhenCompatibilityLevelAllows(BaseClient client)
+    public async Task Info_ScoreFieldInIndexDefinition_ReportsScoreField(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
-        bool emulates13 = await ModuleUtils.IsSearchEmulateRelease13Async(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = FtUtils.NewIndexName();
         await Ft.CreateAsync(
             client,
@@ -324,24 +320,15 @@ public class FtInfoTests(TestConfiguration config)
 
         var info = await Ft.InfoLocalAsync(client, index);
 
-        if (emulates13)
-        {
-            Assert.Equal((ValkeyValue)"boost", info.ScoreField);
-            _ = Assert.NotNull(info.DefaultScore);
-        }
-        else
-        {
-            Assert.True(info.ScoreField.IsNull);
-            Assert.Null(info.DefaultScore);
-        }
+        Assert.Equal((ValkeyValue)"boost", info.ScoreField);
+        _ = Assert.NotNull(info.DefaultScore);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
-    public async Task Create_NoScoreField_ReportsEmptyStringWhenCompatibilityLevelAllows(BaseClient client)
+    public async Task Info_NoScoreField_ReportsEmptyString(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
-        bool emulates13 = await ModuleUtils.IsSearchEmulateRelease13Async(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = FtUtils.NewIndexName();
         await Ft.CreateAsync(
             client,
@@ -351,22 +338,14 @@ public class FtInfoTests(TestConfiguration config)
 
         var info = await Ft.InfoLocalAsync(client, index);
 
-        if (emulates13)
-        {
-            Assert.Equal(ValkeyValue.EmptyString, info.ScoreField);
-        }
-        else
-        {
-            Assert.True(info.ScoreField.IsNull);
-        }
+        Assert.Equal(ValkeyValue.EmptyString, info.ScoreField);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
-    public async Task Create_Score_DefaultScoreReportedOnlyWhenCompatibilityLevelAllows(BaseClient client)
+    public async Task Info_Score_ReportsDefaultScore(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
-        bool emulates13 = await ModuleUtils.IsSearchEmulateRelease13Async(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = FtUtils.NewIndexName();
         await Ft.CreateAsync(
             client,
@@ -376,21 +355,14 @@ public class FtInfoTests(TestConfiguration config)
 
         var info = await Ft.InfoLocalAsync(client, index);
 
-        if (emulates13)
-        {
-            Assert.Equal(0.5, info.DefaultScore);
-        }
-        else
-        {
-            Assert.Null(info.DefaultScore);
-        }
+        Assert.Equal(0.5, info.DefaultScore);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Info_ReportsCreateOptions(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = FtUtils.NewIndexName();
         await Ft.CreateAsync(
             client,
@@ -412,7 +384,7 @@ public class FtInfoTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Info_VectorField_ReportsVectorType(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         foreach (Ft.VectorType type in Enum.GetValues<Ft.VectorType>())
         {
             var index = FtUtils.NewIndexName();

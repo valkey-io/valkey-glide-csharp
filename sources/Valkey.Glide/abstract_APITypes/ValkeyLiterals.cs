@@ -305,7 +305,6 @@ internal static class ValkeyLiterals
         WITHSUFFIXTRIE = "WITHSUFFIXTRIE",
         YIELD_SCORE_AS = "YIELD_SCORE_AS",
 
-        // Vector Search (FT.*) language literals
         ARABIC = "ARABIC",
         DUTCH = "DUTCH",
         ENGLISH = "ENGLISH",

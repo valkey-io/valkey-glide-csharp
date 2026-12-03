@@ -344,7 +344,6 @@ jobs:
               env:
                   standalone-endpoints: ${{ env.MODULES_STANDALONE_ENDPOINT }}
                   cluster-endpoints: ${{ env.MODULES_CLUSTER_ENDPOINTS }}
-                  REQUIRE_SEARCH_1_3: "1"
               run: >-
                   task test:integration
                   filter=ServerModules

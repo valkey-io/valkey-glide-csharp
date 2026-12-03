@@ -273,14 +273,11 @@ public class FtAggregateTests(TestConfiguration config)
         Assert.Equal(expected, rows);
     }
 
-    #endregion
-    #region Search 1.3 Tests
-
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Aggregate_GroupByZero_AutoLoadsReferencedFieldWithNoExplicitLoad(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = FtUtils.NewIndexName();
         await Ft.CreateAsync(
             client,
@@ -316,7 +313,7 @@ public class FtAggregateTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Aggregate_ToListReducer_ReturnsExactDedupedValueSet(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = FtUtils.NewIndexName();
         await Ft.CreateAsync(
             client,
@@ -355,7 +352,7 @@ public class FtAggregateTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Aggregate_RandomSampleReducer_ReturnsValuesDrawnFromGroup(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = FtUtils.NewIndexName();
         await Ft.CreateAsync(
             client,
@@ -398,10 +395,9 @@ public class FtAggregateTests(TestConfiguration config)
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
-    public async Task Aggregate_SortByAdjacentLimit_WidensRetainedRowsOnlyWhenCompatibilityLevelAllows(BaseClient client)
+    public async Task Aggregate_SortByAdjacentLimit_WidensRetainedRows(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
-        bool emulates13 = await ModuleUtils.IsSearchEmulateRelease13Async(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = FtUtils.NewIndexName();
         await Ft.CreateAsync(
             client,
@@ -429,21 +425,14 @@ public class FtAggregateTests(TestConfiguration config)
                 ],
             });
 
-        if (emulates13)
-        {
-            Assert.Equal(15, rows.Length);
-        }
-        else
-        {
-            Assert.Equal(10, rows.Length);
-        }
+        Assert.Equal(15, rows.Length);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Aggregate_AddScores_SortsByRealScoreColumn(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateBasicIndexAsync(client);
         _ = await client.HashSetAsync($"{index}:strong", [new("title", "hello hello hello world")]);
         _ = await client.HashSetAsync($"{index}:weak", [new("title", "hello")]);
@@ -467,41 +456,29 @@ public class FtAggregateTests(TestConfiguration config)
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
-    public async Task Aggregate_LoadFieldAlias_AssertsLegacyOrCorrectedBehaviourAtEachLevel(BaseClient client)
+    public async Task Aggregate_LoadFieldAlias_RenamesLoadedField(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
-        bool emulates13 = await ModuleUtils.IsSearchEmulateRelease13Async(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateBasicIndexAsync(client);
         _ = await client.HashSetAsync($"{index}:doc1", [new("title", "hello world")]);
         await FtUtils.WaitForIndexingAsync(client, index);
 
-        if (emulates13)
-        {
-            var rows = await Ft.AggregateAsync(
-                client,
-                index,
-                "hello",
-                new Ft.AggregateOptions { LoadFieldEntries = [new Ft.LoadField("title", "renamed_title")] });
+        var rows = await Ft.AggregateAsync(
+            client,
+            index,
+            "hello",
+            new Ft.AggregateOptions { LoadFieldEntries = [new Ft.LoadField("title", "renamed_title")] });
 
-            _ = Assert.Single(rows);
-            Assert.Equal((ValkeyValue)"hello world", rows[0][(ValkeyValue)"renamed_title"]);
-            Assert.False(rows[0].ContainsKey((ValkeyValue)"title"));
-        }
-        else
-        {
-            _ = await Assert.ThrowsAsync<Errors.RequestException>(() => Ft.AggregateAsync(
-                client,
-                index,
-                "hello",
-                new Ft.AggregateOptions { LoadFieldEntries = [new Ft.LoadField("title", "renamed_title")] }));
-        }
+        _ = Assert.Single(rows);
+        Assert.Equal((ValkeyValue)"hello world", rows[0][(ValkeyValue)"renamed_title"]);
+        Assert.False(rows[0].ContainsKey((ValkeyValue)"title"));
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Aggregate_WithCursor_PagesToExhaustionCoveringEveryKey(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateBasicIndexAsync(client);
         HashSet<string> allKeys = [];
         for (int i = 0; i < 5; i++)
@@ -541,7 +518,7 @@ public class FtAggregateTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Cursor_DelThenRead_RaisesForDeletedCursor(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateBasicIndexAsync(client);
         for (int i = 0; i < 5; i++)
         {

@@ -22,7 +22,7 @@ public class FtHybridTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Hybrid_BasicTwoArmCall_FusesBothArmsResults(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateVectorIndexAsync(client);
         _ = await client.HashSetAsync($"{index}:doc1", [new("title", "hello world"), new("price", "10"), new("vec", FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f))]);
         _ = await client.HashSetAsync($"{index}:doc2", [new("title", "nothing matches"), new("price", "20"), new("vec", FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f))]);
@@ -47,7 +47,7 @@ public class FtHybridTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Hybrid_RrfCombine_FusesByReciprocalRank(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateVectorIndexAsync(client);
         _ = await client.HashSetAsync($"{index}:both", [new("title", "hello world"), new("price", "10"), new("vec", FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f))]);
         _ = await client.HashSetAsync($"{index}:neither", [new("title", "nothing"), new("price", "20"), new("vec", FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f))]);
@@ -72,7 +72,7 @@ public class FtHybridTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Hybrid_FilterImmediatelyAfterVsimArmWithNoLoad_IsNotClaimedAsVsimPrefilter(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateVectorIndexAsync(client);
         _ = await client.HashSetAsync($"{index}:positive", [new("title", "hello world"), new("price", "10"), new("vec", FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f))]);
         _ = await client.HashSetAsync($"{index}:negative", [new("title", "hello world"), new("price", "-5"), new("vec", FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f))]);
@@ -97,7 +97,7 @@ public class FtHybridTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Hybrid_LinearCombine_WeightsSearchAndVsimArms(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateVectorIndexAsync(client);
         _ = await client.HashSetAsync($"{index}:both", [new("title", "hello world"), new("price", "10"), new("vec", FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f))]);
         _ = await client.HashSetAsync($"{index}:neither", [new("title", "nothing"), new("price", "20"), new("vec", FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f))]);
@@ -122,7 +122,7 @@ public class FtHybridTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Hybrid_FunctionCombine_YieldsBothArmScoreColumns(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateVectorIndexAsync(client);
         _ = await client.HashSetAsync($"{index}:doc1", [new("title", "hello world"), new("price", "10"), new("vec", FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f))]);
         await FtUtils.WaitForIndexingAsync(client, index);
@@ -150,7 +150,7 @@ public class FtHybridTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Hybrid_WithCursor_PagesToExhaustionCoveringEveryKey(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateVectorIndexAsync(client);
         HashSet<string> allKeys = [];
         for (int i = 0; i < 5; i++)
@@ -196,7 +196,7 @@ public class FtHybridTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Hybrid_VsimFilterWithPolicy_RestrictsToMatchingDocuments(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateVectorIndexAsync(client);
         _ = await client.HashSetAsync($"{index}:included", [new("title", "hello world"), new("price", "10"), new("vec", FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f))]);
         _ = await client.HashSetAsync($"{index}:excluded", [new("title", "hello world"), new("price", "-5"), new("vec", FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f))]);
@@ -227,7 +227,7 @@ public class FtHybridTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Hybrid_WithoutK_UsesEngineDefaultOfTen(BaseClient client)
     {
-        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
         var index = await FtUtils.CreateVectorIndexAsync(client);
         for (int i = 0; i < 15; i++)
         {
