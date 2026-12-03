@@ -17,8 +17,7 @@ This document defines guidelines for documentation in the Valkey GLIDE C# client
 
 ### Formatting Conventions
 
-- Use `<see cref="..."/>` for all type and member references.
-- When a value is defined by a named constant or static member, reference the member with `<see cref="..."/>` instead of repeating its literal value. For example, write `<see cref="CompressionConfig.MinCompressionSizeLimit"/> bytes` instead of `6 bytes`.
+- Use `<see cref="..."/>` for all type, member references, and constants.
 - Use `<see langword="..." />` for language keywords (`true`, `false`, `null`).
 - Use `<paramref name="..." />` when referring to parameters within descriptions.
 - Use `<br/>` for line breaks within an XML element.
@@ -103,7 +102,7 @@ Guidelines for command method documentation content:
 
 8. `<remarks>` — Optional. Zero or one occurrences.
    - Use `<para>` blocks to separate remarks.
-   - Common examples:
+   - Common cases:
      - Version requirements: minimum Valkey version (e.g., `Since Valkey 6.2.0.`).
      - Cluster mode behavior: when a multi-key command has non-atomic behavior across hash slots.
      - Slot constraints: when keys must reside in the same hash slot
@@ -116,8 +115,6 @@ Guidelines for command method documentation content:
        See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
        </para>
        ```
-
-       If `<inheritdoc>` already includes the source method's remarks, do not repeat this block. Make sure its `path` filter does not exclude `<remarks>`.
 
 ### Inheritdoc
 
