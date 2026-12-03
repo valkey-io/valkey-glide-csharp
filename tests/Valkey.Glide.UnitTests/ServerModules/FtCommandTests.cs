@@ -417,7 +417,7 @@ public class FtCommandTests
                         Vector = "$qv",
                         K = 10,
                         EfRuntime = 5,
-                        Filter = new Ft.HybridOptions.VsimFilter("@tag:{a}"),
+                        Filter = new Ft.HybridVsimFilter("@tag:{a}"),
                         YieldScoreAs = "vs",
                     },
                     Combine = new Ft.HybridRrf { Constant = 60, Window = 20 },
@@ -438,15 +438,15 @@ public class FtCommandTests
 
         Assert.Equal(
             ["FILTER", "@tag:{a}"],
-            new Ft.HybridOptions.VsimFilter("@tag:{a}").ToArgs());
+            new Ft.HybridVsimFilter("@tag:{a}").ToArgs());
 
         Assert.Equal(
             ["FILTER", "3", "@tag:{a}", "POLICY", "ADHOC"],
-            new Ft.HybridOptions.VsimFilter("@tag:{a}") { Policy = Ft.HybridFilterPolicy.Adhoc }.ToArgs());
+            new Ft.HybridVsimFilter("@tag:{a}") { Policy = Ft.HybridFilterPolicy.Adhoc }.ToArgs());
 
         Assert.Equal(
             ["FILTER", "3", "@tag:{a}", "POLICY", "BATCHES"],
-            new Ft.HybridOptions.VsimFilter("@tag:{a}") { Policy = Ft.HybridFilterPolicy.Batches }.ToArgs());
+            new Ft.HybridVsimFilter("@tag:{a}") { Policy = Ft.HybridFilterPolicy.Batches }.ToArgs());
 
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => ((Ft.HybridFilterPolicy)99).ToArgs());
 

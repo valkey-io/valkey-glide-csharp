@@ -11,7 +11,7 @@ public static partial class Ft
     #region Nested Enums
 
     /// <summary>
-    /// Controls how a VSIM pre-filter (see <see cref="HybridOptions.VsimFilter"/>) is applied against the vector search.
+    /// Controls how a VSIM pre-filter (see <see cref="HybridVsimFilter"/>) is applied against the vector search.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public enum HybridFilterPolicy
@@ -298,29 +298,6 @@ public static partial class Ft
         public IEnumerable<IAggregateClause> Clauses { get; init; } = [];
 
         internal ulong? TimeoutMs { get; private init; }
-
-        /// <summary>
-        /// A pre-filter applied to the vector search of <see cref="HybridVsimOptions"/>, written in the FT.SEARCH query language.
-        /// </summary>
-        /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
-        /// <param name="expression">The filter expression.</param>
-        [method: SetsRequiredMembers]
-        public sealed class VsimFilter(ValkeyValue expression)
-        {
-            /// <summary>
-            /// The filter expression, in the FT.SEARCH query language.
-            /// </summary>
-            public required ValkeyValue Expression { get; init; } = expression;
-
-            /// <summary>
-            /// Controls how the filter is applied, or <see langword="null"/> for the server default (<c>POLICY</c>).
-            /// </summary>
-            public HybridFilterPolicy? Policy { get; init; }
-
-            internal GlideString[] ToArgs() => Policy.HasValue
-                ? [ValkeyLiterals.FILTER, 3.ToGlideString(), Expression, ValkeyLiterals.POLICY, .. Policy.Value.ToArgs()]
-                : [ValkeyLiterals.FILTER, Expression];
-        }
     }
 
     /// <summary>
@@ -388,9 +365,9 @@ public static partial class Ft
         public long? EfRuntime { get; init; }
 
         /// <summary>
-        /// A pre-filter on the vector search, or <see langword="null"/> for none. See <see cref="HybridOptions.VsimFilter"/>.
+        /// A pre-filter on the vector search, or <see langword="null"/> for none. See <see cref="HybridVsimFilter"/>.
         /// </summary>
-        public HybridOptions.VsimFilter? Filter { get; init; }
+        public HybridVsimFilter? Filter { get; init; }
 
         /// <summary>
         /// Exposes this search's similarity score under the given name, or <see cref="ValkeyValue.Null"/> for none (<c>YIELD_SCORE_AS</c>).
@@ -430,6 +407,29 @@ public static partial class Ft
 
             return [.. args];
         }
+    }
+
+    /// <summary>
+    /// A pre-filter applied to the vector search of <see cref="HybridVsimOptions"/>, written in the FT.SEARCH query language.
+    /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
+    /// <param name="expression">The filter expression.</param>
+    [method: SetsRequiredMembers]
+    public sealed class HybridVsimFilter(ValkeyValue expression)
+    {
+        /// <summary>
+        /// The filter expression, in the FT.SEARCH query language.
+        /// </summary>
+        public required ValkeyValue Expression { get; init; } = expression;
+
+        /// <summary>
+        /// Controls how the filter is applied, or <see langword="null"/> for the server default (<c>POLICY</c>).
+        /// </summary>
+        public HybridFilterPolicy? Policy { get; init; }
+
+        internal GlideString[] ToArgs() => Policy.HasValue
+            ? [ValkeyLiterals.FILTER, 3.ToGlideString(), Expression, ValkeyLiterals.POLICY, .. Policy.Value.ToArgs()]
+            : [ValkeyLiterals.FILTER, Expression];
     }
 
     #endregion

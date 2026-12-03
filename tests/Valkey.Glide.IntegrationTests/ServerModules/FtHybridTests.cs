@@ -213,7 +213,7 @@ public class FtHybridTests(TestConfiguration config)
                     Field = "@vec",
                     Vector = "$vec",
                     K = 10,
-                    Filter = new Ft.HybridOptions.VsimFilter("@price:[0 +inf]") { Policy = Ft.HybridFilterPolicy.Adhoc },
+                    Filter = new Ft.HybridVsimFilter("@price:[0 +inf]") { Policy = Ft.HybridFilterPolicy.Adhoc },
                 },
                 Params = new Dictionary<ValkeyValue, ValkeyValue> { [(ValkeyValue)"vec"] = (ValkeyValue)FtUtils.PackVector(0.1f, 0.2f, 0.3f, 0.4f) },
             });
