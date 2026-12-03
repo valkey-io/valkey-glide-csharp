@@ -705,7 +705,7 @@ internal static partial class Request
     {
         var map = (Dictionary<GlideString, object>)data;
         var indexDefinition = map.TryGetValue("index_definition", out var definitionObj)
-            ? ToFlatMap(definitionObj)
+            ? ToMap(definitionObj)
             : throw new RequestException("FT.INFO LOCAL response missing 'index_definition'");
 
         return new Ft.InfoLocalResult
@@ -741,20 +741,15 @@ internal static partial class Request
         };
     }
 
-    // TODO valkey-io/valkey-glide#7972: Remove ToFlatMap once glide-core normalizes all FT.INFO dictionaries to maps.
-    private static Dictionary<GlideString, object> ToFlatMap(object value)
+    // TODO valkey-io/valkey-glide#7972: Remove ToMap once glide-core normalizes all FT.INFO dictionaries to maps.
+    private static Dictionary<GlideString, object> ToMap(object value)
     {
         if (value is Dictionary<GlideString, object> alreadyMap)
         {
             return alreadyMap;
         }
 
-        if (value is not object[] flat || flat.Length % 2 != 0)
-        {
-            throw new RequestException(
-                $"Unexpected FT.INFO nested structure: expected a map or an even-length flat array, got {value?.GetType()}" +
-                    (value is object[] odd ? $" (length {odd.Length})" : string.Empty));
-        }
+        var flat = (object[])value;
 
         Dictionary<GlideString, object> result = [];
         for (int i = 0; i < flat.Length; i += 2)
@@ -801,7 +796,7 @@ internal static partial class Request
         var fields = new List<Ft.InfoField>();
         foreach (var attr in attrs)
         {
-            var fieldMap = ToFlatMap(attr);
+            var fieldMap = ToMap(attr);
             var type = GetString(fieldMap, "type");
             var identifier = GetValkeyValue(fieldMap, "identifier");
             var attribute = GetValkeyValue(fieldMap, "attribute");
@@ -849,11 +844,11 @@ internal static partial class Request
         Dictionary<GlideString, object> fieldMap)
     {
         var indexMap = fieldMap.TryGetValue("index", out var indexObj)
-            ? ToFlatMap(indexObj)
+            ? ToMap(indexObj)
             : [];
 
         var algoMap = indexMap.TryGetValue("algorithm", out var algoObj)
-            ? ToFlatMap(algoObj)
+            ? ToMap(algoObj)
             : [];
 
         var algoName = GetString(algoMap, "name");

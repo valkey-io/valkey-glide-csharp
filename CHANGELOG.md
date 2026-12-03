@@ -9,17 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Valkey Search 1.3 support: `Ft.HybridAsync` (FT.HYBRID), cursor paging
-  (`Ft.CursorOptions` overloads of `Ft.AggregateAsync` and `Ft.HybridAsync`, `Ft.CursorReadAsync`, `Ft.CursorDeleteAsync`), scoring (`WITHSCORES`,
-  `ADDSCORES`), `INKEYS`, `TOLIST`/`FIRST_VALUE`/`RANDOM_SAMPLE` reducers,
-  `FLOAT16`/`BFLOAT16` vectors, `FILTER`, `SCORE_FIELD`, and `LOAD ... AS` aliases.
-  See the [Valkey Search documentation](https://valkey.io/docs/topics/search/) for command details.
-
-### Fixed
-
-- `Ft.InfoLocalAsync` reads the nested sections of a valkey-search 1.3 `FT.INFO` reply.
-- Array-valued reducer results (`TOLIST`, `RANDOM_SAMPLE`) are returned as JSON array strings
-  instead of failing the call.
+- Valkey Search 1.3 commands and options, including hybrid search and cursor paging (#620)
 
 ## 1.3.0
 
