@@ -1019,7 +1019,7 @@ public class ServerManagementCommandTests(ClientFixture fixture) : IClassFixture
             {
                 var args = new[] { Section.PERSISTENCE };
                 IEnumerable<string> infoValues = clusterMode
-                    ? (await ClusterClient.InfoAsync(args)).Values
+                    ? (await ClusterClient.InfoAsync(args, AllNodes)).MultiValue.Values
                     : [await StandaloneClient.InfoAsync(args)];
 
                 return infoValues.All(info =>
