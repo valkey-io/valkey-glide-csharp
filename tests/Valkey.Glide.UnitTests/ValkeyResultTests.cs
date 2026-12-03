@@ -7,13 +7,14 @@ public class ValkeyResultTests
     // Scalars
     private static readonly ValkeyResult Nil = ValkeyResult.Create(ValkeyValue.Null);
     private static readonly ValkeyResult String = ValkeyResult.Create((ValkeyValue)"hello");
-    private static readonly ValkeyResult Integer = ValkeyResult.Create((ValkeyValue)42L);
+    private static readonly ValkeyResult Integer = ValkeyResult.Create((ValkeyValue)1L);
 
     // Arrays
     private static readonly ValkeyResult NilArray = ValkeyResult.Create((ValkeyValue[])null!);
     private static readonly ValkeyResult EmptyArray = ValkeyResult.Create(System.Array.Empty<ValkeyValue>());
     private static readonly ValkeyResult OneElementArray = ValkeyResult.Create([(ValkeyValue)"only"]);
     private static readonly ValkeyResult TwoElementArray = ValkeyResult.Create([(ValkeyValue)"a", (ValkeyValue)"b"]);
+    private static readonly ValkeyResult IntegerArray = ValkeyResult.Create([(ValkeyValue)1L, (ValkeyValue)0L]);
 
     [Fact]
     public void IsNull_ReturnsExpected()
@@ -26,6 +27,7 @@ public class ValkeyResultTests
         Assert.False(EmptyArray.IsNull);
         Assert.False(OneElementArray.IsNull);
         Assert.False(TwoElementArray.IsNull);
+        Assert.False(IntegerArray.IsNull);
     }
 
     [Fact]
@@ -33,7 +35,7 @@ public class ValkeyResultTests
     {
         Assert.Null((string?)Nil);
         Assert.Equal("hello", (string?)String);
-        Assert.Equal("42", (string?)Integer);
+        Assert.Equal("1", (string?)Integer);
 
         _ = Assert.Throws<InvalidCastException>(() => (string?)TwoElementArray);
     }
@@ -43,7 +45,7 @@ public class ValkeyResultTests
     {
         Assert.Null((byte[]?)Nil);
         Assert.Equal("hello"u8.ToArray(), (byte[]?)String);
-        Assert.Equal("42"u8.ToArray(), (byte[]?)Integer);
+        Assert.Equal("1"u8.ToArray(), (byte[]?)Integer);
 
         _ = Assert.Throws<InvalidCastException>(() => (byte[]?)TwoElementArray);
     }
@@ -53,7 +55,7 @@ public class ValkeyResultTests
     {
         Assert.Equal(0d, (double)Nil);
         _ = Assert.Throws<InvalidCastException>(() => (double)String);
-        Assert.Equal(42d, (double)Integer);
+        Assert.Equal(1d, (double)Integer);
 
         _ = Assert.Throws<InvalidCastException>(() => (double)TwoElementArray);
     }
@@ -63,7 +65,7 @@ public class ValkeyResultTests
     {
         Assert.Equal(0L, (long)Nil);
         _ = Assert.Throws<InvalidCastException>(() => (long)String);
-        Assert.Equal(42L, (long)Integer);
+        Assert.Equal(1L, (long)Integer);
 
         _ = Assert.Throws<InvalidCastException>(() => (long)TwoElementArray);
     }
@@ -73,7 +75,7 @@ public class ValkeyResultTests
     {
         Assert.Equal(0UL, (ulong)Nil);
         _ = Assert.Throws<InvalidCastException>(() => (ulong)String);
-        Assert.Equal(42UL, (ulong)Integer);
+        Assert.Equal(1UL, (ulong)Integer);
 
         _ = Assert.Throws<InvalidCastException>(() => (ulong)TwoElementArray);
     }
@@ -83,7 +85,7 @@ public class ValkeyResultTests
     {
         Assert.Equal(0, (int)Nil);
         _ = Assert.Throws<InvalidCastException>(() => (int)String);
-        Assert.Equal(42, (int)Integer);
+        Assert.Equal(1, (int)Integer);
 
         _ = Assert.Throws<InvalidCastException>(() => (int)TwoElementArray);
     }
@@ -93,7 +95,7 @@ public class ValkeyResultTests
     {
         Assert.False((bool)Nil);
         _ = Assert.Throws<InvalidCastException>(() => (bool)String);
-        _ = Assert.Throws<InvalidCastException>(() => (bool)Integer);
+        Assert.True((bool)Integer);
 
         _ = Assert.Throws<InvalidCastException>(() => (bool)TwoElementArray);
     }
@@ -103,7 +105,7 @@ public class ValkeyResultTests
     {
         Assert.Equal(ValkeyValue.Null, (ValkeyValue)Nil);
         Assert.Equal((ValkeyValue)"hello", (ValkeyValue)String);
-        Assert.Equal((ValkeyValue)42L, (ValkeyValue)Integer);
+        Assert.Equal((ValkeyValue)1L, (ValkeyValue)Integer);
 
         _ = Assert.Throws<InvalidCastException>(() => (ValkeyValue)TwoElementArray);
     }
@@ -113,7 +115,7 @@ public class ValkeyResultTests
     {
         Assert.Equal(default, (ValkeyKey)Nil);
         Assert.Equal((ValkeyKey)"hello", (ValkeyKey)String);
-        Assert.Equal((ValkeyKey)"42", (ValkeyKey)Integer);
+        Assert.Equal((ValkeyKey)"1", (ValkeyKey)Integer);
 
         _ = Assert.Throws<InvalidCastException>(() => (ValkeyKey)TwoElementArray);
     }
@@ -123,7 +125,7 @@ public class ValkeyResultTests
     {
         Assert.Null((double?)Nil);
         _ = Assert.Throws<InvalidCastException>(() => (double?)String);
-        Assert.Equal(42d, (double?)Integer);
+        Assert.Equal(1d, (double?)Integer);
 
         _ = Assert.Throws<InvalidCastException>(() => (double?)TwoElementArray);
     }
@@ -133,7 +135,7 @@ public class ValkeyResultTests
     {
         Assert.Null((long?)Nil);
         _ = Assert.Throws<InvalidCastException>(() => (long?)String);
-        Assert.Equal(42L, (long?)Integer);
+        Assert.Equal(1L, (long?)Integer);
 
         _ = Assert.Throws<InvalidCastException>(() => (long?)TwoElementArray);
     }
@@ -143,7 +145,7 @@ public class ValkeyResultTests
     {
         Assert.Null((ulong?)Nil);
         _ = Assert.Throws<InvalidCastException>(() => (ulong?)String);
-        Assert.Equal(42UL, (ulong?)Integer);
+        Assert.Equal(1UL, (ulong?)Integer);
 
         _ = Assert.Throws<InvalidCastException>(() => (ulong?)TwoElementArray);
     }
@@ -153,7 +155,7 @@ public class ValkeyResultTests
     {
         Assert.Null((int?)Nil);
         _ = Assert.Throws<InvalidCastException>(() => (int?)String);
-        Assert.Equal(42, (int?)Integer);
+        Assert.Equal(1, (int?)Integer);
 
         _ = Assert.Throws<InvalidCastException>(() => (int?)TwoElementArray);
     }
@@ -163,7 +165,7 @@ public class ValkeyResultTests
     {
         Assert.Null((bool?)Nil);
         _ = Assert.Throws<InvalidCastException>(() => (bool?)String);
-        _ = Assert.Throws<InvalidCastException>(() => (bool?)Integer);
+        Assert.True((bool?)Integer);
 
         _ = Assert.Throws<InvalidCastException>(() => (bool?)TwoElementArray);
     }
@@ -175,6 +177,7 @@ public class ValkeyResultTests
         Assert.Empty(((string?[]?)EmptyArray)!);
         Assert.Equal(["only"], ((string?[]?)OneElementArray)!);
         Assert.Equal(["a", "b"], ((string?[]?)TwoElementArray)!);
+        Assert.Equal(["1", "0"], ((string?[]?)IntegerArray)!);
 
         Assert.Equal(["hello"], ((string?[]?)String)!);
     }
@@ -186,6 +189,7 @@ public class ValkeyResultTests
         Assert.Empty(((byte[]?[]?)EmptyArray)!);
         Assert.Equal(["only"u8.ToArray()], (byte[]?[]?)OneElementArray);
         Assert.Equal(["a"u8.ToArray(), "b"u8.ToArray()], (byte[]?[]?)TwoElementArray);
+        Assert.Equal(["1"u8.ToArray(), "0"u8.ToArray()], (byte[]?[]?)IntegerArray);
 
         Assert.Equal(["hello"u8.ToArray()], (byte[]?[]?)String);
     }
@@ -197,6 +201,7 @@ public class ValkeyResultTests
         Assert.Empty(((double[]?)EmptyArray)!);
         _ = Assert.Throws<InvalidCastException>(() => (double[]?)OneElementArray);
         _ = Assert.Throws<InvalidCastException>(() => (double[]?)TwoElementArray);
+        Assert.Equal([1d, 0d], ((double[]?)IntegerArray)!);
 
         _ = Assert.Throws<InvalidCastException>(() => (double[]?)String);
     }
@@ -208,6 +213,7 @@ public class ValkeyResultTests
         Assert.Empty(((long[]?)EmptyArray)!);
         _ = Assert.Throws<InvalidCastException>(() => (long[]?)OneElementArray);
         _ = Assert.Throws<InvalidCastException>(() => (long[]?)TwoElementArray);
+        Assert.Equal([1L, 0L], ((long[]?)IntegerArray)!);
 
         _ = Assert.Throws<InvalidCastException>(() => (long[]?)String);
     }
@@ -219,6 +225,7 @@ public class ValkeyResultTests
         Assert.Empty(((ulong[]?)EmptyArray)!);
         _ = Assert.Throws<InvalidCastException>(() => (ulong[]?)OneElementArray);
         _ = Assert.Throws<InvalidCastException>(() => (ulong[]?)TwoElementArray);
+        Assert.Equal([1UL, 0UL], ((ulong[]?)IntegerArray)!);
 
         _ = Assert.Throws<InvalidCastException>(() => (ulong[]?)String);
     }
@@ -230,6 +237,7 @@ public class ValkeyResultTests
         Assert.Empty(((int[]?)EmptyArray)!);
         _ = Assert.Throws<InvalidCastException>(() => (int[]?)OneElementArray);
         _ = Assert.Throws<InvalidCastException>(() => (int[]?)TwoElementArray);
+        Assert.Equal([1, 0], ((int[]?)IntegerArray)!);
 
         _ = Assert.Throws<InvalidCastException>(() => (int[]?)String);
     }
@@ -241,6 +249,7 @@ public class ValkeyResultTests
         Assert.Empty(((bool[]?)EmptyArray)!);
         _ = Assert.Throws<InvalidCastException>(() => (bool[]?)OneElementArray);
         _ = Assert.Throws<InvalidCastException>(() => (bool[]?)TwoElementArray);
+        Assert.Equal([true, false], ((bool[]?)IntegerArray)!);
 
         _ = Assert.Throws<InvalidCastException>(() => (bool[]?)String);
     }
@@ -252,6 +261,7 @@ public class ValkeyResultTests
         Assert.Empty(((ValkeyValue[]?)EmptyArray)!);
         Assert.Equal([(ValkeyValue)"only"], ((ValkeyValue[]?)OneElementArray)!);
         Assert.Equal([(ValkeyValue)"a", (ValkeyValue)"b"], ((ValkeyValue[]?)TwoElementArray)!);
+        Assert.Equal([(ValkeyValue)1L, (ValkeyValue)0L], ((ValkeyValue[]?)IntegerArray)!);
 
         Assert.Equal([(ValkeyValue)"hello"], ((ValkeyValue[]?)String)!);
     }
@@ -263,6 +273,7 @@ public class ValkeyResultTests
         Assert.Empty(((ValkeyKey[]?)EmptyArray)!);
         Assert.Equal([(ValkeyKey)"only"], ((ValkeyKey[]?)OneElementArray)!);
         Assert.Equal([(ValkeyKey)"a", (ValkeyKey)"b"], ((ValkeyKey[]?)TwoElementArray)!);
+        Assert.Equal([(ValkeyKey)"1", (ValkeyKey)"0"], ((ValkeyKey[]?)IntegerArray)!);
 
         Assert.Equal([(ValkeyKey)"hello"], ((ValkeyKey[]?)String)!);
     }
@@ -274,6 +285,7 @@ public class ValkeyResultTests
         Assert.Empty(((ValkeyResult[]?)EmptyArray)!);
         Assert.Equal(["only"], ((ValkeyResult[]?)OneElementArray)!.Select(r => r.ToString()));
         Assert.Equal(["a", "b"], ((ValkeyResult[]?)TwoElementArray)!.Select(r => r.ToString()));
+        Assert.Equal(["1", "0"], ((ValkeyResult[]?)IntegerArray)!.Select(r => r.ToString()));
 
         _ = Assert.Throws<InvalidCastException>(() => (ValkeyResult[]?)String);
     }
@@ -283,11 +295,12 @@ public class ValkeyResultTests
     {
         Assert.Equal("", Nil.ToString());
         Assert.Equal("hello", String.ToString());
-        Assert.Equal("42", Integer.ToString());
+        Assert.Equal("1", Integer.ToString());
 
         Assert.Equal("(nil)", NilArray.ToString());
         Assert.Equal("0 element(s)", EmptyArray.ToString());
         Assert.Equal("1 element(s)", OneElementArray.ToString());
         Assert.Equal("2 element(s)", TwoElementArray.ToString());
+        Assert.Equal("2 element(s)", IntegerArray.ToString());
     }
 }
