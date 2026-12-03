@@ -5,7 +5,7 @@ namespace Valkey.Glide;
 /// <summary>
 /// The intrinsic data-types supported by server.
 /// </summary>
-/// <remarks><seealso href="https://valkey.io/topics/data-types"/></remarks>
+/// <remarks><seealso href="https://valkey.io/topics/data-types/"/></remarks>
 public enum ValkeyType
 {
     /// <summary>

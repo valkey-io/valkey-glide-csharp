@@ -497,7 +497,7 @@ internal static partial class Request
     {
         var map = (Dictionary<GlideString, object>)data;
         var indexDefinition = map.TryGetValue("index_definition", out var definitionObj)
-            ? (Dictionary<GlideString, object>)definitionObj
+            ? ToMap(definitionObj)
             : throw new RequestException("FT.INFO LOCAL response missing 'index_definition'");
 
         return new Ft.InfoLocalResult
@@ -528,6 +528,24 @@ internal static partial class Request
         };
     }
 
+    // TODO valkey-io/valkey-glide#7972: Remove ToMap once glide-core normalizes all FT.INFO dictionaries to maps.
+    private static Dictionary<GlideString, object> ToMap(object value)
+    {
+        if (value is Dictionary<GlideString, object> alreadyMap)
+        {
+            return alreadyMap;
+        }
+
+        var flat = (object[])value;
+        Dictionary<GlideString, object> result = [];
+        for (int i = 0; i < flat.Length; i += 2)
+        {
+            result[(GlideString)flat[i]] = flat[i + 1];
+        }
+
+        return result;
+    }
+
     private static Ft.InfoState ParseInfoState(string state) => state switch
     {
         "ready" => Ft.InfoState.Ready,
@@ -546,7 +564,7 @@ internal static partial class Request
         var fields = new List<Ft.InfoField>();
         foreach (var attr in attrs)
         {
-            var fieldMap = (Dictionary<GlideString, object>)attr;
+            var fieldMap = ToMap(attr);
             var type = GetString(fieldMap, "type");
             var identifier = GetValkeyValue(fieldMap, "identifier");
             var attribute = GetValkeyValue(fieldMap, "attribute");
@@ -594,11 +612,11 @@ internal static partial class Request
         Dictionary<GlideString, object> fieldMap)
     {
         var indexMap = fieldMap.TryGetValue("index", out var indexObj)
-            ? (Dictionary<GlideString, object>)indexObj
+            ? ToMap(indexObj)
             : [];
 
         var algoMap = indexMap.TryGetValue("algorithm", out var algoObj)
-            ? (Dictionary<GlideString, object>)algoObj
+            ? ToMap(algoObj)
             : [];
 
         var algoName = GetString(algoMap, "name");

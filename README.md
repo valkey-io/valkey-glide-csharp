@@ -8,7 +8,7 @@ Valkey General Language Independent Driver for the Enterprise (GLIDE) is the off
 - **High Performance** – Created from the ground up for high performance and low latency, powered by a shared Rust core.
 - **Reliability and High Availability** – Designed to ensure your applications are always up and running.
 - **Stability and Fault Tolerance** – Built on years of experience to create a bulletproof client.
-- **StackExchange.Redis Compatibility** – API-compatible with [StackExchange.Redis](https://github.com/StackExchange/StackExchange.Redis) to ease migration.
+- **StackExchange.Redis Compatibility** – API-compatible with [StackExchange.Redis](https://github.com/seredis/StackExchange.Redis) to ease migration.
 
 ## Documentation
 
