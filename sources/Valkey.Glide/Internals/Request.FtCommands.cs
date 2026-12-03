@@ -528,6 +528,7 @@ internal static partial class Request
         };
     }
 
+    // TODO valkey-io/valkey-glide#7972: Remove ToMap once glide-core normalizes all FT.INFO dictionaries to maps.
     private static Dictionary<GlideString, object> ToMap(object value)
     {
         if (value is Dictionary<GlideString, object> alreadyMap)
