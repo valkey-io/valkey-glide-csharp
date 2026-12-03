@@ -265,6 +265,8 @@ public class ConnectionConfigurationTests
     #endregion
     #region Search Coordinator Configuration Tests
 
+    // TODO #695: Add an integration test for SearchCoordinator routing on a coordinator-enabled cluster.
+
     [Fact]
     public void SearchCoordinator_Default()
     {

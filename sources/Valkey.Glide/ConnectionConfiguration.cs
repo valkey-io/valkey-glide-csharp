@@ -1134,6 +1134,7 @@ public abstract class ConnectionConfiguration
             set => Config.RefreshTopologyFromInitialNodes = value;
         }
 
+        // TODO valkey-io/valkey-glide-docs#411: Link the docs page once published.
         /// <summary>
         /// Configures whether Valkey search commands are routed to a random slot, eligible for replicas,
         /// instead of the index's slot.
