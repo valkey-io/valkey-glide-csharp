@@ -359,6 +359,49 @@ public class FtSearchTests(TestConfiguration config)
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Search_WithSortKeysAndNoContent_ReturnsEveryKeyWithoutSortKeys(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            [new Ft.CreateNumericField("price")],
+            new Ft.CreateOptions { Prefixes = [$"{index}:"] });
+
+        for (int i = 1; i <= 4; i++)
+        {
+            _ = await client.HashSetAsync($"{index}:{i}", [new("price", $"{i * 10}")]);
+        }
+
+        await FtUtils.WaitForIndexingAsync(client, index);
+
+        try
+        {
+            var result = await Ft.SearchAsync(
+                client,
+                index,
+                "*",
+                new Ft.SearchOptions
+                {
+                    Return = Ft.SearchOptions.NoContent,
+                    SortBy = new Ft.SearchSortBy { Field = "price", Order = SortOrder.Ascending, WithSortKeys = true },
+                });
+
+            Assert.Equal(4, result.TotalResults);
+            Assert.All(result.Documents, d => Assert.True(d.SortKey.IsNull));
+            Assert.Equal(
+                Enumerable.Range(1, 4).Select(i => $"{index}:{i}").Order(),
+                result.Documents.Select(d => d.Key.ToString()).Order());
+        }
+        finally
+        {
+            await Ft.DropIndexAsync(client, index);
+        }
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Search_LimitCountZero_ReturnsTotalOnly(BaseClient client)
     {
         await ModuleUtils.SkipIfSearch13NotAvailableAsync(client);

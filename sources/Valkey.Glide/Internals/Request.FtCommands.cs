@@ -155,9 +155,6 @@ internal static partial class Request
     /// Converts the given <see cref="Ft.SearchOptions"/> to command arguments.
     /// </summary>
     /// <param name="options">The search options to convert.</param>
-    /// <exception cref="ArgumentException">
-    /// Thrown if <c>Count</c> and <c>Limit</c> are both set, or <c>SortBy.WithSortKeys</c> is used with <c>NoContent</c>.
-    /// </exception>
     private static GlideString[] ToArgs(Ft.SearchOptions? options)
     {
         if (options is null)
@@ -175,7 +172,8 @@ internal static partial class Request
             args.Add(ValkeyLiterals.NOCONTENT);
         }
 
-        if (options.SortBy is { WithSortKeys: true })
+        // TODO valkey-io/valkey-glide#7968: Send WITHSORTKEYS under NOCONTENT once glide-core parses that reply shape.
+        if (options.SortBy is { WithSortKeys: true } && !isNoContent)
         {
             args.Add(ValkeyLiterals.WITHSORTKEYS);
         }
@@ -503,7 +501,8 @@ internal static partial class Request
         }
 
         bool withScores = options?.WithScores ?? false;
-        bool withSortKeys = options?.SortBy is { WithSortKeys: true };
+        // TODO valkey-io/valkey-glide#7968: Drop the NOCONTENT exclusion once glide-core parses that reply shape.
+        bool withSortKeys = options?.SortBy is { WithSortKeys: true } && options.Return?.Any() != false;
 
         List<Ft.SearchDocument> docs = [];
         if (data[1] is Dictionary<GlideString, object> map)

@@ -211,7 +211,7 @@ public static partial class Ft
         public SortOrder Order { get; init; } = SortOrder.Default;
 
         /// <summary>
-        /// Whether to include the sort key value in each result (<c>WITHSORTKEYS</c>).
+        /// Whether to include the sort key value in each result (<c>WITHSORTKEYS</c>). Has no effect when the query uses <c>NoContent</c>.
         /// </summary>
         public bool WithSortKeys { get; init; }
 

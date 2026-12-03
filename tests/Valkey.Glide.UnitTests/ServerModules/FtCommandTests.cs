@@ -156,7 +156,7 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtSearch,
-            ["idx", "*", "NOCONTENT", "WITHSORTKEYS", "SORTBY", "f"],
+            ["idx", "*", "NOCONTENT", "SORTBY", "f"],
             Request.FtSearch("idx", "*", new Ft.SearchOptions { Return = Ft.SearchOptions.NoContent, SortBy = new Ft.SearchSortBy { Field = "f", WithSortKeys = true } }));
 
         CmdAssert.Equal(
