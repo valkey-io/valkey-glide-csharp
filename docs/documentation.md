@@ -18,6 +18,7 @@ This document defines guidelines for documentation in the Valkey GLIDE C# client
 ### Formatting Conventions
 
 - Use `<see cref="..."/>` for all type and member references.
+- When a value is defined by a named constant or static member, reference the member with `<see cref="..."/>` instead of repeating its literal value. For example, write `<see cref="CompressionConfig.MinCompressionSizeLimit"/> bytes` instead of `6 bytes`.
 - Use `<see langword="..." />` for language keywords (`true`, `false`, `null`).
 - Use `<paramref name="..." />` when referring to parameters within descriptions.
 - Use `<br/>` for line breaks within an XML element.
