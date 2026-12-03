@@ -12,6 +12,14 @@ public static class Assertions
     private static readonly TimeSpan ReconnectTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(0.5);
 
+    // Accepted RESP3 result types for each kind of expected value.
+    // TODO #678: Results do not currently report RESP3-only types (e.g. Set, Map, Double, Boolean).
+    private static readonly ResultType[] StringTypes = [ResultType.SimpleString, ResultType.BulkString, ResultType.VerbatimString];
+    private static readonly ResultType[] IntegerTypes = [ResultType.Integer, ResultType.BigInteger];
+    private static readonly ResultType[] ScalarTypes = [.. StringTypes, .. IntegerTypes, ResultType.Double, ResultType.Boolean, ResultType.Null];
+    private static readonly ResultType[] SetTypes = [ResultType.Array, ResultType.Set];
+    private static readonly ResultType[] MapTypes = [ResultType.Array, ResultType.Map];
+
     #endregion
     #region Assert Extensions
 
@@ -20,20 +28,57 @@ public static class Assertions
         #region ValkeyResult Assertions
 
         /// <summary>
-        /// Asserts that the given result is a single value that is equal to the expected string.
+        /// Asserts that the given result is a single integer value that is equal to the expected integer.
+        /// </summary>
+        public static void Equal(long expected, ValkeyResult actual)
+        {
+            Assert.NotNull(actual);
+            Assert.Contains(actual.Resp3Type, IntegerTypes);
+            Assert.Equal(expected, (long)actual);
+        }
+
+        /// <summary>
+        /// Asserts that the given result is an array equal to the expected integers.
+        /// </summary>
+        public static void Equal(long[] expected, ValkeyResult actual)
+        {
+            Assert.NotNull(actual);
+            Assert.Equal(ResultType.Array, actual.Resp3Type);
+
+            var elements = (ValkeyResult[])actual!;
+            Assert.Equal(expected.Length, elements.Length);
+            Assert.All(expected.Zip(elements), pair => Assert.Equal(pair.First, pair.Second));
+        }
+
+        /// <summary>
+        /// Asserts that the given result is a single string value that is equal to the expected string.
         /// </summary>
         public static void Equal(string expected, ValkeyResult actual)
         {
-            Assert.NotNull(actual);
+            Assert.Contains(actual.Resp3Type, StringTypes);
             Assert.Equal(expected, (string?)actual);
         }
 
         /// <summary>
-        /// Asserts that the given result is a single value that is equal to the expected key.
+        /// Asserts that the given result is an array equal to the expected strings.
+        /// </summary>
+        public static void Equal(string[] expected, ValkeyResult actual)
+        {
+            Assert.NotNull(actual);
+            Assert.Equal(ResultType.Array, actual.Resp3Type);
+
+            var elements = (ValkeyResult[])actual!;
+            Assert.Equal(expected.Length, elements.Length);
+            Assert.All(expected.Zip(elements), pair => Assert.Equal(pair.First, pair.Second));
+        }
+
+        /// <summary>
+        /// Asserts that the given result is a single string value that is equal to the expected key.
         /// </summary>
         public static void Equal(ValkeyKey expected, ValkeyResult actual)
         {
             Assert.NotNull(actual);
+            Assert.Contains(actual.Resp3Type, StringTypes);
             Assert.Equal(expected, (ValkeyKey)actual);
         }
 
@@ -43,25 +88,21 @@ public static class Assertions
         public static void Equal(ValkeyValue expected, ValkeyResult actual)
         {
             Assert.NotNull(actual);
+            Assert.Contains(actual.Resp3Type, ScalarTypes);
             Assert.Equal(expected, (ValkeyValue)actual);
         }
 
         /// <summary>
-        /// Asserts that the given result is an array equal to the expected booleans.
+        /// Asserts that the given result is an array equal to the expected values.
         /// </summary>
-        public static void Equal(bool[] expected, ValkeyResult actual)
+        public static void Equal(ValkeyValue[] expected, ValkeyResult actual)
         {
             Assert.NotNull(actual);
-            Assert.Equal(expected, (bool[]?)actual);
-        }
+            Assert.Equal(ResultType.Array, actual.Resp3Type);
 
-        /// <summary>
-        /// Asserts that the given result is an array equal to the expected strings.
-        /// </summary>
-        public static void Equal(string?[] expected, ValkeyResult actual)
-        {
-            Assert.NotNull(actual);
-            Assert.Equal(expected, (string?[]?)actual);
+            var elements = (ValkeyResult[])actual!;
+            Assert.Equal(expected.Length, elements.Length);
+            Assert.All(expected.Zip(elements), pair => Assert.Equal(pair.First, pair.Second));
         }
 
         // TODO #678: Assert that the result is a set (Resp3Type is Set under RESP3).
@@ -71,7 +112,7 @@ public static class Assertions
         public static void Equal(ISet<string> expected, ValkeyResult actual)
         {
             Assert.NotNull(actual);
-            Assert.False(actual.IsNull);
+            Assert.Contains(actual.Resp3Type, SetTypes);
             Assert.EqualIgnoreOrder(expected, ((string?[]?)actual)!.Select(s => s!));
         }
 
@@ -82,7 +123,7 @@ public static class Assertions
         public static void Equal(Dictionary<string, string> expected, ValkeyResult actual)
         {
             Assert.NotNull(actual);
-            Assert.False(actual.IsNull);
+            Assert.Contains(actual.Resp3Type, MapTypes);
             Assert.Equal(expected, actual.ToDictionary(StringComparer.Ordinal).ToDictionary(kv => kv.Key, kv => (string)kv.Value!));
         }
 
