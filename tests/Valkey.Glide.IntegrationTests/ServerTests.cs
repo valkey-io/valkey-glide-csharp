@@ -65,7 +65,8 @@ public class ServerTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestStandaloneConnections), MemberType = typeof(TestConfiguration))]
     public async Task ClientKillAsync_ByAddress_KillsClient(ConnectionMultiplexer conn)
     {
-        var target = ConnectionMultiplexer.Connect(conn.RawConfig).GetServers().First();
+        await using var multiplexer = await ConnectionMultiplexer.ConnectAsync(conn.RawConfig);
+        var target = multiplexer.GetServers().First();
         var targetId = await target.ClientIdAsync();
 
         // TODO #414: Update to use ClientInfoAsync() once available on IServer.
@@ -96,7 +97,8 @@ public class ServerTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestStandaloneConnections), MemberType = typeof(TestConfiguration))]
     public async Task ClientKillAsync_ById_KillsClient(ConnectionMultiplexer conn)
     {
-        var server = conn.GetServers().First();
+        await using var multiplexer = await ConnectionMultiplexer.ConnectAsync(conn.RawConfig);
+        var server = multiplexer.GetServers().First();
         var id = await server.ClientIdAsync();
 
         Assert.Equal(1, await server.ClientKillAsync(id: id, skipMe: false));
@@ -106,7 +108,8 @@ public class ServerTests(TestConfiguration config)
     [MemberData(nameof(TestConfiguration.TestStandaloneConnections), MemberType = typeof(TestConfiguration))]
     public async Task ClientKillAsync_WithFilterId_KillsClient(ConnectionMultiplexer conn)
     {
-        var server = conn.GetServers().First();
+        await using var multiplexer = await ConnectionMultiplexer.ConnectAsync(conn.RawConfig);
+        var server = multiplexer.GetServers().First();
         var id = await server.ClientIdAsync();
 
         var filter = new ClientKillFilter().WithId(id).WithSkipMe(false);
