@@ -6,7 +6,6 @@ using Valkey.Glide.TestUtils;
 
 using static Valkey.Glide.ConnectionConfiguration;
 using static Valkey.Glide.Errors;
-using static Valkey.Glide.TestUtils.Assertions;
 using static Valkey.Glide.TestUtils.Data;
 
 namespace Valkey.Glide.IntegrationTests;
@@ -99,7 +98,7 @@ public class TlsTests(ServerFixture serverFixture, TlsServerFixture tlsServerFix
             .Build();
 
         await using var client = await GlideClusterClient.CreateClient(config);
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
     }
 
     [Fact]
@@ -115,7 +114,7 @@ public class TlsTests(ServerFixture serverFixture, TlsServerFixture tlsServerFix
             .Build();
 
         await using var client = await GlideClusterClient.CreateClient(config);
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
     }
 
     [Fact]
@@ -131,7 +130,7 @@ public class TlsTests(ServerFixture serverFixture, TlsServerFixture tlsServerFix
             .Build();
 
         await using var client = await GlideClusterClient.CreateClient(config);
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
     }
 
     [Fact]
@@ -163,7 +162,7 @@ public class TlsTests(ServerFixture serverFixture, TlsServerFixture tlsServerFix
             .Build();
 
         await using var client = await GlideClusterClient.CreateClient(config);
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
     }
 
     #endregion
@@ -250,7 +249,7 @@ public class TlsTests(ServerFixture serverFixture, TlsServerFixture tlsServerFix
             .Build();
 
         await using var client = await GlideClient.CreateClient(config);
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
     }
 
     [Fact]
@@ -266,7 +265,7 @@ public class TlsTests(ServerFixture serverFixture, TlsServerFixture tlsServerFix
             .Build();
 
         await using var client = await GlideClient.CreateClient(config);
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
     }
 
     [Fact]
@@ -282,7 +281,7 @@ public class TlsTests(ServerFixture serverFixture, TlsServerFixture tlsServerFix
             .Build();
 
         await using var client = await GlideClient.CreateClient(config);
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
     }
 
     [Fact]
@@ -314,7 +313,7 @@ public class TlsTests(ServerFixture serverFixture, TlsServerFixture tlsServerFix
             .Build();
 
         await using var client = await GlideClient.CreateClient(config);
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
     }
 
     #endregion

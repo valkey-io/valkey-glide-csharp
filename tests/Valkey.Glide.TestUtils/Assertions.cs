@@ -12,101 +12,218 @@ public static class Assertions
     private static readonly TimeSpan ReconnectTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(0.5);
 
+    // Accepted RESP3 result types for each kind of expected value.
+    // TODO #678: Results do not currently report RESP3-only types (e.g. Set, Map, Double, Boolean).
+    private static readonly ResultType[] StringTypes = [ResultType.SimpleString, ResultType.BulkString, ResultType.VerbatimString];
+    private static readonly ResultType[] IntegerTypes = [ResultType.Integer, ResultType.BigInteger];
+    private static readonly ResultType[] ScalarTypes = [.. StringTypes, .. IntegerTypes, ResultType.Double, ResultType.Boolean, ResultType.Null];
+    private static readonly ResultType[] SetTypes = [ResultType.Array, ResultType.Set];
+    private static readonly ResultType[] MapTypes = [ResultType.Array, ResultType.Map];
+
     #endregion
-    #region Collection Assertions
+    #region Assert Extensions
 
-    /// <summary>
-    /// Asserts that the given collections contain equal elements with equal multiplicities, in any order.
-    /// </summary>
-    /// <typeparam name="T">The element type.</typeparam>
-    /// <param name="expected">The expected elements.</param>
-    /// <param name="actual">The actual elements.</param>
-    public static void AssertEqualIgnoreOrder<T>(IEnumerable<T> expected, IEnumerable<T> actual)
+    extension(Assert)
     {
-        List<T> unexpected = [.. actual];
-        List<T> missing = [];
+        #region ValkeyResult Assertions
 
-        foreach (var item in expected)
+        /// <summary>
+        /// Asserts that the given result is a single integer value that is equal to the expected integer.
+        /// </summary>
+        public static void Equal(long expected, ValkeyResult actual)
         {
-            if (!unexpected.Remove(item))
+            Assert.NotNull(actual);
+            Assert.Contains(actual.Resp3Type, IntegerTypes);
+            Assert.Equal(expected, (long)actual);
+        }
+
+        /// <summary>
+        /// Asserts that the given result is an array equal to the expected integers.
+        /// </summary>
+        public static void Equal(long[] expected, ValkeyResult actual)
+            => EqualElements(expected, actual, Assert.Equal);
+
+        /// <summary>
+        /// Asserts that the given result is a single string value that is equal to the expected string.
+        /// </summary>
+        public static void Equal(string expected, ValkeyResult actual)
+        {
+            Assert.NotNull(actual);
+            Assert.Contains(actual.Resp3Type, StringTypes);
+            Assert.Equal(expected, (string?)actual);
+        }
+
+        /// <summary>
+        /// Asserts that the given result is an array equal to the expected strings.
+        /// </summary>
+        public static void Equal(string[] expected, ValkeyResult actual)
+            => EqualElements(expected, actual, Assert.Equal);
+
+        /// <summary>
+        /// Asserts that the given result is a single string value that is equal to the expected key.
+        /// </summary>
+        public static void Equal(ValkeyKey expected, ValkeyResult actual)
+        {
+            Assert.NotNull(actual);
+            Assert.Contains(actual.Resp3Type, StringTypes);
+            Assert.Equal(expected, (ValkeyKey)actual);
+        }
+
+        /// <summary>
+        /// Asserts that the given result is a single value that is equal to the expected value.
+        /// </summary>
+        public static void Equal(ValkeyValue expected, ValkeyResult actual)
+        {
+            Assert.NotNull(actual);
+            Assert.Contains(actual.Resp3Type, ScalarTypes);
+            Assert.Equal(expected, (ValkeyValue)actual);
+        }
+
+        /// <summary>
+        /// Asserts that the given result is an array equal to the expected values.
+        /// </summary>
+        public static void Equal(ValkeyValue[] expected, ValkeyResult actual)
+            => EqualElements(expected, actual, Assert.Equal);
+
+        // TODO #678: Assert that the result is a set (Resp3Type is Set under RESP3).
+        /// <summary>
+        /// Asserts that the given result is an array containing exactly the expected strings, in any order.
+        /// </summary>
+        public static void Equal(ISet<string> expected, ValkeyResult actual)
+        {
+            Assert.NotNull(actual);
+            Assert.Contains(actual.Resp3Type, SetTypes);
+            Assert.EqualIgnoreOrder(expected, ((string?[]?)actual)!.Select(s => s!));
+        }
+
+        // TODO #678: Assert that the result is a map (Resp3Type is Map under RESP3).
+        /// <summary>
+        /// Asserts that the given result is a map equal to the expected string dictionary.
+        /// </summary>
+        public static void Equal(Dictionary<string, string> expected, ValkeyResult actual)
+        {
+            Assert.NotNull(actual);
+            Assert.Contains(actual.Resp3Type, MapTypes);
+            Assert.Equal(expected, actual.ToDictionary(StringComparer.Ordinal).ToDictionary(kv => kv.Key, kv => (string)kv.Value!));
+        }
+
+        #endregion
+        #region Collection Assertions
+
+        /// <summary>
+        /// Asserts that the given collections contain equal elements with equal multiplicities, in any order.
+        /// </summary>
+        /// <typeparam name="T">The element type.</typeparam>
+        /// <param name="expected">The expected elements.</param>
+        /// <param name="actual">The actual elements.</param>
+        public static void EqualIgnoreOrder<T>(IEnumerable<T> expected, IEnumerable<T> actual)
+        {
+            List<T> unexpected = [.. actual];
+            List<T> missing = [.. expected.Where(item => !unexpected.Remove(item))];
+
+            if (missing.Count > 0 || unexpected.Count > 0)
             {
-                missing.Add(item);
+                Assert.Fail(
+                    "Collections differ (ignoring order).\n" +
+                        $"Missing:    [{string.Join(", ", missing)}]\n" +
+                        $"Unexpected: [{string.Join(", ", unexpected)}]");
             }
         }
 
-        if (missing.Count > 0 || unexpected.Count > 0)
+        #endregion
+        #region Server Assertions
+
+        /// <summary>
+        /// Asserts that the given server is connected.
+        /// </summary>
+        /// <param name="server">The server to test.</param>
+        public static async Task ConnectedAsync(IServer server)
+            => Assert.True(await server.PingAsync() > TimeSpan.Zero);
+
+        /// <summary>
+        /// Asserts that the given server connection reconnects within the timeout.
+        /// </summary>
+        /// <param name="server">The server to test.</param>
+        public static async Task ReconnectedAsync(IServer server)
         {
-            Assert.Fail(
-                "Collections differ (ignoring order).\n" +
-                    $"Missing:    [{string.Join(", ", missing)}]\n" +
-                    $"Unexpected: [{string.Join(", ", unexpected)}]");
+            using CancellationTokenSource cts = new(ReconnectTimeout);
+            while (!cts.Token.IsCancellationRequested)
+            {
+                try
+                {
+                    await Assert.ConnectedAsync(server);
+                    return;
+                }
+                catch when (!cts.Token.IsCancellationRequested)
+                {
+                    await Task.Delay(RetryInterval);
+                }
+            }
+
+            Assert.Fail("Reconnection failed.");
         }
+
+        #endregion
+        #region Database Assertions
+
+        /// <summary>
+        /// Asserts that the given database is connected.
+        /// </summary>
+        /// <param name="database">The database to test.</param>
+        public static async Task ConnectedAsync(IDatabaseAsync database)
+            => Assert.True(await database.PingAsync() > TimeSpan.Zero);
+
+        #endregion
+        #region Client Assertions
+
+        /// <summary>
+        /// Asserts that the given client is connected.
+        /// </summary>
+        /// <param name="client">The client to test.</param>
+        public static async Task ConnectedAsync(BaseClient client)
+            => Assert.Equal("PONG", await client.PingAsync());
+
+        /// <summary>
+        /// Asserts that the given client reconnects within the timeout.
+        /// </summary>
+        /// <param name="client">The client to test.</param>
+        public static async Task ReconnectedAsync(BaseClient client)
+        {
+            using CancellationTokenSource cts = new(ReconnectTimeout);
+            while (!cts.Token.IsCancellationRequested)
+            {
+                try
+                {
+                    await Assert.ConnectedAsync(client);
+                    return;
+                }
+                catch when (!cts.Token.IsCancellationRequested)
+                {
+                    await Task.Delay(RetryInterval);
+                }
+            }
+
+            Assert.Fail("Reconnection failed.");
+        }
+
+        #endregion
     }
 
     #endregion
-    #region Server Assertions
+    #region Helpers
 
     /// <summary>
-    /// Asserts that the given server is connected.
+    /// Asserts that the given result is an array with the same number of elements as expected,
+    /// and that each element satisfies the given equality assertion.
     /// </summary>
-    /// <param name="server">The server to test.</param>
-    public static async Task AssertConnected(IServer server)
-        => Assert.True(await server.PingAsync() > TimeSpan.Zero);
-
-    /// <summary>
-    /// Asserts that the given server connection reconnects within the timeout.
-    /// </summary>
-    /// <param name="server">The server to test.</param>
-    public static async Task AssertReconnected(IServer server)
+    private static void EqualElements<T>(T[] expected, ValkeyResult actual, Action<T, ValkeyResult> equal)
     {
-        using CancellationTokenSource cts = new(ReconnectTimeout);
-        while (!cts.Token.IsCancellationRequested)
-        {
-            try
-            {
-                await AssertConnected(server);
-                return;
-            }
-            catch when (!cts.Token.IsCancellationRequested)
-            {
-                await Task.Delay(RetryInterval);
-            }
-        }
+        Assert.NotNull(actual);
+        Assert.Equal(ResultType.Array, actual.Resp3Type);
 
-        Assert.Fail("Reconnection failed.");
-    }
-
-    #endregion
-    #region Client Assertions
-
-    /// <summary>
-    /// Asserts that the given client is connected.
-    /// </summary>
-    /// <param name="client">The client to test.</param>
-    public static async Task AssertConnected(BaseClient client)
-        => Assert.Equal("PONG", await client.PingAsync());
-
-    /// <summary>
-    /// Asserts that the given client reconnects within the timeout.
-    /// </summary>
-    /// <param name="client">The client to test.</param>
-    public static async Task AssertReconnected(BaseClient client)
-    {
-        using CancellationTokenSource cts = new(ReconnectTimeout);
-        while (!cts.Token.IsCancellationRequested)
-        {
-            try
-            {
-                await AssertConnected(client);
-                return;
-            }
-            catch when (!cts.Token.IsCancellationRequested)
-            {
-                await Task.Delay(RetryInterval);
-            }
-        }
-
-        Assert.Fail("Reconnection failed.");
+        var elements = (ValkeyResult[])actual!;
+        Assert.Equal(expected.Length, elements.Length);
+        Assert.All(expected.Zip(elements), pair => equal(pair.First, pair.Second));
     }
 
     #endregion

@@ -5,7 +5,6 @@ using System.Net;
 using Valkey.Glide.TestUtils;
 
 using static Valkey.Glide.Errors;
-using static Valkey.Glide.TestUtils.Assertions;
 using static Valkey.Glide.TestUtils.Constants;
 using static Valkey.Glide.TestUtils.Data;
 
@@ -59,7 +58,7 @@ public class DnsTests(DnsTestsFixture fixture) : IClassFixture<DnsTestsFixture>
         var host = useTls ? HostnameTls : HostnameNoTls;
         await using var client = await server.CreateClientAsync(host);
 
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
     }
 
     [Theory]

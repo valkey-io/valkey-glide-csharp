@@ -1134,6 +1134,21 @@ public abstract class ConnectionConfiguration
             set => Config.RefreshTopologyFromInitialNodes = value;
         }
 
+        // TODO valkey-io/valkey-glide-docs#411: Link the docs page once published.
+        /// <summary>
+        /// Configures whether Valkey search commands are routed to a random slot, eligible for replicas,
+        /// instead of the index's slot.
+        /// Requires the valkey-search coordinator on every shard.<br />
+        /// If not set, a default value of <c>false</c> will be used.
+        /// </summary>
+        /// <seealso href="https://valkey.io/commands/ft.search/">Valkey commands – FT.SEARCH</seealso>
+        /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
+        public bool UseSearchCoordinator
+        {
+            get => Config.UseSearchCoordinator;
+            set => Config.UseSearchCoordinator = value;
+        }
+
         /// <summary>
         /// Complete the configuration with given settings.
         /// </summary>
@@ -1143,6 +1158,13 @@ public abstract class ConnectionConfiguration
         public ClusterClientConfigurationBuilder WithRefreshTopologyFromInitialNodes(bool refreshTopologyFromInitialNodes)
         {
             RefreshTopologyFromInitialNodes = refreshTopologyFromInitialNodes;
+            return this;
+        }
+
+        /// <inheritdoc cref="UseSearchCoordinator" />
+        public ClusterClientConfigurationBuilder WithSearchCoordinator(bool useSearchCoordinator = true)
+        {
+            UseSearchCoordinator = useSearchCoordinator;
             return this;
         }
 
@@ -1218,6 +1240,7 @@ public abstract class ConnectionConfiguration
         public string? ClientInfoTag;
         public bool LazyConnect;
         public bool RefreshTopologyFromInitialNodes;
+        public bool UseSearchCoordinator;
         public BasePubSubSubscriptionConfig? PubSubSubscriptions;
         public uint? PubSubReconciliationIntervalMs;
         public CompressionConfig? CompressionConfig;
@@ -1268,6 +1291,7 @@ public abstract class ConnectionConfiguration
             ClientName,
             LazyConnect,
             RefreshTopologyFromInitialNodes,
+            UseSearchCoordinator,
             PubSubSubscriptions,
             PubSubReconciliationIntervalMs,
             CompressionConfig?.ToFfi(),

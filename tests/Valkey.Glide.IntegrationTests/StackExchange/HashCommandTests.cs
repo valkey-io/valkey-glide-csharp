@@ -1,6 +1,6 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
-using static Valkey.Glide.TestUtils.Assertions;
+using Valkey.Glide.TestUtils;
 
 namespace Valkey.Glide.IntegrationTests.StackExchange;
 
@@ -502,7 +502,7 @@ public class HashCommandTests(TestConfiguration config)
         _ = await db.HashSetAsync(key, "field2", "value2", When.Always);
 
         var entries = await db.HashGetAllAsync(key);
-        AssertEqualIgnoreOrder([new("field1", "value1"), new("field2", "value2")], entries);
+        Assert.EqualIgnoreOrder([new("field1", "value1"), new("field2", "value2")], entries);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -575,7 +575,7 @@ public class HashCommandTests(TestConfiguration config)
         _ = await db.HashSetAsync(key, "field2", "value2", When.Always);
 
         var keys = await db.HashKeysAsync(key);
-        AssertEqualIgnoreOrder(["field1", "field2"], keys);
+        Assert.EqualIgnoreOrder(["field1", "field2"], keys);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -731,7 +731,7 @@ public class HashCommandTests(TestConfiguration config)
         _ = await db.HashSetAsync(key, "field2", "value2", When.Always);
 
         var values = await db.HashValuesAsync(key);
-        AssertEqualIgnoreOrder(["value1", "value2"], values);
+        Assert.EqualIgnoreOrder(["value1", "value2"], values);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]

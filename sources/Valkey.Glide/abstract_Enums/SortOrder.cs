@@ -42,4 +42,17 @@ internal static class SortOrderExtensions
         SortOrder.Descending => Order.Descending,
         _ => throw new ArgumentOutOfRangeException(nameof(sortOrder)),
     };
+
+    /// <summary>
+    /// Converts to command arguments.
+    /// </summary>
+    /// <param name="sortOrder">The sort order to convert.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="sortOrder"/> is not a supported <see cref="SortOrder"/> value.</exception>
+    internal static GlideString[] ToArgs(this SortOrder sortOrder) => sortOrder switch
+    {
+        SortOrder.Default => [],
+        SortOrder.Ascending => [ValkeyLiterals.ASC],
+        SortOrder.Descending => [ValkeyLiterals.DESC],
+        _ => throw new ArgumentOutOfRangeException(nameof(sortOrder)),
+    };
 }

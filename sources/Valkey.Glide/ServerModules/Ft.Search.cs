@@ -132,6 +132,17 @@ public static partial class Ft
         /// </summary>
         public bool Verbatim { get; init; }
 
+        /// <summary>
+        /// Restricts results to the given keys, or <see langword="null"/> for no restriction (<c>INKEYS</c>).
+        /// </summary>
+        public IEnumerable<ValkeyKey>? InKeys { get; init; }
+
+        /// <summary>
+        /// Whether to return each document's relevance score (<c>WITHSCORES</c>).
+        /// The score is populated in <see cref="SearchDocument.Score"/>.
+        /// </summary>
+        public bool WithScores { get; init; }
+
         #endregion
     }
 
@@ -251,11 +262,13 @@ public static partial class Ft
         internal SearchDocument(
             ValkeyKey key,
             IDictionary<ValkeyValue, ValkeyValue> fields,
-            ValkeyValue sortKey = default)
+            ValkeyValue sortKey = default,
+            double? score = null)
         {
             Key = key;
             Fields = fields;
             SortKey = sortKey;
+            Score = score;
         }
 
         /// <summary>
@@ -269,10 +282,14 @@ public static partial class Ft
         public IDictionary<ValkeyValue, ValkeyValue> Fields { get; }
 
         /// <summary>
-        /// The sort key value returned when <c>WITHSORTKEYS</c> is specified,
-        /// or <see cref="ValkeyValue.Null"/>.
+        /// The document's sort key, or <see cref="ValkeyValue.Null"/> if <see cref="SearchSortBy.WithSortKeys"/> is not set.
         /// </summary>
         public ValkeyValue SortKey { get; }
+
+        /// <summary>
+        /// The document's relevance score, or <see langword="null"/> if <see cref="SearchOptions.WithScores"/> is not set.
+        /// </summary>
+        public double? Score { get; }
     }
 
     #endregion

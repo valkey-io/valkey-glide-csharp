@@ -2,8 +2,6 @@
 
 using Valkey.Glide.TestUtils;
 
-using static Valkey.Glide.TestUtils.Assertions;
-
 namespace Valkey.Glide.IntegrationTests;
 
 // IAM authentication requires TLS (valkey-io/valkey-glide#7023).
@@ -23,11 +21,11 @@ public class IamAuthTests(TlsServerFixture tlsServerFixture) : IClassFixture<Tls
 
         await using var client = await GlideClient.CreateClient(config);
 
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
 
         // Verify connection after token refresh
         await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
     }
 
     [Fact]
@@ -41,7 +39,7 @@ public class IamAuthTests(TlsServerFixture tlsServerFixture) : IClassFixture<Tls
         await using var client = await GlideClusterClient.CreateClient(config);
 
         // Verify connection
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
 
         // Verify RefreshIamTokenAsync()
         await client.RefreshIamTokenAsync();
@@ -68,7 +66,7 @@ public class IamAuthTests(TlsServerFixture tlsServerFixture) : IClassFixture<Tls
         await using var client = await GlideClient.CreateClient(config);
 
         // Verify initial connection
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
 
         // Verify RefreshIamTokenAsync()
         await client.RefreshIamTokenAsync();
@@ -93,7 +91,7 @@ public class IamAuthTests(TlsServerFixture tlsServerFixture) : IClassFixture<Tls
         await using var client = await GlideClusterClient.CreateClient(config);
 
         // Verify initial connection
-        await AssertConnected(client);
+        await Assert.ConnectedAsync(client);
 
         // Wait for automatic token refresh (3 seconds to ensure refresh happens)
         await Task.Delay(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
