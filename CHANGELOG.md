@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Valkey Search 1.3 commands and options, including hybrid search and cursor paging (#620)
+- `FT.AGGREGATE` reducers for approximate distinct counts and quantiles (#708)
 
 ## 1.3.0
 

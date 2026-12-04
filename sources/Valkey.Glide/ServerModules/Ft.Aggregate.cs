@@ -66,6 +66,16 @@ public static partial class Ft
         /// Returns a random sample of the values of an expression (<c>RANDOM_SAMPLE</c>).
         /// </summary>
         RandomSample,
+
+        /// <summary>
+        /// Returns the approximate number of distinct values of an expression (<c>COUNT_DISTINCTISH</c>).
+        /// </summary>
+        CountDistinctish,
+
+        /// <summary>
+        /// Returns an approximation of the value at a given quantile of an expression (<c>QUANTILE</c>).
+        /// </summary>
+        Quantile,
     }
 
     #endregion
@@ -237,6 +247,8 @@ public static partial class Ft
             ReducerFunction.ToList => ValkeyLiterals.TOLIST,
             ReducerFunction.FirstValue => ValkeyLiterals.FIRST_VALUE,
             ReducerFunction.RandomSample => ValkeyLiterals.RANDOM_SAMPLE,
+            ReducerFunction.CountDistinctish => ValkeyLiterals.COUNT_DISTINCTISH,
+            ReducerFunction.Quantile => ValkeyLiterals.QUANTILE,
             _ => throw new ArgumentOutOfRangeException(nameof(function)),
         };
 
@@ -307,7 +319,6 @@ public static partial class Ft
     public sealed class AggregateReducer
     {
         // TODO #685: Remove ReducerFunction and the public Function, Expressions and Name in the next major release.
-        // TODO #686: Add the COUNT_DISTINCTISH and QUANTILE reducers.
         /// <summary>
         /// The reduction function to apply (<c>REDUCE</c>).
         /// </summary>
@@ -337,6 +348,15 @@ public static partial class Ft
         /// <returns>The reducer.</returns>
         public static AggregateReducer CountDistinct(ValkeyValue expression)
             => new() { Function = ReducerFunction.CountDistinct, Expressions = [expression] };
+
+        /// <summary>
+        /// Creates a reducer that returns the approximate number of distinct values of an expression
+        /// (<c>COUNT_DISTINCTISH</c>), using less memory than <see cref="CountDistinct"/> for large groups.
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer CountDistinctish(ValkeyValue expression)
+            => new() { Function = ReducerFunction.CountDistinctish, Expressions = [expression] };
 
         /// <summary>
         /// Creates a reducer that sums the values of an expression (<c>SUM</c>).
@@ -377,6 +397,15 @@ public static partial class Ft
         /// <returns>The reducer.</returns>
         public static AggregateReducer Stddev(ValkeyValue expression)
             => new() { Function = ReducerFunction.Stddev, Expressions = [expression] };
+
+        /// <summary>
+        /// Creates a reducer that returns an approximation of the value at the given quantile of an expression (<c>QUANTILE</c>).
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <param name="quantile">The quantile, from 0 (the smallest value) to 1 (the largest).</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer Quantile(ValkeyValue expression, double quantile)
+            => new() { Function = ReducerFunction.Quantile, Expressions = [expression, quantile] };
 
         /// <summary>
         /// Creates a reducer that returns all values of an expression as a list (<c>TOLIST</c>).
