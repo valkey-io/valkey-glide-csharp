@@ -330,6 +330,16 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtAggregate,
+            ["idx", "*", "GROUPBY", "1", "@c", "REDUCE", "COUNT_DISTINCTISH", "1", "@color", "AS", "colors"],
+            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { Clauses = [new Ft.AggregateGroupBy { Fields = ["@c"], Reducers = [Ft.AggregateReducer.CountDistinctish("@color").As("colors")] }] }));
+
+        CmdAssert.Equal(
+            RequestType.FtAggregate,
+            ["idx", "*", "GROUPBY", "1", "@c", "REDUCE", "QUANTILE", "2", "@price", "0.25", "AS", "p25"],
+            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { Clauses = [new Ft.AggregateGroupBy { Fields = ["@c"], Reducers = [Ft.AggregateReducer.Quantile("@price", 0.25).As("p25")] }] }));
+
+        CmdAssert.Equal(
+            RequestType.FtAggregate,
             ["idx", "*", "WITHCURSOR"],
             Request.FtAggregateWithCursor("idx", "*", new Ft.AggregateOptions(), new Ft.CursorOptions()));
     }
@@ -507,6 +517,8 @@ public class FtCommandTests
         Assert.Equal(Ft.ReducerFunction.ToList, Ft.AggregateReducer.ToList("@f").Function);
         Assert.Equal(Ft.ReducerFunction.FirstValue, Ft.AggregateReducer.FirstValue("@f").Function);
         Assert.Equal(Ft.ReducerFunction.RandomSample, Ft.AggregateReducer.RandomSample("@f", 10).Function);
+        Assert.Equal(Ft.ReducerFunction.CountDistinctish, Ft.AggregateReducer.CountDistinctish("@f").Function);
+        Assert.Equal(Ft.ReducerFunction.Quantile, Ft.AggregateReducer.Quantile("@f", 0.5).Function);
     }
 
     [Fact]
