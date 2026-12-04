@@ -40,7 +40,7 @@ public class StandaloneClientTests(TestConfiguration config)
 
         var dump = (await client.CustomCommand(["DUMP", key1]) as GlideString)!;
 
-        Assert.Equal("OK", await client.CustomCommand(["RESTORE", key2, "0", dump!]));
+        Assert.Ok(await client.CustomCommand(["RESTORE", key2, "0", dump!]));
         ValkeyValue retrievedValue = await client.GetAsync(key2);
         Assert.Equal(value, retrievedValue.ToString());
 

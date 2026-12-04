@@ -2,6 +2,7 @@
 
 using Valkey.Glide.Pipeline;
 using Valkey.Glide.ServerModules;
+using Valkey.Glide.TestUtils;
 
 namespace Valkey.Glide.IntegrationTests.ServerModules;
 
@@ -42,7 +43,7 @@ public class JsonBatchTests(TestConfiguration config)
 
             Assert.NotNull(results);
             Assert.Equal(5, results.Length);
-            Assert.Equal("OK", results[0]?.ToString());
+            Assert.Ok(results[0]);
             // Get returns the full JSON document
             Assert.Contains("John", results[1]?.ToString());
             Assert.Contains("30", results[1]?.ToString());
@@ -415,8 +416,8 @@ public class JsonBatchTests(TestConfiguration config)
 
             Assert.NotNull(results);
             Assert.Equal(4, results.Length);
-            Assert.Equal("OK", results[0]?.ToString());
-            Assert.Equal("OK", results[1]?.ToString());
+            Assert.Ok(results[0]);
+            Assert.Ok(results[1]);
             Assert.Null(results[2]); // NX fails because key exists
             // Final value should have a=2 (updated by XX)
             Assert.Contains("2", results[3]?.ToString());
@@ -573,7 +574,7 @@ public class JsonBatchTests(TestConfiguration config)
 
             Assert.NotNull(results);
             Assert.Equal(5, results.Length);
-            Assert.Equal("OK", results[0]?.ToString());
+            Assert.Ok(results[0]);
             // Each increment returns [1], [2], [3]
             Assert.Contains("1", results[1]?.ToString());
             Assert.Contains("2", results[2]?.ToString());
@@ -615,7 +616,7 @@ public class JsonBatchTests(TestConfiguration config)
 
             Assert.NotNull(results);
             Assert.Equal(4, results.Length);
-            Assert.Equal("OK", results[0]?.ToString());
+            Assert.Ok(results[0]);
             // Get returns the full JSON document
             Assert.Contains("John", results[1]?.ToString());
             Assert.Contains("30", results[1]?.ToString());
