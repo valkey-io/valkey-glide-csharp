@@ -57,43 +57,43 @@ internal interface IBatchStringCommands
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.GetSetExpiryAsync(ValkeyKey, ValkeyValue, SetExpiryOptions)" /></returns>
     IBatch GetSetExpiry(ValkeyKey key, ValkeyValue value, SetExpiryOptions expiry);
 
-    /// <inheritdoc cref="IBaseClient.GetRangeAsync(ValkeyKey, long, long)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.GetRangeAsync(ValkeyKey, long, long)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.GetRangeAsync(ValkeyKey, long, long)" /></returns>
     IBatch GetRange(ValkeyKey key, long start, long end);
 
-    /// <inheritdoc cref="IBaseClient.SetRangeAsync(ValkeyKey, long, ValkeyValue)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.SetRangeAsync(ValkeyKey, long, ValkeyValue)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.SetRangeAsync(ValkeyKey, long, ValkeyValue)" /></returns>
     IBatch SetRange(ValkeyKey key, long offset, ValkeyValue value);
 
-    /// <inheritdoc cref="IBaseClient.LengthAsync(ValkeyKey)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.LengthAsync(ValkeyKey)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.LengthAsync(ValkeyKey)" /></returns>
     IBatch Length(ValkeyKey key);
 
-    /// <inheritdoc cref="IBaseClient.AppendAsync(ValkeyKey, ValkeyValue)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.AppendAsync(ValkeyKey, ValkeyValue)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.AppendAsync(ValkeyKey, ValkeyValue)" /></returns>
     IBatch Append(ValkeyKey key, ValkeyValue value);
 
-    /// <inheritdoc cref="IBaseClient.DecrementAsync(ValkeyKey, long)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.DecrementAsync(ValkeyKey, long)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.DecrementAsync(ValkeyKey, long)" /></returns>
     IBatch Decrement(ValkeyKey key, long value = 1);
 
-    /// <inheritdoc cref="IBaseClient.DecrementAsync(ValkeyKey, double)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.DecrementAsync(ValkeyKey, double)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.DecrementAsync(ValkeyKey, double)" /></returns>
     IBatch Decrement(ValkeyKey key, double value);
 
-    /// <inheritdoc cref="IBaseClient.DeleteAsync(ValkeyKey, DeleteCondition)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.DeleteAsync(ValkeyKey, DeleteCondition)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.DeleteAsync(ValkeyKey, DeleteCondition)" /></returns>
     IBatch Delete(ValkeyKey key, DeleteCondition condition);
 
-    /// <inheritdoc cref="IBaseClient.DeleteIfEqualAsync(ValkeyKey, ValkeyValue)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.DeleteIfEqualAsync(ValkeyKey, ValkeyValue)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.DeleteIfEqualAsync(ValkeyKey, ValkeyValue)" /></returns>
     IBatch DeleteIfEqual(ValkeyKey key, ValkeyValue value);
 
-    /// <inheritdoc cref="IBaseClient.IncrementAsync(ValkeyKey, long)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.IncrementAsync(ValkeyKey, long)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.IncrementAsync(ValkeyKey, long)" /></returns>
     IBatch Increment(ValkeyKey key, long value = 1);
 
-    /// <inheritdoc cref="IBaseClient.IncrementAsync(ValkeyKey, double)" path="/*[not(self::remarks) and not(self::returns)]" />
+    /// <inheritdoc cref="IBaseClient.IncrementAsync(ValkeyKey, double)" path="/*[not(self::returns)]" />
     /// <returns>Command Response - <inheritdoc cref="IBaseClient.IncrementAsync(ValkeyKey, double)" /></returns>
     IBatch Increment(ValkeyKey key, double value);
 
