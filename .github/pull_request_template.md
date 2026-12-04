@@ -5,7 +5,7 @@ Thanks for contributing to Valkey GLIDE!
 
 Please make sure you are aware of our [contributing guidelines](https://github.com/valkey-io/valkey-glide-csharp/blob/main/CONTRIBUTING.md).
 
-The pull request title becomes the release notes entry: use `type(scope): description` with a lowercase type.
+The pull request title becomes the release notes entry: use `type(scope): description` with a lowercase type. For a breaking change, add `!` after the type or scope.
 -->
 
 ## Summary
