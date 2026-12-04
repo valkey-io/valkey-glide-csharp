@@ -3,6 +3,7 @@
 using System.Text.Json;
 
 using Valkey.Glide.ServerModules;
+using Valkey.Glide.TestUtils;
 
 using static Valkey.Glide.Internals.FFI;
 
@@ -465,6 +466,11 @@ public class FtCommandTests
         Assert.Equal(
             ["COMBINE", "FUNCTION", "2", "EXPR", "@ss + @vs"],
             new Ft.HybridFunction { Expression = "@ss + @vs" }.ToArgs());
+
+        Assert.Equal(
+            ["red", new byte[] { 0xFF }],
+            Request.FtHybrid("idx", new Ft.HybridOptions { Search = "*", Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$qv" } })
+                .Converter(new object[] { new Dictionary<GlideString, object> { ["colors"] = new object[] { (GlideString)"red", new GlideString([0xFF]) } } })[0]["colors"]);
     }
 
     [Fact]
@@ -659,15 +665,23 @@ public class FtCommandTests
     {
         object[] reply =
         [
-            new object[] { new Dictionary<GlideString, object> { [(GlideString)"k"] = (GlideString)"v" } },
+            new object[]
+            {
+                new Dictionary<GlideString, object>
+                {
+                    [(GlideString)"k"] = (GlideString)"v",
+                    [(GlideString)"colors"] = new object[] { (GlideString)"red", new GlideString([0xFF]) },
+                },
+            },
             42L,
         ];
 
         var result = Request.FtAggregateWithCursor("idx", "*", null, new Ft.CursorOptions()).Converter(reply)!;
-
         Assert.False(result.Cursor.IsFinished);
-        _ = Assert.Single(result.Rows);
-        Assert.Equal("v", result.Rows[0]["k"].ToString());
+
+        var row = Assert.Single(result.Rows);
+        Assert.Equal("v", row["k"]);
+        Assert.Equal(["red", new byte[] { 0xFF }], row["colors"]);
     }
 
     [Fact]
