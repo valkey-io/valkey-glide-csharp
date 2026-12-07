@@ -31,8 +31,12 @@ runs:
           shell: bash
           if: "${{ inputs.os == 'ubuntu' }}"
           run: |
-              sudo apt update -y
-              sudo apt install -y git gcc pkg-config openssl libssl-dev
+              # Runs apt-get with a 5-minute limit and kills it 30 seconds
+              # later if it hasn't exited. Retries once if it fails or times out.
+              apt_get() { sudo timeout -k 30s 5m apt-get "$@" || sudo timeout -k 30s 5m apt-get "$@"; }
+
+              apt_get update -y
+              apt_get install -y git gcc pkg-config openssl libssl-dev
 
         - name: Install software dependencies for Amazon-Linux
           shell: bash
