@@ -224,7 +224,8 @@ public class PubSubThreadSafetyTests
 
         // Assert - Both resources are disposed.
         _ = Assert.Throws<ObjectDisposedException>(() => cancellation.Token);
-        _ = Assert.Throws<ObjectDisposedException>(() => handler.HandleMessage(null));
+        _ = Assert.Throws<ObjectDisposedException>(
+            () => handler.HandleMessage(PubSubMessage.FromChannel("test-message", "test-channel")));
     }
 
     /// <summary>
