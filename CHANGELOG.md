@@ -7,7 +7,6 @@ Release notes are published on [GitHub Releases](https://github.com/valkey-io/va
 ### Added
 
 - Valkey Search 1.3 commands and options, including hybrid search and cursor paging (#620)
-- `FT.AGGREGATE` reducers for approximate distinct counts and quantiles (#708)
 
 ## 1.3.0
 
