@@ -209,11 +209,29 @@ public class PubSubThreadSafetyTests
         Assert.True(true);
     }
 
+    [Fact]
+    public void CleanupPubSubResources_TaskCancelledBeforeStart_DisposesResources()
+    {
+        // Simulate a client disposed before its processing task
+        // started, so the task is cancelled without running.
+        var client = CreateMockClientWithPubSub();
+        var cancellation = client.GetFieldForTest<CancellationTokenSource>("_processingCancellation");
+        var handler = client.GetFieldForTest<PubSubMessageHandler>("_pubSubHandler");
+        client.SetFieldForTest("_messageProcessingTask", Task.FromCanceled(new CancellationToken(canceled: true)));
+
+        // Act
+        client.CleanupPubSubResourcesForTest();
+
+        // Assert - Both resources are disposed.
+        _ = Assert.Throws<ObjectDisposedException>(() => cancellation.Token);
+        _ = Assert.Throws<ObjectDisposedException>(() => handler.HandleMessage(null));
+    }
+
     /// <summary>
     /// Helper method to create a mock client with PubSub configuration for testing.
     /// This simulates client creation without requiring actual server connection.
     /// </summary>
-    private static TestableBaseClient CreateMockClientWithPubSub(BasePubSubSubscriptionConfig? config)
+    private static TestableBaseClient CreateMockClientWithPubSub(BasePubSubSubscriptionConfig? config = null)
     {
         var client = new TestableBaseClient();
         client.InitializePubSubHandlerForTest(config);
@@ -234,10 +252,28 @@ public class PubSubThreadSafetyTests
             _ = (method?.Invoke(this, [config]));
         }
 
+        public void CleanupPubSubResourcesForTest()
+        {
+            // Use reflection to call private CleanupPubSubResources method
+            var method = typeof(BaseClient).GetMethod(
+                "CleanupPubSubResources",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            _ = (method?.Invoke(this, null));
+        }
+
+        public T GetFieldForTest<T>(string name)
+            => (T)GetPrivateField(name).GetValue(this)!;
+
+        public void SetFieldForTest(string name, object? value)
+            => GetPrivateField(name).SetValue(this, value);
+
         protected override Task<Version> GetServerVersionAsync()
         {
             _serverVersion = new Version(7, 2, 0);
             return Task.FromResult(_serverVersion);
         }
+
+        private static System.Reflection.FieldInfo GetPrivateField(string name)
+            => typeof(BaseClient).GetField(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
     }
 }
