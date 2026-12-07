@@ -595,10 +595,13 @@ internal static partial class Request
     /// Converts FT.HYBRID and cursor rows, keeping array values as arrays.
     /// </summary>
     /// <param name="response">The rows to convert.</param>
+    /// <exception cref="RequestException">Thrown if a row is not a map.</exception>
     private static IDictionary<ValkeyValue, ValkeyResult>[] ParseFtRows(object[] response)
-        => [.. response.Select(row => ((Dictionary<GlideString, object>)row).ToDictionary(
-            kvp => (ValkeyValue)kvp.Key,
-            kvp => ValkeyResult.Create(kvp.Value)))];
+        => [.. response.Select(row => (row as Dictionary<GlideString, object>
+            ?? throw new RequestException($"Unexpected FT row type: {row?.GetType()}, expected a map"))
+            .ToDictionary(
+                kvp => (ValkeyValue)kvp.Key,
+                kvp => ValkeyResult.Create(kvp.Value)))];
 
     // TODO #704: Remove in the next major release, in favor of ParseFtRows.
     private static ValkeyValue ParseFtAggregateValue(object? value)
