@@ -1,6 +1,7 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
 using Valkey.Glide.ServerModules;
+using Valkey.Glide.TestUtils;
 
 namespace Valkey.Glide.IntegrationTests.ServerModules;
 
@@ -353,22 +354,12 @@ public class FtAggregateTests(TestConfiguration config)
     public async Task AggregateAsync_ToListReducerWithCursor_ReturnsArray(BaseClient client)
     {
         await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
-        var index = FtUtils.NewIndexName();
-        await Ft.CreateAsync(
-            client,
-            index,
-            [new Ft.CreateTagField("category"), new Ft.CreateNumericField("price")],
-            new Ft.CreateOptions { Prefixes = [$"{index}:"] });
-
-        _ = await client.HashSetAsync($"{index}:doc1", [new("category", "a"), new("price", "10")]);
-        _ = await client.HashSetAsync($"{index}:doc2", [new("category", "a"), new("price", "30")]);
-        _ = await client.HashSetAsync($"{index}:doc3", [new("category", "a"), new("price", "10")]);
-        await FtUtils.WaitForIndexingAsync(client, index);
+        (string index, _, _) = await FtUtils.CreateSearchIndexAsync(client);
 
         var page = await Ft.AggregateAsync(
             client,
             index,
-            "*",
+            "@category:{electronics}",
             new Ft.AggregateOptions
             {
                 Clauses =
@@ -382,9 +373,7 @@ public class FtAggregateTests(TestConfiguration config)
             },
             new Ft.CursorOptions());
 
-        var row = Assert.Single(page.Rows);
-        var prices = (string[])row["prices"]!;
-        Assert.Equal(new HashSet<string> { "10", "30" }, [.. prices]);
+        Assert.Equal(new HashSet<string> { "10", "25" }, Assert.Single(page.Rows)["prices"]);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
