@@ -288,11 +288,16 @@ docker rm -f valkey-modules-standalone valkey-modules-cluster-{8001..8006}
 Docker and `valkey-cli` must be on `PATH`. On macOS, enable host networking in Docker Desktop (Settings > Resources >
 Network > Enable host networking), or the containers start but their ports stay unreachable.
 
-Before the first module test runs, the suite reads `MODULE LIST` and `CONFIG GET search.emulate-release` from every
-server (each cluster node included). If the search module is absent, its tests skip as before. If the module is
-present but older than Search 1.3, or `search.emulate-release` is below 1.3.0, every module test fails with a message
-naming the server and the unmet value. The `valkey/valkey-bundle:9.1.3` image ships an older Search, so it fails this
-check by design.
+The CI module job runs the same start command and then fails before any test when a server is below Search 1.3.0 or
+has `search.emulate-release` below 1.3.0. The tests carry no version check, and their search tests skip when the
+module is absent. To verify a local run the same way, check each endpoint (the standalone one and every cluster node):
+
+```bash
+valkey-cli -p 6389 MODULE LIST       # the search module's "ver" must be 66304 (1.3.0) or higher
+valkey-cli -p 6389 CONFIG GET search.emulate-release   # must be 1.3.0 or higher
+```
+
+The `valkey/valkey-bundle:9.1.3` image ships an older Search and fails this check.
 
 ### Test Coverage
 
