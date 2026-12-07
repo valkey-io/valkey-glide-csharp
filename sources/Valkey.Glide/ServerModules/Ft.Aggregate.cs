@@ -388,7 +388,8 @@ public static partial class Ft
         /// <para>
         /// <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, AggregateOptions)"/> without a cursor returns
         /// rows of <see cref="ValkeyValue"/>, which cannot hold an array, so it returns the values as a JSON array string
-        /// that must be deserialized to read them (e.g. <c>JsonSerializer.Deserialize&lt;string[]&gt;(row["values"].ToString())</c>).
+        /// that must be deserialized to read them (e.g. for <c>ToList("@color").As("colors")</c>,
+        /// <c>JsonSerializer.Deserialize&lt;string[]&gt;(row["colors"].ToString())</c>).
         /// </para>
         /// <para>
         /// As a result, it does not support values that are not valid UTF-8 (such as binary data). These values
@@ -428,7 +429,8 @@ public static partial class Ft
         /// <para>
         /// <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, AggregateOptions)"/> without a cursor returns
         /// rows of <see cref="ValkeyValue"/>, which cannot hold an array, so it returns the values as a JSON array string
-        /// that must be deserialized to read them (e.g. <c>JsonSerializer.Deserialize&lt;string[]&gt;(row["values"].ToString())</c>).
+        /// that must be deserialized to read them (e.g. for <c>RandomSample("@color", 3).As("colors")</c>,
+        /// <c>JsonSerializer.Deserialize&lt;string[]&gt;(row["colors"].ToString())</c>).
         /// </para>
         /// <para>
         /// As a result, it does not support values that are not valid UTF-8 (such as binary data). These values
