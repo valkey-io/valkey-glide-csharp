@@ -385,10 +385,16 @@ public static partial class Ft
         /// <param name="expression">The expression to reduce.</param>
         /// <returns>The reducer.</returns>
         /// <remarks>
+        /// <para>
         /// <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, AggregateOptions)"/> without a cursor returns
         /// rows of <see cref="ValkeyValue"/>, which cannot hold an array, so it returns the values as a JSON array string
         /// that must be deserialized to read them (e.g. <c>JsonSerializer.Deserialize&lt;string[]&gt;(row["values"].ToString())</c>).
-        /// As a result, it does not support values that are not valid UTF-8 (such as binary data).
+        /// </para>
+        /// <para>
+        /// As a result, it does not support values that are not valid UTF-8 (such as binary data). These values
+        /// are returned as the text <c>Value isn't convertible to string: [...]</c>. To read binary values, use
+        /// <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, AggregateOptions, CursorOptions)"/>.
+        /// </para>
         /// </remarks>
         public static AggregateReducer ToList(ValkeyValue expression)
             => new() { Function = ReducerFunction.ToList, Expressions = [expression] };
@@ -419,10 +425,16 @@ public static partial class Ft
         /// <param name="size">The maximum number of values to sample.</param>
         /// <returns>The reducer.</returns>
         /// <remarks>
+        /// <para>
         /// <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, AggregateOptions)"/> without a cursor returns
         /// rows of <see cref="ValkeyValue"/>, which cannot hold an array, so it returns the values as a JSON array string
         /// that must be deserialized to read them (e.g. <c>JsonSerializer.Deserialize&lt;string[]&gt;(row["values"].ToString())</c>).
-        /// As a result, it does not support values that are not valid UTF-8 (such as binary data).
+        /// </para>
+        /// <para>
+        /// As a result, it does not support values that are not valid UTF-8 (such as binary data). These values
+        /// are returned as the text <c>Value isn't convertible to string: [...]</c>. To read binary values, use
+        /// <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, AggregateOptions, CursorOptions)"/>.
+        /// </para>
         /// </remarks>
         public static AggregateReducer RandomSample(ValkeyValue expression, long size)
             => new() { Function = ReducerFunction.RandomSample, Expressions = [expression, size] };
