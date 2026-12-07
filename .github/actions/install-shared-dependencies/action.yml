@@ -30,12 +30,13 @@ runs:
         - name: Install software dependencies for Ubuntu GNU
           shell: bash
           if: "${{ inputs.os == 'ubuntu' }}"
-          env:
-              # Time out stalled connections after 30 seconds and retry up to three times.
-              APT_OPTS: -o Acquire::Retries=3 -o Acquire::http::Timeout=30
           run: |
-              sudo apt-get $APT_OPTS update -y
-              sudo apt-get $APT_OPTS install -y git gcc pkg-config openssl libssl-dev
+              # Runs apt-get with a 5-minute limit and kills it 30 seconds
+              # later if it hasn't exited. Retries once if it fails or times out.
+              apt_get() { sudo timeout -k 30s 5m apt-get "$@" || sudo timeout -k 30s 5m apt-get "$@"; }
+
+              apt_get update -y
+              apt_get install -y git gcc pkg-config openssl libssl-dev
 
         - name: Install software dependencies for Amazon-Linux
           shell: bash
