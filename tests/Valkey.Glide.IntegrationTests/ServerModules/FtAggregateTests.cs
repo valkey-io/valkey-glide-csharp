@@ -350,6 +350,45 @@ public class FtAggregateTests(TestConfiguration config)
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task AggregateAsync_ToListReducerWithCursor_ReturnsArray(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            [new Ft.CreateTagField("category"), new Ft.CreateNumericField("price")],
+            new Ft.CreateOptions { Prefixes = [$"{index}:"] });
+
+        _ = await client.HashSetAsync($"{index}:doc1", [new("category", "a"), new("price", "10")]);
+        _ = await client.HashSetAsync($"{index}:doc2", [new("category", "a"), new("price", "30")]);
+        _ = await client.HashSetAsync($"{index}:doc3", [new("category", "a"), new("price", "10")]);
+        await FtUtils.WaitForIndexingAsync(client, index);
+
+        var page = await Ft.AggregateAsync(
+            client,
+            index,
+            "*",
+            new Ft.AggregateOptions
+            {
+                Clauses =
+                [
+                    new Ft.AggregateGroupBy
+                    {
+                        Fields = ["@category"],
+                        Reducers = [Ft.AggregateReducer.ToList("@price").As("prices")],
+                    },
+                ],
+            },
+            new Ft.CursorOptions());
+
+        var row = Assert.Single(page.Rows);
+        var prices = (string[])row["prices"]!;
+        Assert.Equal(new HashSet<string> { "10", "30" }, [.. prices]);
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Aggregate_RandomSampleReducer_ReturnsValuesDrawnFromGroup(BaseClient client)
     {
         await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
