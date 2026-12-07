@@ -4,6 +4,8 @@
 Thanks for contributing to Valkey GLIDE!
 
 Please make sure you are aware of our [contributing guidelines](https://github.com/valkey-io/valkey-glide-csharp/blob/main/CONTRIBUTING.md).
+
+The pull request title becomes the release notes entry: use `type(scope): description` with a lowercase type. For a breaking change, add `!` after the type or scope.
 -->
 
 ## Summary
@@ -60,8 +62,7 @@ Not applicable items should be crossed out, not removed.
 
 - [ ] This Pull Request is related to one issue.
 - [ ] Commit message has a detailed description of what changed and why.
-- [ ] PR title follows `type(scope): description` with a lowercase type; it becomes the release notes entry.
 - [ ] Tests are added or updated and all checks pass.
-- [ ] `CHANGELOG.md`, `README.md`, `DEVELOPER.md`, and other documentation files are updated.
+- [ ] `README.md`, `DEVELOPER.md`, and other documentation files are updated.
 - [ ] Destination branch is correct - `main` or release
 - [ ] Create merge commit if merging release branch into `main`, squash otherwise.

@@ -74,7 +74,7 @@ public sealed class SetCondition
     /// <para>Since Valkey 8.1.0.</para>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     public static SetCondition OnlyIfEqual(ValkeyValue comparisonValue)
@@ -88,7 +88,7 @@ public sealed class SetCondition
     /// <para>Since Valkey 9.2.0.</para>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     public static SetCondition OnlyIfNotEqual(ValkeyValue comparisonValue)

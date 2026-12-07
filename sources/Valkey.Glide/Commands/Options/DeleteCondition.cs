@@ -44,7 +44,7 @@ public sealed class DeleteCondition
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     public static DeleteCondition OnlyIfEqual(ValkeyValue value)
@@ -57,7 +57,7 @@ public sealed class DeleteCondition
     /// <remarks>
     /// <para>
     /// Not supported when compression is enabled.
-    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/#incompatible-commands">Valkey GLIDE – Data Compression</see>.
+    /// See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
     /// </para>
     /// </remarks>
     public static DeleteCondition OnlyIfNotEqual(ValkeyValue value)
