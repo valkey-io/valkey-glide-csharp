@@ -662,6 +662,11 @@ public abstract partial class BaseClient : IBaseClient
             // Create message handler
             _pubSubHandler = new PubSubMessageHandler(config?.Callback, config?.Context);
 
+            // Capture the reader and token, so that the task does not
+            // read fields that CleanupPubSubResources sets to null.
+            var reader = _messageChannel.Reader;
+            var token = _processingCancellation.Token;
+
             // Start dedicated processing task with graceful shutdown support
             _messageProcessingTask = Task.Run(
                 async () =>
@@ -670,13 +675,13 @@ public abstract partial class BaseClient : IBaseClient
                     {
                         Logger.Log(Level.Debug, "BaseClient", "PubSub processing task started");
 
-                        await foreach (PubSubMessage message in _messageChannel.Reader.ReadAllAsync(_processingCancellation.Token))
+                        await foreach (var message in reader.ReadAllAsync(token))
                         {
                             try
                             {
                                 // Thread-safe access to handler
                                 PubSubMessageHandler? handler = _pubSubHandler;
-                                if (handler != null && !_processingCancellation.Token.IsCancellationRequested)
+                                if (handler != null && !token.IsCancellationRequested)
                                 {
                                     handler.HandleMessage(message);
                                 }
@@ -706,7 +711,7 @@ public abstract partial class BaseClient : IBaseClient
                             ex);
                     }
                 },
-                _processingCancellation.Token);
+                token);
         }
     }
 
