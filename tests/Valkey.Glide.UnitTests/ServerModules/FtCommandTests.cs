@@ -466,11 +466,6 @@ public class FtCommandTests
         Assert.Equal(
             ["COMBINE", "FUNCTION", "2", "EXPR", "@ss + @vs"],
             new Ft.HybridFunction { Expression = "@ss + @vs" }.ToArgs());
-
-        Assert.Equal(
-            ["red", new byte[] { 0xFF }],
-            Request.FtHybrid("idx", new Ft.HybridOptions { Search = "*", Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$qv" } })
-                .Converter(new object[] { new Dictionary<GlideString, object> { ["colors"] = new object[] { (GlideString)"red", new GlideString([0xFF]) } } })[0]["colors"]);
     }
 
     [Fact]
@@ -661,6 +656,25 @@ public class FtCommandTests
     }
 
     [Fact]
+    public void FtHybrid_ConvertsRows()
+    {
+        object[] reply =
+        [
+            new Dictionary<GlideString, object>
+            {
+                ["k"] = (GlideString)"v",
+                ["colors"] = new object[] { (GlideString)"red", new GlideString([0xFF]) },
+            },
+        ];
+
+        var rows = Request.FtHybrid("idx", new Ft.HybridOptions { Search = "*", Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$qv" } }).Converter(reply);
+
+        var row = Assert.Single(rows);
+        Assert.Equal("v", row["k"]);
+        Assert.Equal(["red", new byte[] { 0xFF }], row["colors"]);
+    }
+
+    [Fact]
     public void FtAggregateWithCursor_ConvertsRowsAndCursor()
     {
         object[] reply =
@@ -669,16 +683,16 @@ public class FtCommandTests
             {
                 new Dictionary<GlideString, object>
                 {
-                    [(GlideString)"k"] = (GlideString)"v",
-                    [(GlideString)"colors"] = new object[] { (GlideString)"red", new GlideString([0xFF]) },
+                    ["k"] = (GlideString)"v",
+                    ["colors"] = new object[] { (GlideString)"red", new GlideString([0xFF]) },
                 },
             },
             42L,
         ];
 
         var result = Request.FtAggregateWithCursor("idx", "*", null, new Ft.CursorOptions()).Converter(reply)!;
-        Assert.False(result.Cursor.IsFinished);
 
+        Assert.False(result.Cursor.IsFinished);
         var row = Assert.Single(result.Rows);
         Assert.Equal("v", row["k"]);
         Assert.Equal(["red", new byte[] { 0xFF }], row["colors"]);
