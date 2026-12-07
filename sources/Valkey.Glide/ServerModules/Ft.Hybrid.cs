@@ -66,7 +66,7 @@ public static partial class Ft
     /// Console.WriteLine(rows[0]["title"]);  // "hello world"
     /// </code>
     /// </example>
-    public static Task<IDictionary<ValkeyValue, ValkeyValue>[]> HybridAsync(BaseClient client, ValkeyKey index, HybridOptions options)
+    public static Task<IDictionary<ValkeyValue, ValkeyResult>[]> HybridAsync(BaseClient client, ValkeyKey index, HybridOptions options)
         => client.Command(Request.FtHybrid(index, options));
 
     /// <summary>
