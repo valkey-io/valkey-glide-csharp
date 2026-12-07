@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Support `DELEX` command (#578)
-- Valkey Search 1.3 commands and options, including hybrid search and cursor paging (#620)
+- Valkey Search 1.3 commands and options, including hybrid search and cursor paging (#620, #706)
 - Add a cluster option that sends search queries to random shards instead of the index's shard (#684)
 
 ### Deprecated
