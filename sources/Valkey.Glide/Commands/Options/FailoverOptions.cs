@@ -36,7 +36,7 @@ public sealed class FailoverOptions
     /// Creates options for a failover with timeout.
     /// </summary>
     /// <param name="timeout">The maximum time to wait before aborting the failover.</param>
-    /// <exception cref="ArgumentOutOfRangeException">If <paramref name="timeout"/> is not positive.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timeout"/> is less than 1 millisecond.</exception>
     public static FailoverOptions Timeout(TimeSpan timeout)
         => new() { _timeoutMs = ToPositiveULongMs(timeout, nameof(timeout)) };
 
@@ -54,7 +54,7 @@ public sealed class FailoverOptions
     /// <param name="host">The host of the target replica.</param>
     /// <param name="port">The port of the target replica.</param>
     /// <param name="timeout">The maximum time to wait before aborting.</param>
-    /// <exception cref="ArgumentOutOfRangeException">If <paramref name="timeout"/> is not positive.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timeout"/> is less than 1 millisecond.</exception>
     public static FailoverOptions To(string host, int port, TimeSpan timeout)
         => new() { _host = host, _port = port, _timeoutMs = ToPositiveULongMs(timeout, nameof(timeout)) };
 
@@ -64,7 +64,7 @@ public sealed class FailoverOptions
     /// <param name="host">The host of the target replica.</param>
     /// <param name="port">The port of the target replica.</param>
     /// <param name="timeout">The maximum time before forcing the failover.</param>
-    /// <exception cref="ArgumentOutOfRangeException">If <paramref name="timeout"/> is not positive.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timeout"/> is less than 1 millisecond.</exception>
     public static FailoverOptions Forced(string host, int port, TimeSpan timeout)
         => new() { _host = host, _port = port, _force = true, _timeoutMs = ToPositiveULongMs(timeout, nameof(timeout)) };
 

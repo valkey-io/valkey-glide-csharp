@@ -94,7 +94,7 @@ public sealed class CircuitBreakerConfig
     /// <param name="windowSize">The window size.</param>
     /// <returns>This instance for method chaining.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// Thrown if <paramref name="windowSize"/> is not positive or is too large.
+    /// Thrown if <paramref name="windowSize"/> is less than 1 millisecond or more than <see cref="uint.MaxValue"/> milliseconds.
     /// </exception>
     public CircuitBreakerConfig WithWindowSize(TimeSpan windowSize)
     {
@@ -108,7 +108,7 @@ public sealed class CircuitBreakerConfig
     /// <param name="threshold">The threshold value.</param>
     /// <returns>This instance for method chaining.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// Thrown when <paramref name="threshold"/> is zero or negative.
+    /// Thrown if <paramref name="threshold"/> is zero or negative.
     /// </exception>
     public CircuitBreakerConfig WithFailureRateThreshold(float threshold)
     {
@@ -123,7 +123,7 @@ public sealed class CircuitBreakerConfig
     /// <param name="minErrors">The minimum error count.</param>
     /// <returns>This instance for method chaining.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// Thrown when <paramref name="minErrors"/> is zero.
+    /// Thrown if <paramref name="minErrors"/> is zero.
     /// </exception>
     public CircuitBreakerConfig WithMinErrors(uint minErrors)
     {
@@ -138,7 +138,7 @@ public sealed class CircuitBreakerConfig
     /// <param name="openTimeout">The open timeout duration.</param>
     /// <returns>This instance for method chaining.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// Thrown if <paramref name="openTimeout"/> is not positive or is too large.
+    /// Thrown if <paramref name="openTimeout"/> is less than 1 millisecond or more than <see cref="uint.MaxValue"/> milliseconds.
     /// </exception>
     public CircuitBreakerConfig WithOpenTimeout(TimeSpan openTimeout)
     {
@@ -163,7 +163,7 @@ public sealed class CircuitBreakerConfig
     /// <param name="consecutiveSuccesses">The number of successes.</param>
     /// <returns>This instance for method chaining.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// Thrown when <paramref name="consecutiveSuccesses"/> is zero.
+    /// Thrown if <paramref name="consecutiveSuccesses"/> is zero.
     /// </exception>
     public CircuitBreakerConfig WithConsecutiveSuccesses(uint consecutiveSuccesses)
     {

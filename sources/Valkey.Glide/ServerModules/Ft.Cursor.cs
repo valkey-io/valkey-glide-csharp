@@ -117,7 +117,7 @@ public static partial class Ft
         /// How long the cursor may sit idle between reads before the server discards it,
         /// or <see langword="null"/> for the server default (<c>MAXIDLE</c>).
         /// </summary>
-        /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is not positive.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is less than 1 millisecond.</exception>
         public TimeSpan? MaxIdle
         {
             get => _maxIdleMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
