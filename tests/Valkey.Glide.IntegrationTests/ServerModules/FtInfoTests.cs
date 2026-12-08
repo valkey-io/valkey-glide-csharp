@@ -302,6 +302,34 @@ public class FtInfoTests(TestConfiguration config)
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task InfoLocalAsync_WithSuffixTrie(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
+
+        var index = Guid.NewGuid().ToString();
+        var field = new Ft.CreateTextField("title") { WithSuffixTrie = true };
+        await Ft.CreateAsync(client, index, field);
+
+        var info = await Ft.InfoLocalAsync(client, index);
+        Assert.True(Assert.IsType<Ft.InfoTextField>(Assert.Single(info.Attributes)).WithSuffixTrie);
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task InfoLocalAsync_NoStem(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
+
+        var index = Guid.NewGuid().ToString();
+        var field = new Ft.CreateTextField("title") { NoStem = true };
+        await Ft.CreateAsync(client, index, field);
+
+        var info = await Ft.InfoLocalAsync(client, index);
+        Assert.True(Assert.IsType<Ft.InfoTextField>(Assert.Single(info.Attributes)).NoStem);
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task InfoLocalAsync_NonExistentIndex_Throws(BaseClient client)
         => await Assert.ThrowsAsync<RequestException>(()
             => Ft.InfoLocalAsync(client, Guid.NewGuid().ToString()));
