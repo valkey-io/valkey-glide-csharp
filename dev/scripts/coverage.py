@@ -202,6 +202,7 @@ def _cmd_report(test_suites: list[TestSuite]) -> bool:
 
 def _cmd_check() -> bool:
     """Compare measured coverage against the baseline."""
+    # TODO #719: Fails when coverage increases, and when concurrent PRs leave the baseline out of date.
     coverage = _get_coverage()
     _print_coverage_comparison(coverage)
 
