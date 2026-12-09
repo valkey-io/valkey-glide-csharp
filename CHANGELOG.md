@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Limit decompressed values to 512 MB when `MaxDecompressedSize` is not set (#720)
 - Reject time spans under 1 ms or that round to under 1 s for options that need a positive value (#720)
 - Send `WITHSUFFIXTRIE` when `CreateTextField.WithSuffixTrie` is set (#720)
+- Single-command replies decompressed twice when compression is enabled (#723)
 
 ## 1.2.0
 
