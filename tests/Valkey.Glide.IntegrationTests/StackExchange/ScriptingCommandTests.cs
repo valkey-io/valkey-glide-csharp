@@ -69,6 +69,16 @@ public class ScriptingCommandTests(TestConfiguration config)
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestDatabases), MemberType = typeof(TestConfiguration))]
+    public async Task ScriptEvaluateAsync_LuaScript_SimpleScript(IDatabaseAsync db)
+        => Assert.Equal("lua-script", await db.ScriptEvaluateAsync(LuaScript.Prepare("return 'lua-script'")));
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestDatabases), MemberType = typeof(TestConfiguration))]
+    public async Task LuaScript_EvaluateAsync_SimpleScript(IDatabaseAsync db)
+        => Assert.Equal("lua-script", await LuaScript.Prepare("return 'lua-script'").EvaluateAsync(db));
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestDatabases), MemberType = typeof(TestConfiguration))]
     public async Task ScriptEvaluateAsync_LuaScript_WithParameters(IDatabaseAsync db)
     {
         var key = BuildKey();
