@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Ft.InfoLocalAsync` parses nested `FT.INFO` sections returned as flat arrays (#691)
 - Culture-sensitive formatting and parsing of command arguments and replies (#651)
 - Loading parameterized scripts with `IServer.ScriptLoadAsync(LuaScript)` (#674)
+- Evaluating parameterized scripts with `LuaScript.EvaluateAsync` (#720)
+- Limit decompressed values to 512 MB when `MaxDecompressedSize` is not set (#720)
+- Reject time spans that would be sent to the server as zero (#720)
+- Send `WITHSUFFIXTRIE` when `CreateTextField.WithSuffixTrie` is set (#720)
 
 ## 1.2.0
 
