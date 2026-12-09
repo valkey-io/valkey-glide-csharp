@@ -26,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Loading parameterized scripts with `IServer.ScriptLoadAsync(LuaScript)` (#674)
 - Evaluating parameterized scripts with `LuaScript.EvaluateAsync` (#720)
 - Limit decompressed values to 512 MB when `MaxDecompressedSize` is not set (#720)
-- Reject time spans that would be sent to the server as zero (#720)
+- Reject time spans under 1 ms or that round to under 1 s for options that need a positive value (#720)
 - Send `WITHSUFFIXTRIE` when `CreateTextField.WithSuffixTrie` is set (#720)
 
 ## 1.2.0
