@@ -184,6 +184,7 @@ public sealed class LuaScript
 
         // Replace placeholders in the executable script using a heuristic
         // We assume parameters named "key", "keys", or starting with "key" are keys
+        // TODO #677: Evaluating a LoadedLuaScript maps parameters by type, not by name, so the two can disagree.
         string scriptToLoad = ScriptParameterMapper.ReplacePlaceholdersWithHeuristic(ExecutableScript, Arguments);
 
         // Load the script and get its hash
