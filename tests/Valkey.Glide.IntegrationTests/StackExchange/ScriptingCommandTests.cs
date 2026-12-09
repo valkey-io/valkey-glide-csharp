@@ -70,20 +70,33 @@ public class ScriptingCommandTests(TestConfiguration config)
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestDatabases), MemberType = typeof(TestConfiguration))]
     public async Task ScriptEvaluateAsync_LuaScript_SimpleScript(IDatabaseAsync db)
-    {
-        var script = LuaScript.Prepare("return 'lua-script'");
-        Assert.Equal("lua-script", await db.ScriptEvaluateAsync(script));
-    }
+        => Assert.Equal("lua-script", await db.ScriptEvaluateAsync(LuaScript.Prepare("return 'lua-script'")));
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestDatabases), MemberType = typeof(TestConfiguration))]
+    public async Task LuaScript_EvaluateAsync_SimpleScript(IDatabaseAsync db)
+        => Assert.Equal("lua-script", await LuaScript.Prepare("return 'lua-script'").EvaluateAsync(db));
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestDatabases), MemberType = typeof(TestConfiguration))]
     public async Task ScriptEvaluateAsync_LuaScript_WithParameters(IDatabaseAsync db)
     {
-        ValkeyKey key = BuildKey("ser-lua-param-");
-        ValkeyValue value = BuildValue();
-        LuaScript script = LuaScript.Prepare("redis.call('SET', @key, @value); return redis.call('GET', @key)");
+        var key = BuildKey();
+        var value = BuildValue();
+        var script = LuaScript.Prepare("redis.call('SET', @key, @value); return redis.call('GET', @key)");
 
         Assert.Equal(value, await db.ScriptEvaluateAsync(script, new { key, value }));
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestDatabases), MemberType = typeof(TestConfiguration))]
+    public async Task LuaScript_EvaluateAsync_WithParameters(IDatabaseAsync db)
+    {
+        var key = BuildKey();
+        var value = BuildValue();
+        var script = LuaScript.Prepare("redis.call('SET', @key, @value); return redis.call('GET', @key)");
+
+        Assert.Equal(value, await script.EvaluateAsync(db, new { key, value }));
     }
 
     #endregion

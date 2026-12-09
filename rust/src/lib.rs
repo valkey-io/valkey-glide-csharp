@@ -618,15 +618,6 @@ pub unsafe extern "C-unwind" fn command(
         }
     };
 
-    let request_type = unsafe { (*cmd_ptr).request_type };
-
-    // Resolve the actual command type for CustomCommand (needed for decompression)
-    let resolved_request_type = if matches!(request_type, RequestType::CustomCommand) {
-        resolve_custom_command_type(&extract_cmd_args(&cmd))
-    } else {
-        request_type
-    };
-
     client.runtime.spawn(async move {
         let mut panic_guard = PanicGuard {
             panicked: true,
@@ -636,36 +627,21 @@ pub unsafe extern "C-unwind" fn command(
 
         let result = core.client.clone().send_command(&mut cmd, route).await;
         match result {
-            Ok(value) => {
-                // Decompress response if compression is enabled
-                let original = value.clone();
-                let value = glide_core::compression::process_response_for_decompression(
-                    value,
-                    resolved_request_type,
-                    core.client.compression_manager().as_deref(),
-                )
-                .unwrap_or_else(|e| {
-                    glide_logger::log_warn(
-                        "response_decompression",
-                        format!("Failed to decompress response: {}", e),
-                    );
-                    original
-                });
-                match ResponseValue::from_value(value) {
-                    Ok(response) => {
-                        let ptr = Box::into_raw(Box::new(response));
-                        unsafe { (core.success_callback)(callback_index, ptr) };
-                    }
-                    Err(err) => unsafe {
-                        report_error(
-                            core.failure_callback,
-                            callback_index,
-                            err,
-                            RequestErrorType::Unspecified,
-                        );
-                    },
+            // glide-core's send_command already decompresses the reply.
+            Ok(value) => match ResponseValue::from_value(value) {
+                Ok(response) => {
+                    let ptr = Box::into_raw(Box::new(response));
+                    unsafe { (core.success_callback)(callback_index, ptr) };
                 }
-            }
+                Err(err) => unsafe {
+                    report_error(
+                        core.failure_callback,
+                        callback_index,
+                        err,
+                        RequestErrorType::Unspecified,
+                    );
+                },
+            },
             Err(err) => unsafe {
                 report_error(
                     core.failure_callback,
@@ -1854,31 +1830,6 @@ fn get_command_name(request_type_u32: u32) -> Option<String> {
     }
 
     Some(command_name.to_string())
-}
-
-/// Extracts all simple arguments from a redis command as byte vectors.
-/// Filters out cursor arguments and collects only simple byte arguments.
-fn extract_cmd_args(cmd: &redis::Cmd) -> Vec<Vec<u8>> {
-    cmd.args_iter()
-        .filter_map(|arg| match arg {
-            redis::Arg::Simple(bytes) => Some(bytes.to_vec()),
-            redis::Arg::Cursor => None,
-        })
-        .collect()
-}
-
-/// Resolves the actual RequestType for a CustomCommand by parsing the command name from the first argument.
-/// This is needed for compression validation since CustomCommand doesn't carry the actual command type.
-fn resolve_custom_command_type(args: &[Vec<u8>]) -> RequestType {
-    if args.is_empty() {
-        return RequestType::CustomCommand;
-    }
-
-    let command_name = &args[0];
-    let command_str = String::from_utf8_lossy(command_name);
-
-    // Use the centralized from_command_name method in glide-core
-    RequestType::from_command_name(&command_str).unwrap_or(RequestType::CustomCommand)
 }
 
 /// Returns a new span for the given command name.

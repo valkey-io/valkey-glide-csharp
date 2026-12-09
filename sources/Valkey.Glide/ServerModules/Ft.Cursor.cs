@@ -76,7 +76,7 @@ public static partial class Ft
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR DEL</seealso>
     /// <param name="client">The client to execute the command.</param>
-    /// <param name="cursor">The cursor to delete.</param>
+    /// <param name="cursor">The open cursor to delete.</param>
     /// <example>
     /// <code>
     /// await Ft.CreateAsync(client, "index", [new Ft.CreateTextField("name")], new Ft.CreateOptions { Prefixes = ["item:"] });
@@ -117,7 +117,7 @@ public static partial class Ft
         /// How long the cursor may sit idle between reads before the server discards it,
         /// or <see langword="null"/> for the server default (<c>MAXIDLE</c>).
         /// </summary>
-        /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is not positive.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is less than 1 millisecond.</exception>
         public TimeSpan? MaxIdle
         {
             get => _maxIdleMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
@@ -157,6 +157,7 @@ public static partial class Ft
 
         /// <summary>
         /// Whether the cursor is exhausted and has no further pages.
+        /// A finished cursor cannot be read or deleted.
         /// </summary>
         public bool IsFinished => Id == 0;
 

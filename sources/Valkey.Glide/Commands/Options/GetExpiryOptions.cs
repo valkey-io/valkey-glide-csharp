@@ -40,7 +40,7 @@ public sealed class GetExpiryOptions
     /// </summary>
     /// <param name="duration">The duration until expiry.</param>
     /// <returns>A new <see cref="GetExpiryOptions"/> instance.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">If <paramref name="duration"/> is not positive.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="duration"/> is less than 1 millisecond.</exception>
     public static GetExpiryOptions ExpireIn(TimeSpan duration)
         => new(durationMs: TimeUtils.ToPositiveULongMs(duration, nameof(duration)));
 

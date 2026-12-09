@@ -15,7 +15,7 @@ namespace Valkey.Glide;
 /// <code>
 /// var script = LuaScript.Prepare("return redis.call('GET', @key)");
 /// var loaded = await script.LoadAsync(server);
-/// var result = await loaded.EvaluateAsync(db, new { key = "mykey" });
+/// var result = await loaded.EvaluateAsync(db, new { key = new ValkeyKey("mykey") });
 /// </code>
 /// </remarks>
 public sealed class LoadedLuaScript
