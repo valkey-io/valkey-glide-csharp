@@ -39,7 +39,7 @@ Command method documentation template:
 /// <typeparam name="...">...</typeparam>
 /// <param name="...">...</param>
 /// <returns>...</returns>
-/// <exception cref="...">Throw if...</exception>
+/// <exception cref="...">Thrown if...</exception>
 /// <example>
 /// <code>
 /// ...
