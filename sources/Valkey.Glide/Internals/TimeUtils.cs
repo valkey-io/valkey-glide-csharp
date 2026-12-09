@@ -9,7 +9,7 @@ internal static class TimeUtils
 {
     #region To Uint
 
-    private static readonly TimeSpan MinUintMs = TimeSpan.FromMilliseconds(1);
+    private static readonly TimeSpan MinPositiveMs = TimeSpan.FromMilliseconds(1);
     private static readonly TimeSpan MaxUintMs = TimeSpan.FromMilliseconds(uint.MaxValue);
 
     /// <summary>
@@ -22,7 +22,7 @@ internal static class TimeUtils
     /// </exception>
     public static uint ToPositiveUintMs(TimeSpan timeSpan, string paramName)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(timeSpan, MinUintMs, paramName);
+        ArgumentOutOfRangeException.ThrowIfLessThan(timeSpan, MinPositiveMs, paramName);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(timeSpan, MaxUintMs, paramName);
 
         // Use tick-based arithmetic to avoid floating-point precision loss.
@@ -67,7 +67,7 @@ internal static class TimeUtils
     /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timeSpan"/> is less than 1 millisecond.</exception>
     public static ulong ToPositiveULongMs(TimeSpan timeSpan, string paramName)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(timeSpan, MinUintMs, paramName);
+        ArgumentOutOfRangeException.ThrowIfLessThan(timeSpan, MinPositiveMs, paramName);
         return ToULongMs(timeSpan, paramName);
     }
 
