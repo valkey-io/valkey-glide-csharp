@@ -21,9 +21,14 @@ public class ServerManagementCommandTests(ClientFixture fixture) : IClassFixture
     #region Constants
 
     /// <summary>
-    /// Expected server error response for <c>BGSAVE CANCEL</c> when no save is in progress.
+    /// Expected response for <c>BGSAVE</c> and <c>BGSAVE SCHEDULE</c> when no save or rewrite is in progress.
     /// </summary>
-    private const string BgSaveNotCancelledResponse = "Background saving is currently not in progress or scheduled";
+    private const string BgSaveStarted = "Background saving started";
+
+    /// <summary>
+    /// Expected error response for <c>BGSAVE CANCEL</c> when no save is in progress.
+    /// </summary>
+    private const string BgSaveNotCancelled = "Background saving is currently not in progress or scheduled";
 
     private const string FailoverErrorMessageExpected = "FAILOVER requires connected replicas.";
     private const string FailoverAbortErrorMessageExpected = "No failover in progress.";
@@ -44,15 +49,6 @@ public class ServerManagementCommandTests(ClientFixture fixture) : IClassFixture
     /// Route to a primary node.
     /// </summary>
     private static readonly SlotKeyRoute PrimaryRoute = new("1", SlotType.Primary);
-
-    /// <summary>
-    /// Expected valid responses for <c>BGSAVE</c> and <c>BGSAVE SCHEDULE</c> commands.
-    /// </summary>
-    private static readonly string[] BgSaveResponses =
-    [
-        "Background saving started",
-        "Background saving scheduled",
-    ];
 
     /// <summary>
     /// One field from each <c>INFO</c> section that is always populated.
@@ -422,7 +418,7 @@ public class ServerManagementCommandTests(ClientFixture fixture) : IClassFixture
             ? (await ClusterClient.BackgroundSaveAsync()).MultiValue.Values
             : [await StandaloneClient.BackgroundSaveAsync()];
 
-        Assert.All(responses, r => Assert.Contains(r, BgSaveResponses));
+        Assert.All(responses, r => Assert.Equal(BgSaveStarted, r));
     }
 
     [Theory]
@@ -435,7 +431,7 @@ public class ServerManagementCommandTests(ClientFixture fixture) : IClassFixture
             ? (await ClusterClient.BackgroundSaveScheduleAsync()).MultiValue.Values
             : [await StandaloneClient.BackgroundSaveScheduleAsync()];
 
-        Assert.All(responses, r => Assert.Contains(r, BgSaveResponses));
+        Assert.All(responses, r => Assert.Equal(BgSaveStarted, r));
     }
 
     [Theory]
@@ -451,7 +447,7 @@ public class ServerManagementCommandTests(ClientFixture fixture) : IClassFixture
             : StandaloneClient.BackgroundSaveCancelAsync;
 
         var ex = await Assert.ThrowsAsync<RequestException>(act);
-        Assert.Contains(BgSaveNotCancelledResponse, ex.Message);
+        Assert.Contains(BgSaveNotCancelled, ex.Message);
     }
 
     [Fact]
@@ -460,7 +456,7 @@ public class ServerManagementCommandTests(ClientFixture fixture) : IClassFixture
         await WaitForSaveNotInProgressAsync(true);
 
         var result = await ClusterClient.BackgroundSaveAsync(Route.Random);
-        Assert.Contains(result.SingleValue, BgSaveResponses);
+        Assert.Equal(BgSaveStarted, result.SingleValue);
     }
 
     [Fact]
@@ -469,7 +465,7 @@ public class ServerManagementCommandTests(ClientFixture fixture) : IClassFixture
         await WaitForSaveNotInProgressAsync(true);
 
         var result = await ClusterClient.BackgroundSaveScheduleAsync(Route.Random);
-        Assert.Contains(result.SingleValue, BgSaveResponses);
+        Assert.Equal(BgSaveStarted, result.SingleValue);
     }
 
     [Fact]
@@ -479,7 +475,7 @@ public class ServerManagementCommandTests(ClientFixture fixture) : IClassFixture
         await WaitForSaveNotInProgressAsync(true);
 
         var ex = await Assert.ThrowsAsync<RequestException>(() => ClusterClient.BackgroundSaveCancelAsync(Route.Random));
-        Assert.Contains(BgSaveNotCancelledResponse, ex.Message);
+        Assert.Contains(BgSaveNotCancelled, ex.Message);
     }
 
     #endregion
@@ -1024,7 +1020,8 @@ public class ServerManagementCommandTests(ClientFixture fixture) : IClassFixture
 
                 return infoValues.All(info =>
                     !info.Contains("rdb_bgsave_in_progress:1")
-                        && !info.Contains("aof_rewrite_in_progress:1"));
+                        && !info.Contains("aof_rewrite_in_progress:1")
+                        && !info.Contains("aof_rewrite_scheduled:1"));
             },
             "Timed out waiting for save to complete");
 
