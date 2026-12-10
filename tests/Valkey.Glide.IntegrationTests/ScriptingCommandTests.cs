@@ -302,7 +302,7 @@ public class ScriptingCommandTests(TestConfiguration config)
             .WithKeys(key)
             .WithArgs(value);
 
-        Assert.Equal("OK", await client.ScriptInvokeAsync(script, options, CancellationToken));
+        Assert.Ok(await client.ScriptInvokeAsync(script, options, CancellationToken));
         Assert.Equal(value, await client.GetAsync(key));
     }
 
@@ -737,7 +737,7 @@ end)";
         string key = Guid.NewGuid().ToString();
         string value = "function set value";
 
-        Assert.Equal("OK", await client.FCallAsync(funcName, [key], [value], CancellationToken));
+        Assert.Ok(await client.FCallAsync(funcName, [key], [value], CancellationToken));
         Assert.Equal(value, await client.GetAsync(key));
     }
 
@@ -1570,7 +1570,7 @@ redis.register_function('{funcName}', function(keys, args) return 'multi-node re
         LuaScript script = LuaScript.Prepare("return redis.call('SET', @key, @value)");
         var parameters = new { key = BuildKey(), value = BuildValue() };
 
-        Assert.Equal("OK", await client.ScriptEvaluateAsync(script, parameters));
+        Assert.Ok(await client.ScriptEvaluateAsync(script, parameters));
 
         // Verify the key was set
         ValkeyValue getValue = await client.GetAsync(parameters.key);
@@ -1590,7 +1590,7 @@ redis.register_function('{funcName}', function(keys, args) return 'multi-node re
         ValkeyKey key = BuildKey("prefix:");
         ValkeyValue value = BuildValue();
 
-        Assert.Equal("OK", await client.ScriptEvaluateAsync(script.ExecutableScript, [key], [value]));
+        Assert.Ok(await client.ScriptEvaluateAsync(script.ExecutableScript, [key], [value]));
 
         // Verify the key was set with prefix
         ValkeyValue getValue = await client.GetAsync(key);
