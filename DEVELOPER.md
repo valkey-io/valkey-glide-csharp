@@ -290,14 +290,14 @@ Network > Enable host networking), or the containers start but their ports stay 
 
 The CI module job runs the same start command and then fails before any test when a server is below Search 1.3.0 or
 has `search.emulate-release` below 1.3.0. The tests carry no version check, and their search tests skip when the
-module is absent. To verify a local run the same way, check each endpoint (the standalone one and every cluster node):
+module is absent. To verify a local run the same way, check each endpoint (the standalone one and every cluster node) with `valkey-cli`:
 
 ```bash
-valkey-cli -p 6389 MODULE LIST       # the search module's "ver" must be 66304 (1.3.0) or higher
-valkey-cli -p 6389 CONFIG GET search.emulate-release   # must be 1.3.0 or higher
+valkey-cli -p 6389 MODULE LIST
+valkey-cli -p 6389 CONFIG GET search.emulate-release
 ```
 
-The `valkey/valkey-bundle:9.1.3` image ships an older Search and fails this check.
+In the `MODULE LIST` output, the search module's `ver` must be 66304 (1.3.0) or higher, and `search.emulate-release` must be 1.3.0 or higher. The `valkey/valkey-bundle:9.1.3` image ships an older Search and fails this check.
 
 ### Test Coverage
 
