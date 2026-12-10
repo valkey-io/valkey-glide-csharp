@@ -319,7 +319,6 @@ jobs:
                   os: ubuntu
                   target: x86_64-unknown-linux-gnu
                   server-version: "9.2"
-                  modules-image: valkey/valkey-bundle:9.2.0
 
             - name: Cache Rust
               uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -329,17 +328,26 @@ jobs:
             - name: Install Task
               uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
 
-            # TODO #698: Set search.emulate-release in install-shared-dependencies and verify the module servers here once.
-            - name: Set Search emulate-release to 1.3.0 on module servers
+            - name: Verify Search 1.3 on module servers
               shell: bash
               run: |
+                  minimum_version=$(( (1 << 16) | (3 << 8) ))
+                  failed=0
                   for endpoint in "$MODULES_STANDALONE_ENDPOINT" ${MODULES_CLUSTER_ENDPOINTS//,/ }; do
-                      reply=$(valkey-cli -h "${endpoint%:*}" -p "${endpoint##*:}" CONFIG SET search.emulate-release 1.3.0)
-                      if [ "$reply" != "OK" ]; then
-                          echo "CONFIG SET search.emulate-release failed on $endpoint: $reply"
-                          exit 1
+                      host="${endpoint%:*}"
+                      port="${endpoint##*:}"
+                      version=$(valkey-cli -h "$host" -p "$port" MODULE LIST | awk '$0 == "name" { getline name } $0 == "ver" { getline ver; if (name == "search") print ver }')
+                      emulate=$(valkey-cli -h "$host" -p "$port" CONFIG GET search.emulate-release | sed -n 2p)
+                      if [ -z "$version" ] || [ "$version" -lt "$minimum_version" ]; then
+                          echo "::error::$endpoint runs search module version '${version:-missing}', need 1.3.0 or later"
+                          failed=1
+                      fi
+                      if [ -z "$emulate" ] || [ "$(printf '%s\n1.3.0\n' "$emulate" | sort -V | head -n 1)" != "1.3.0" ]; then
+                          echo "::error::$endpoint has search.emulate-release '${emulate:-unset}', need 1.3.0 or later"
+                          failed=1
                       fi
                   done
+                  exit "$failed"
 
             - name: Run module tests against Docker servers
               env:
