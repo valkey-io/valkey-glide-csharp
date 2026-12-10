@@ -25,6 +25,31 @@ public static class Assertions
 
     extension(Assert)
     {
+        #region OK Assertions
+
+        /// <summary>
+        /// Asserts that the given result is an "OK" string value.
+        /// </summary>
+        /// <param name="actual">The result to test.</param>
+        public static void Ok(ValkeyResult actual)
+        {
+            Assert.NotNull(actual);
+
+            // TODO #678: Expect SimpleString once results preserve RESP3 scalar types.
+            // Results currently report the server's "+OK" status reply as BulkString.
+            Assert.Equal(ResultType.BulkString, actual.Resp3Type);
+            Assert.Equal(ValkeyValue.Ok, (ValkeyValue)actual);
+        }
+
+        /// <summary>
+        /// Asserts that the given value is "OK".
+        /// </summary>
+        /// <param name="actual">The value to test.</param>
+        public static void Ok(object? actual)
+            // glide-core returns the server's "OK" status reply as a string.
+            => Assert.Equal(ValkeyValue.Ok, Assert.IsType<string>(actual));
+
+        #endregion
         #region ValkeyResult Assertions
 
         /// <summary>

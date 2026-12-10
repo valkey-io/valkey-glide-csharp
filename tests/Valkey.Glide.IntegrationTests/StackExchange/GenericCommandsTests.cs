@@ -434,7 +434,7 @@ public class GenericCommandsTests(GenericCommandsFixture fixture) : IClassFixtur
         ValkeyKey key = $"ser-execute-{Guid.NewGuid()}";
         ValkeyValue value = "value";
 
-        Assert.Equal("OK", await db.ExecuteAsync("SET", key, value));
+        Assert.Ok(await db.ExecuteAsync("SET", key, value));
         Assert.Equal(value, await db.ExecuteAsync("GET", key));
     }
 
