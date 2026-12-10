@@ -1,6 +1,7 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
 using Valkey.Glide.Pipeline;
+using Valkey.Glide.TestUtils;
 
 using static Valkey.Glide.Pipeline.Options;
 
@@ -50,6 +51,6 @@ public class DebugSleepTests
         object?[]? res = isCluster
             ? await ((GlideClusterClient)client).Exec((ClusterBatch)batch, true, (ClusterBatchOptions)options)
             : await ((GlideClient)client).Exec((Batch)batch, true, (BatchOptions)options);
-        Assert.Equal(["OK"], res);
+        Assert.Ok(Assert.Single(res!));
     }
 }
