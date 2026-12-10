@@ -288,7 +288,7 @@ docker rm -f valkey-modules-standalone valkey-modules-cluster-{8001..8006}
 Docker and `valkey-cli` must be on `PATH`. On macOS, enable host networking in Docker Desktop (Settings > Resources >
 Network > Enable host networking), or the containers start but their ports stay unreachable.
 
-The CI module job runs the same start command and then fails before any test when a server is below Search 1.3.0 or
+The CI module job starts the servers with `SEARCH_MODULE_ARGS=--emulate-release 1.3.0` and then fails before any test when a server is below Search 1.3.0 or
 has `search.emulate-release` below 1.3.0. The tests carry no version check, and their search tests skip when the
 module is absent. To verify a local run the same way, check each endpoint (the standalone one and every cluster node) with `valkey-cli`:
 

@@ -17,6 +17,12 @@ inputs:
         description: "GitHub token for protoc installation (defaults to GITHUB_TOKEN env var)"
         required: false
         default: ${{ github.token }}
+    modules-image:
+        description: >-
+            Valkey bundle image for the module Docker servers. Leave empty for the image pinned by the
+            valkey-glide submodule.
+        required: false
+        default: ""
 
 runs:
     using: "composite"
@@ -74,13 +80,12 @@ runs:
         # and modules-cluster-endpoints env vars.
         - name: Start module servers via Docker (valkey 9.2, ubuntu)
           if: "${{ inputs.server-version == '9.2' && inputs.os == 'ubuntu' }}"
-          shell: bash
+          uses: ./valkey-glide/.github/actions/start-valkey-docker
           env:
-              IMAGE: valkey/valkey-bundle:9.2.0
-              ENGINE_VERSION: ${{ inputs.server-version }}
               SEARCH_MODULE_ARGS: --emulate-release 1.3.0
-          run: |
-              "${GITHUB_ACTION_PATH}/../../../valkey-glide/utils/start-valkey-docker-modules.sh"
+          with:
+              engine-version: ${{ inputs.server-version }}
+              image: ${{ inputs.modules-image }}
 
         - name: Install zig
           if: ${{ contains(inputs.target, 'linux-gnu') }}
