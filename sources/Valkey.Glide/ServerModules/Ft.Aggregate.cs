@@ -335,14 +335,14 @@ public static partial class Ft
         public ValkeyValue Name { get; init; }
 
         /// <summary>
-        /// Creates a reducer that counts the records in each group (<c>COUNT</c>).
+        /// Creates a reducer that returns the number of records in each group (<c>COUNT</c>).
         /// </summary>
         /// <returns>The reducer.</returns>
         public static AggregateReducer Count()
             => new() { Function = ReducerFunction.Count };
 
         /// <summary>
-        /// Creates a reducer that counts the distinct values of an expression (<c>COUNT_DISTINCT</c>).
+        /// Creates a reducer that returns the number of distinct values of an expression (<c>COUNT_DISTINCT</c>).
         /// </summary>
         /// <param name="expression">The expression to reduce.</param>
         /// <returns>The reducer.</returns>
@@ -359,7 +359,7 @@ public static partial class Ft
             => new() { Function = ReducerFunction.CountDistinctish, Expressions = [expression] };
 
         /// <summary>
-        /// Creates a reducer that sums the values of an expression (<c>SUM</c>).
+        /// Creates a reducer that returns the sum of the values of an expression (<c>SUM</c>).
         /// </summary>
         /// <param name="expression">The expression to reduce.</param>
         /// <returns>The reducer.</returns>
