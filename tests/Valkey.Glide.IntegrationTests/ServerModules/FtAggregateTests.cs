@@ -395,6 +395,93 @@ public class FtAggregateTests(TestConfiguration config)
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Aggregate_CountDistinctishReducer_CountsDistinctValues(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            [new Ft.CreateTagField("category"), new Ft.CreateTagField("color")],
+            new Ft.CreateOptions { Prefixes = [$"{index}:"] });
+
+        string[] colors = ["red", "blue", "red", "green", "blue"];
+        for (int i = 0; i < colors.Length; i++)
+        {
+            _ = await client.HashSetAsync($"{index}:doc{i}", [new("category", "a"), new("color", colors[i])]);
+        }
+
+        await FtUtils.WaitForIndexingAsync(client, index);
+
+        var rows = await Ft.AggregateAsync(
+            client,
+            index,
+            "*",
+            new Ft.AggregateOptions
+            {
+                Clauses =
+                [
+                    new Ft.AggregateGroupBy
+                    {
+                        Fields = ["@category"],
+                        Reducers = [Ft.AggregateReducer.CountDistinctish("@color").As("colors")],
+                    },
+                ],
+            });
+
+        var row = Assert.Single(rows);
+        Assert.Equal("3", row["colors"]);
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Aggregate_QuantileReducer_ReturnsValueAtQuantile(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            [new Ft.CreateTagField("category"), new Ft.CreateNumericField("price")],
+            new Ft.CreateOptions { Prefixes = [$"{index}:"] });
+
+        string[] prices = ["40", "10", "50", "30", "20"];
+        for (int i = 0; i < prices.Length; i++)
+        {
+            _ = await client.HashSetAsync($"{index}:doc{i}", [new("category", "a"), new("price", prices[i])]);
+        }
+
+        await FtUtils.WaitForIndexingAsync(client, index);
+
+        var rows = await Ft.AggregateAsync(
+            client,
+            index,
+            "*",
+            new Ft.AggregateOptions
+            {
+                Clauses =
+                [
+                    new Ft.AggregateGroupBy
+                    {
+                        Fields = ["@category"],
+                        Reducers =
+                        [
+                            Ft.AggregateReducer.Quantile("@price", 0).As("lowest"),
+                            Ft.AggregateReducer.Quantile("@price", 0.5).As("median"),
+                            Ft.AggregateReducer.Quantile("@price", 1).As("highest"),
+                        ],
+                    },
+                ],
+            });
+
+        var row = Assert.Single(rows);
+        Assert.Equal("10", row["lowest"]);
+        Assert.Equal("30", row["median"]);
+        Assert.Equal("50", row["highest"]);
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Aggregate_SortByAdjacentLimit_WidensRetainedRows(BaseClient client)
     {
         await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
