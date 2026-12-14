@@ -33,10 +33,10 @@ internal static partial class Request
         => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options)], false, ParseFtAggregateResponse);
 
     // TODO valkey-io/valkey-glide#7973: Route standalone FT.AGGREGATE WITHCURSOR to the primary once glide-core does.
-    public static Cmd<object?, Ft.AggregateCursorResult> FtAggregateWithCursor(ValkeyKey indexName, ValkeyValue query, Ft.AggregateOptions? options, Ft.CursorOptions cursorOptions)
-        => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options), .. cursorOptions.ToArgs()], true, data => ParseCursorWrappedAggregateResponse(data, indexName), true);
+    public static Cmd<object[], Ft.AggregateCursorResult> FtAggregateWithCursor(ValkeyKey indexName, ValkeyValue query, Ft.AggregateOptions? options, Ft.CursorOptions cursorOptions)
+        => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options), .. cursorOptions.ToArgs()], false, data => ParseCursorWrappedAggregateResponse(data, indexName));
 
-    public static Cmd<object?, Ft.AggregateCursorResult> FtCursorRead(Ft.AggregateCursor cursor, long? count)
+    public static Cmd<object[], Ft.AggregateCursorResult> FtCursorRead(Ft.AggregateCursor cursor, long? count)
     {
         List<GlideString> args = [cursor.Index, cursor.Id.ToGlideString()];
         if (count.HasValue)
@@ -45,17 +45,17 @@ internal static partial class Request
             args.Add(count.Value.ToGlideString());
         }
 
-        return new(RequestType.FtCursorRead, [.. args], true, data => ParseCursorWrappedAggregateResponse(data, cursor.Index), true);
+        return new(RequestType.FtCursorRead, [.. args], false, data => ParseCursorWrappedAggregateResponse(data, cursor.Index));
     }
 
     public static Cmd<string, string> FtCursorDel(Ft.Cursor cursor)
         => Simple<string>(RequestType.FtCursorDel, [cursor.Index, cursor.Id.ToGlideString()]);
 
-    public static Cmd<object[]?, Ft.AggregateRow[]> FtHybrid(ValkeyKey indexName, Ft.HybridOptions options)
-        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, options, cursorOptions: null), true, data => data is null ? [] : ParseFtAggregateRows(data), true);
+    public static Cmd<object[], Ft.AggregateRow[]> FtHybrid(ValkeyKey indexName, Ft.HybridOptions options)
+        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, options), false, ParseFtAggregateRows);
 
-    public static Cmd<object?, Ft.AggregateCursorResult> FtHybridWithCursor(ValkeyKey indexName, Ft.HybridOptions options, Ft.CursorOptions cursorOptions)
-        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, options, cursorOptions), true, data => ParseCursorWrappedAggregateResponse(data, indexName), true);
+    public static Cmd<object[], Ft.AggregateCursorResult> FtHybridWithCursor(ValkeyKey indexName, Ft.HybridOptions options, Ft.CursorOptions cursorOptions)
+        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, options, cursorOptions), false, data => ParseCursorWrappedAggregateResponse(data, indexName));
 
     public static Cmd<object, Ft.InfoLocalResult> FtInfoLocal(ValkeyKey indexName, Ft.InfoOptions? options = null)
         => new(RequestType.FtInfo, [indexName, ValkeyLiterals.LOCAL, .. ToArgs(options)], false, ParseFtInfoLocalResponse);
@@ -663,13 +663,8 @@ internal static partial class Request
         }
     }
 
-    private static Ft.AggregateCursorResult ParseCursorWrappedAggregateResponse(object? data, ValkeyKey index)
+    private static Ft.AggregateCursorResult ParseCursorWrappedAggregateResponse(object[] arr, ValkeyKey index)
     {
-        if (data is not object[] arr)
-        {
-            throw new RequestException($"Unexpected WITHCURSOR response type: {data?.GetType()}, expected object[]");
-        }
-
         if (arr.Length != 2)
         {
             throw new RequestException($"Unexpected WITHCURSOR response: expected a 2-element [rows, cursorId] array, got {arr.Length} elements");
@@ -688,7 +683,7 @@ internal static partial class Request
         };
     }
 
-    private static GlideString[] BuildHybridArgs(ValkeyKey indexName, Ft.HybridOptions options, Ft.CursorOptions? cursorOptions)
+    private static GlideString[] BuildHybridArgs(ValkeyKey indexName, Ft.HybridOptions options, Ft.CursorOptions? cursorOptions = null)
     {
         List<GlideString> args = [indexName, .. options.Search.ToArgs(), .. options.Vsim.ToArgs()];
 
