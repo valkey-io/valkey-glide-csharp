@@ -430,7 +430,7 @@ public class FtAggregateTests(TestConfiguration config)
             });
 
         var row = Assert.Single(rows);
-        Assert.Equal((ValkeyValue)"3", row[(ValkeyValue)"colors"]);
+        Assert.Equal("3", row["colors"]);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
@@ -475,9 +475,9 @@ public class FtAggregateTests(TestConfiguration config)
             });
 
         var row = Assert.Single(rows);
-        Assert.Equal((ValkeyValue)"10", row[(ValkeyValue)"lowest"]);
-        Assert.Equal((ValkeyValue)"30", row[(ValkeyValue)"median"]);
-        Assert.Equal((ValkeyValue)"50", row[(ValkeyValue)"highest"]);
+        Assert.Equal("10", row["lowest"]);
+        Assert.Equal("30", row["median"]);
+        Assert.Equal("50", row["highest"]);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
