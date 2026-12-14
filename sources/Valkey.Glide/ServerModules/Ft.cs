@@ -1,5 +1,6 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
+using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 
 using Valkey.Glide.Internals;
@@ -229,6 +230,16 @@ public static partial class Ft
 
     #endregion
     #region Nested Types
+
+    /// <summary>
+    /// A row returned from an aggregate or hybrid operation.
+    /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
+    /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
+    public sealed class AggregateRow : ReadOnlyDictionary<ValkeyValue, ValkeyResult>
+    {
+        internal AggregateRow(IDictionary<ValkeyValue, ValkeyResult> fields) : base(fields) { }
+    }
 
     /// <summary>
     /// A field to load into the results of an aggregate or hybrid operation.
