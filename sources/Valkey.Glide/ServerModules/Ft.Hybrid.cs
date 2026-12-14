@@ -37,10 +37,7 @@ public static partial class Ft
     /// <param name="client">The client to execute the command.</param>
     /// <param name="index">The name of the index to query.</param>
     /// <param name="options">The query, the vector search, and the options for the hybrid query.</param>
-    /// <returns>
-    /// An array of result row dictionaries. Without a <c>LOAD</c> clause, each row contains only the document key
-    /// and the fused score.
-    /// </returns>
+    /// <returns>The result rows.</returns>
     /// <example>
     /// <code>
     /// await Ft.CreateAsync(client, "index",
@@ -66,7 +63,7 @@ public static partial class Ft
     /// Console.WriteLine(rows[0]["title"]);  // "hello world"
     /// </code>
     /// </example>
-    public static Task<IDictionary<ValkeyValue, ValkeyResult>[]> HybridAsync(BaseClient client, ValkeyKey index, HybridOptions options)
+    public static Task<AggregateRow[]> HybridAsync(BaseClient client, ValkeyKey index, HybridOptions options)
         => client.Command(Request.FtHybrid(index, options));
 
     /// <summary>
