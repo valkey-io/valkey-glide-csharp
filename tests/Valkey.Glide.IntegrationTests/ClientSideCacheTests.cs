@@ -9,7 +9,7 @@ namespace Valkey.Glide.IntegrationTests;
 /// <summary>
 /// Integration tests for client-side caching configuration and metrics.
 /// </summary>
-public class ClientSideCacheTests
+public class ClientSideCacheTests(ServerFixture fixture) : IClassFixture<ServerFixture>
 {
     #region Basic Cache Hit With Metrics
 
@@ -97,10 +97,12 @@ public class ClientSideCacheTests
     #endregion
     #region No Cache Configured
 
-    [Theory(DisableDiscoveryEnumeration = true)]
-    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
-    public async Task NoCacheConfigured_AllMetricsFail(BaseClient client)
+    [Theory]
+    [MemberData(nameof(Data.ClusterMode), MemberType = typeof(Data))]
+    public async Task NoCacheConfigured_AllMetricsFail(bool clusterMode)
     {
+        await using var client = await CreateClient(clusterMode);
+
         // Without cache configured, all metric calls should fail
         _ = await Assert.ThrowsAsync<Errors.RequestException>(client.GetCacheHitRateAsync);
         _ = await Assert.ThrowsAsync<Errors.RequestException>(client.GetCacheMissRateAsync);
@@ -357,46 +359,37 @@ public class ClientSideCacheTests
             .WithMetrics()
             .WithServerAssisted();
 
-        await using BaseClient clientA = clusterMode
-            ? await GlideClusterClient.CreateClient(
-                TestConfiguration.DefaultClusterClientConfig()
-                    .WithClientSideCache(cache)
-                    .Build())
-            : await GlideClient.CreateClient(
-                TestConfiguration.DefaultClientConfig()
-                    .WithClientSideCache(cache)
-                    .Build());
+        await using var cacheClient = await CreateClientWithCache(cache, clusterMode);
+        await using var noCacheClient = await CreateClient(clusterMode);
 
-        // Client B is a separate client without caching — used to modify the key
-        await using BaseClient clientB = clusterMode
-            ? await GlideClusterClient.CreateClient(TestConfiguration.DefaultClusterClientConfig().Build())
-            : await GlideClient.CreateClient(TestConfiguration.DefaultClientConfig().Build());
+        // Verify that key is not cached on set.
+        var key = $"invalidation_{Guid.NewGuid()}";
+        await cacheClient.SetAsync(key, "original");
+        Assert.Equal(0, await cacheClient.GetCacheEntryCountAsync());
 
-        string key = $"invalidation_{Guid.NewGuid()}";
+        // Verify that key is cached on get.
+        _ = await cacheClient.GetAsync(key);
+        Assert.Equal(1, await cacheClient.GetCacheEntryCountAsync());
 
-        // Client A sets and caches the key.
-        await clientA.SetAsync(key, "original");
-        _ = await clientA.GetAsync(key); // miss — populates cache
-        _ = await clientA.GetAsync(key); // hit — served from cache
-
-        Assert.Equal(1, await clientA.GetCacheEntryCountAsync());
-
-        // Client B modifies the key.
-        await clientB.SetAsync(key, "updated");
-
-        // Poll until invalidation.
+        // Verify that key is uncached on update.
+        await noCacheClient.SetAsync(key, "updated");
         await Polling.WaitForAsync(
-            async () => await clientA.GetCacheEntryCountAsync() == 0,
+            async () => await cacheClient.GetCacheEntryCountAsync() == 0,
             "Cache entry should be invalidated by server notification");
     }
 
     #endregion
     #region Helpers
 
-    private static async Task<BaseClient> CreateClientWithCache(ClientSideCacheConfig cache, bool clusterMode)
+    private async Task<BaseClient> CreateClient(bool clusterMode)
         => clusterMode
-            ? await GlideClusterClient.CreateClient(TestConfiguration.DefaultClusterClientConfig().WithClientSideCache(cache).Build())
-            : await GlideClient.CreateClient(TestConfiguration.DefaultClientConfig().WithClientSideCache(cache).Build());
+            ? await GlideClusterClient.CreateClient(fixture.ClusterServer.CreateConfigBuilder().Build())
+            : await GlideClient.CreateClient(fixture.StandaloneServer.CreateConfigBuilder().Build());
+
+    private async Task<BaseClient> CreateClientWithCache(ClientSideCacheConfig cache, bool clusterMode)
+        => clusterMode
+            ? await GlideClusterClient.CreateClient(fixture.ClusterServer.CreateConfigBuilder().WithClientSideCache(cache).Build())
+            : await GlideClient.CreateClient(fixture.StandaloneServer.CreateConfigBuilder().WithClientSideCache(cache).Build());
 
     #endregion
 }
