@@ -472,7 +472,7 @@ public abstract class ConnectionConfiguration
         /// it will result in a timeout error.<br />
         /// If not set, a default value of <c>250</c> milliseconds is used.
         /// </summary>
-        /// <exception cref="ArgumentOutOfRangeException">If the value is not positive.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is less than 1 millisecond or more than <see cref="uint.MaxValue"/> milliseconds.</exception>
         // TODO #512: Make nullable and default to GLIDE core.
         public TimeSpan RequestTimeout
         {
@@ -486,7 +486,7 @@ public abstract class ConnectionConfiguration
         /// <b>Note</b>: A high connection timeout may lead to prolonged blocking of the entire command pipeline.<br />
         /// If not set, a default value of <c>250</c> milliseconds is used.
         /// </summary>
-        /// <exception cref="ArgumentOutOfRangeException">If the value is not positive.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is less than 1 millisecond or more than <see cref="uint.MaxValue"/> milliseconds.</exception>
         // TODO #512: Make nullable and default to GLIDE core.
         public TimeSpan ConnectionTimeout
         {
@@ -755,7 +755,7 @@ public abstract class ConnectionConfiguration
         /// <param name="keyData">Client key data</param>
         /// <returns>This builder for method chaining.</returns>
         /// <exception cref="ArgumentNullException">If <paramref name="certificateData"/> or <paramref name="keyData"/> is null.</exception>
-        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="certificateData"/> or <paramref name="keyData"/> is empty or too large.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="certificateData"/> or <paramref name="keyData"/> is empty or too large.</exception>
         /// <seealso href="https://glide.valkey.io/how-to/security/tls/">Valkey GLIDE – Configure TLS</seealso>
         public T WithClientCertificate(byte[] certificateData, byte[] keyData)
         {
@@ -804,7 +804,7 @@ public abstract class ConnectionConfiguration
         /// <returns>This builder for method chaining.</returns>
         /// <exception cref="ArgumentNullException">If <paramref name="certificatePath"/> or <paramref name="keyPath"/> is null.</exception>
         /// <exception cref="ArgumentException">If <paramref name="certificatePath"/> or <paramref name="keyPath"/> is empty.</exception>
-        /// <exception cref="ArgumentOutOfRangeException">If <paramref name="reloadInterval"/> is not positive or exceeds <see cref="uint.MaxValue"/> seconds.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="reloadInterval"/> rounds to less than 1 second or more than <see cref="uint.MaxValue"/> seconds.</exception>
         /// <seealso href="https://glide.valkey.io/how-to/security/tls/">Valkey GLIDE – Configure TLS</seealso>
         public T WithClientCertificate(string certificatePath, string keyPath, TimeSpan reloadInterval)
         {
@@ -1186,7 +1186,7 @@ public abstract class ConnectionConfiguration
         /// <seealso href="https://glide.valkey.io/how-to/connections/periodic-checks/">Valkey GLIDE – Configure Periodic Checks</seealso>
         /// <param name="interval">The interval between periodic topology checks.</param>
         /// <returns>This configuration builder instance for method chaining.</returns>
-        /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="interval"/> is not positive or exceeds <see cref="uint.MaxValue"/> seconds.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="interval"/> rounds to less than 1 second or more than <see cref="uint.MaxValue"/> seconds.</exception>
         public ClusterClientConfigurationBuilder WithPeriodicChecks(TimeSpan interval)
         {
             Config.PeriodicChecksMode = PeriodicChecksMode.ManualInterval;

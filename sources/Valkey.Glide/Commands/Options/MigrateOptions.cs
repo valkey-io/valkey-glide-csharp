@@ -12,7 +12,7 @@ namespace Valkey.Glide.Commands.Options;
 /// <param name="port">The port number of the destination server.</param>
 /// <param name="destinationDb">The database number on the destination server.</param>
 /// <param name="timeout">The timeout for the migration. Zero means no timeout.</param>
-/// <exception cref="ArgumentOutOfRangeException">If <paramref name="timeout"/> is negative.</exception>
+/// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timeout"/> is negative.</exception>
 public sealed class MigrateOptions(string host, ushort port, ushort destinationDb, TimeSpan timeout) : IDisposable
 {
     #region Private Fields

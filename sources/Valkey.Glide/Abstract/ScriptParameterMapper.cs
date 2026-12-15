@@ -105,6 +105,7 @@ internal static class ScriptParameterMapper
     /// <param name="executableScript">The script with {PARAM_i} placeholders.</param>
     /// <param name="parameterNames">The parameter names in order.</param>
     /// <returns>The script with placeholders replaced by KEYS[i] and ARGV[i] references.</returns>
+    // TODO #677: Remove this heuristic. Parameters are mapped by type when evaluated, so the two can disagree.
     internal static string ReplacePlaceholdersWithHeuristic(string executableScript, string[] parameterNames)
     {
         var replacements = new Dictionary<int, string>();

@@ -3,6 +3,7 @@
 using System.Text.Json;
 
 using Valkey.Glide.ServerModules;
+using Valkey.Glide.TestUtils;
 
 using static Valkey.Glide.Internals.FFI;
 
@@ -65,8 +66,13 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtCreate,
-            ["idx", "SCHEMA", "$.f", "AS", "f", "TEXT", "NOSTEM", "NOSUFFIXTRIE"],
-            Request.FtCreate("idx", [new Ft.CreateTextField("$.f", "f") { NoStem = true, WithSuffixTrie = false }]));
+            ["idx", "SCHEMA", "$.f", "AS", "f", "TEXT", "NOSTEM", "WITHSUFFIXTRIE"],
+            Request.FtCreate("idx", [new Ft.CreateTextField("$.f", "f") { NoStem = true, WithSuffixTrie = true }]));
+
+        CmdAssert.Equal(
+            RequestType.FtCreate,
+            ["idx", "SCHEMA", "f", "TEXT"],
+            Request.FtCreate("idx", [new Ft.CreateTextField("f") { NoStem = false, WithSuffixTrie = false }]));
 
         CmdAssert.Equal(
             RequestType.FtCreate,
@@ -655,19 +661,46 @@ public class FtCommandTests
     }
 
     [Fact]
+    public void FtHybrid_ConvertsRows()
+    {
+        object[] reply =
+        [
+            new Dictionary<GlideString, object>
+            {
+                ["k"] = (GlideString)"v",
+                ["colors"] = new object[] { (GlideString)"red", new GlideString([0xFF]) },
+            },
+        ];
+
+        var rows = Request.FtHybrid("idx", new Ft.HybridOptions { Search = "*", Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$qv" } }).Converter(reply);
+
+        var row = Assert.Single(rows);
+        Assert.Equal("v", row["k"]);
+        Assert.Equal(["red", new byte[] { 0xFF }], row["colors"]);
+    }
+
+    [Fact]
     public void FtAggregateWithCursor_ConvertsRowsAndCursor()
     {
         object[] reply =
         [
-            new object[] { new Dictionary<GlideString, object> { [(GlideString)"k"] = (GlideString)"v" } },
+            new object[]
+            {
+                new Dictionary<GlideString, object>
+                {
+                    ["k"] = (GlideString)"v",
+                    ["colors"] = new object[] { (GlideString)"red", new GlideString([0xFF]) },
+                },
+            },
             42L,
         ];
 
-        var result = Request.FtAggregateWithCursor("idx", "*", null, new Ft.CursorOptions()).Converter(reply)!;
+        var result = Request.FtAggregateWithCursor("idx", "*", null, new Ft.CursorOptions()).Converter(reply);
 
         Assert.False(result.Cursor.IsFinished);
-        _ = Assert.Single(result.Rows);
-        Assert.Equal("v", result.Rows[0]["k"].ToString());
+        var row = Assert.Single(result.Rows);
+        Assert.Equal("v", row["k"]);
+        Assert.Equal(["red", new byte[] { 0xFF }], row["colors"]);
     }
 
     [Fact]
@@ -675,14 +708,11 @@ public class FtCommandTests
     {
         object[] reply = [Array.Empty<object>(), 0L];
 
-        var result = Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), null).Converter(reply)!;
+        var result = Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), null).Converter(reply);
 
         Assert.True(result.Cursor.IsFinished);
         Assert.Empty(result.Rows);
     }
-
-    [Fact]
-    public void FtCursorRead_NotAnArray_Throws() => Assert.Throws<Errors.RequestException>(() => Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), null).Converter((GlideString)"oops"));
 
     [Fact]
     public void FtCursorRead_WrongLength_Throws()

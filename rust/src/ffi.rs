@@ -377,26 +377,28 @@ pub(crate) unsafe fn create_connection_request(
         pubsub_reconciliation_interval_ms: config
             .has_pubsub_reconciliation_interval_ms
             .then_some(config.pubsub_reconciliation_interval_ms),
-        compression_config: config.has_compression_config.then_some(
-            glide_core::compression::CompressionConfig {
-                enabled: config.compression_config.enabled,
-                min_compression_size: config.compression_config.min_compression_size,
-                compression_level: config
-                    .compression_config
-                    .has_compression_level
-                    .then_some(config.compression_config.compression_level),
-                backend: match config.compression_config.backend {
-                    CompressionBackend::Zstd => {
-                        glide_core::compression::CompressionBackendType::Zstd
-                    }
-                    CompressionBackend::Lz4 => glide_core::compression::CompressionBackendType::Lz4,
-                },
-                max_decompressed_size: config
-                    .compression_config
-                    .has_max_decompressed_size
-                    .then_some(config.compression_config.max_decompressed_size as usize),
-            },
-        ),
+
+        compression_config: config.has_compression_config.then(|| {
+            let compression = &config.compression_config;
+            let backend = match compression.backend {
+                CompressionBackend::Zstd => glide_core::compression::CompressionBackendType::Zstd,
+                CompressionBackend::Lz4 => glide_core::compression::CompressionBackendType::Lz4,
+            };
+
+            glide_core::compression::CompressionConfig::new(backend)
+                .with_enabled(compression.enabled)
+                .with_compression_level(
+                    compression
+                        .has_compression_level
+                        .then_some(compression.compression_level),
+                )
+                .with_min_compression_size(compression.min_compression_size)
+                .with_max_decompressed_size(
+                    compression
+                        .has_max_decompressed_size
+                        .then_some(compression.max_decompressed_size as usize),
+                )
+        }),
 
         read_only: config.read_only,
 

@@ -9,7 +9,8 @@ internal static class TimeUtils
 {
     #region To Uint
 
-    private static readonly TimeSpan MaxUintMilliseconds = TimeSpan.FromMilliseconds(uint.MaxValue);
+    private static readonly TimeSpan MinPositiveMs = TimeSpan.FromMilliseconds(1);
+    private static readonly TimeSpan MaxUintMs = TimeSpan.FromMilliseconds(uint.MaxValue);
 
     /// <summary>
     /// Converts a <see cref="TimeSpan"/> to <see cref="uint"/> milliseconds.
@@ -17,12 +18,12 @@ internal static class TimeUtils
     /// <param name="timeSpan">The time span to convert.</param>
     /// <param name="paramName">The name of the argument being validated.</param>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// Thrown if <paramref name="timeSpan"/> is not positive or exceeds <see cref="uint.MaxValue"/> milliseconds.
+    /// Thrown if <paramref name="timeSpan"/> is less than 1 millisecond or more than <see cref="uint.MaxValue"/> milliseconds.
     /// </exception>
     public static uint ToPositiveUintMs(TimeSpan timeSpan, string paramName)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(timeSpan, TimeSpan.Zero, paramName);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(timeSpan, MaxUintMilliseconds, paramName);
+        ArgumentOutOfRangeException.ThrowIfLessThan(timeSpan, MinPositiveMs, paramName);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(timeSpan, MaxUintMs, paramName);
 
         // Use tick-based arithmetic to avoid floating-point precision loss.
         return (uint)(timeSpan.Ticks / TimeSpan.TicksPerMillisecond);
@@ -33,12 +34,12 @@ internal static class TimeUtils
     /// </summary>
     /// <param name="timeSpan">The time span to convert.</param>
     /// <param name="paramName">The name of the argument being validated.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timeSpan"/> is not positive or exceeds <see cref="uint.MaxValue"/> seconds.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timeSpan"/> rounds to less than 1 second or more than <see cref="uint.MaxValue"/> seconds.</exception>
     public static uint ToPositiveUintSecs(TimeSpan timeSpan, string paramName)
     {
         var secs = Math.Round(timeSpan.TotalSeconds);
 
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(timeSpan, TimeSpan.Zero, paramName);
+        ArgumentOutOfRangeException.ThrowIfLessThan(secs, 1, paramName);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(secs, uint.MaxValue, paramName);
 
         return (uint)secs;
@@ -63,10 +64,10 @@ internal static class TimeUtils
     /// </summary>
     /// <param name="timeSpan">The time span to convert.</param>
     /// <param name="paramName">The name of the argument being validated.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timeSpan"/> is not positive.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timeSpan"/> is less than 1 millisecond.</exception>
     public static ulong ToPositiveULongMs(TimeSpan timeSpan, string paramName)
     {
-        ArgumentOutOfRangeException.ThrowIfEqual(timeSpan, TimeSpan.Zero, paramName);
+        ArgumentOutOfRangeException.ThrowIfLessThan(timeSpan, MinPositiveMs, paramName);
         return ToULongMs(timeSpan, paramName);
     }
 
@@ -89,11 +90,12 @@ internal static class TimeUtils
     /// </summary>
     /// <param name="timeSpan">The time span to convert.</param>
     /// <param name="paramName">The name of the argument being validated.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timeSpan"/> is not positive.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timeSpan"/> rounds to less than 1 second.</exception>
     public static ulong ToPositiveULongSecs(TimeSpan timeSpan, string paramName)
     {
-        ArgumentOutOfRangeException.ThrowIfEqual(timeSpan, TimeSpan.Zero, paramName);
-        return ToULongSecs(timeSpan, paramName);
+        var secs = ToULongSecs(timeSpan, paramName);
+        ArgumentOutOfRangeException.ThrowIfZero(secs, paramName);
+        return secs;
     }
 
     /// <summary>

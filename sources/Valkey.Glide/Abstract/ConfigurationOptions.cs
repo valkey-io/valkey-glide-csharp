@@ -263,7 +263,7 @@ public sealed class ConfigurationOptions : ICloneable
     /// <param name="userCertificatePath">The path for the user certificate (commonly a .crt file).</param>
     /// <param name="userKeyPath">The path for the user key (commonly a .key file).</param>
     /// <exception cref="FileNotFoundException">If one of the specified files does not exist.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">If one of the specified files is empty or too large.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if one of the specified files is empty or too large.</exception>
     public void SetUserPemCertificate(string userCertificatePath, string? userKeyPath = null)
     {
         GuardClauses.ThrowIfCertificateNotSupported(userCertificatePath, nameof(userCertificatePath));

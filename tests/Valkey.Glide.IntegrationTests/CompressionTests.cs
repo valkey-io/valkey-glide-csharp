@@ -271,6 +271,21 @@ public class CompressionTests
     }
 
     [Fact]
+    public async Task Compression_MaxDecompressedSize_RejectsLargerValues()
+    {
+        var clientConfig = TestConfiguration.DefaultClientConfig()
+            .WithCompression(CompressionConfig.Zstd(maxDecompressedSize: 1024))
+            .Build();
+
+        await using var client = await GlideClient.CreateClient(clientConfig);
+
+        string key = $"max_decompressed_size_rejects_test_{Guid.NewGuid()}";
+        await ZstdClient.SetAsync(key, new string('z', 4096));
+
+        _ = await Assert.ThrowsAsync<Errors.RequestException>(() => client.GetAsync(key));
+    }
+
+    [Fact]
     public async Task Compression_AllOptions_WorksCorrectly()
     {
         // Test with all compression options set

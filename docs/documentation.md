@@ -39,7 +39,7 @@ Command method documentation template:
 /// <typeparam name="...">...</typeparam>
 /// <param name="...">...</param>
 /// <returns>...</returns>
-/// <exception cref="...">...</exception>
+/// <exception cref="...">Thrown if...</exception>
 /// <example>
 /// <code>
 /// ...
@@ -80,6 +80,7 @@ Guidelines for command method documentation content:
 6. `<exception>` — Optional. Zero or more occurrences.
    - Document exceptions that callers should be aware of.
    - Use `<exception cref="...">` with a description of when the exception is thrown.
+   - Start the description with "Thrown if".
 
 7. `<example>` / `<code>` — Required. One or more occurrences.
    - Examples should be **self-contained**: they should include any setup needed to determine the
