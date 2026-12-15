@@ -662,6 +662,11 @@ public abstract partial class BaseClient : IBaseClient
             // Create message handler
             _pubSubHandler = new PubSubMessageHandler(config?.Callback, config?.Context);
 
+            // Capture the reader and token, so that the task does not
+            // read fields that CleanupPubSubResources sets to null.
+            var reader = _messageChannel.Reader;
+            var token = _processingCancellation.Token;
+
             // Start dedicated processing task with graceful shutdown support
             _messageProcessingTask = Task.Run(
                 async () =>
@@ -670,13 +675,13 @@ public abstract partial class BaseClient : IBaseClient
                     {
                         Logger.Log(Level.Debug, "BaseClient", "PubSub processing task started");
 
-                        await foreach (PubSubMessage message in _messageChannel.Reader.ReadAllAsync(_processingCancellation.Token))
+                        await foreach (var message in reader.ReadAllAsync(token))
                         {
                             try
                             {
                                 // Thread-safe access to handler
                                 PubSubMessageHandler? handler = _pubSubHandler;
-                                if (handler != null && !_processingCancellation.Token.IsCancellationRequested)
+                                if (handler != null && !token.IsCancellationRequested)
                                 {
                                     handler.HandleMessage(message);
                                 }
@@ -706,7 +711,7 @@ public abstract partial class BaseClient : IBaseClient
                             ex);
                     }
                 },
-                _processingCancellation.Token);
+                token);
         }
     }
 
@@ -752,33 +757,26 @@ public abstract partial class BaseClient : IBaseClient
             // Wait for processing task to complete (with timeout)
             if (processingTask != null)
             {
-                bool completed = processingTask.Wait(shutdownTimeout);
-                if (completed)
+                try
                 {
-                    Logger.Log(Level.Info, "BaseClient", "PubSub processing task completed gracefully");
+                    if (processingTask.Wait(shutdownTimeout))
+                    {
+                        Logger.Log(Level.Info, "BaseClient", "PubSub processing task completed gracefully");
+                    }
+                    else
+                    {
+                        Logger.Log(
+                            Level.Warn,
+                            "BaseClient",
+                            string.Create(CultureInfo.InvariantCulture, $"PubSub processing task did not complete within timeout ({shutdownTimeout.TotalSeconds}s)"));
+                    }
                 }
-                else
-                {
-                    Logger.Log(
-                        Level.Warn,
-                        "BaseClient",
-                        string.Create(CultureInfo.InvariantCulture, $"PubSub processing task did not complete within timeout ({shutdownTimeout.TotalSeconds}s)"));
-                }
+
+                // The processing task is started with the cancellation token, so if the client is disposed
+                // before the task starts, the task is cancelled without running and Wait() throws.
+                // That is a normal shutdown, not an error, so there is nothing to log.
+                catch (AggregateException) when (processingTask.IsCanceled) { }
             }
-
-            // Dispose resources
-            handler?.Dispose();
-            cancellation?.Dispose();
-
-            Logger.Log(Level.Debug, "BaseClient", "PubSub cleanup completed");
-        }
-        catch (AggregateException ex)
-        {
-            Logger.Log(
-                Level.Warn,
-                "BaseClient",
-                $"Error during PubSub cleanup: {ex.InnerException?.Message ?? ex.Message}",
-                ex);
         }
         catch (Exception ex)
         {
@@ -787,6 +785,14 @@ public abstract partial class BaseClient : IBaseClient
                 "BaseClient",
                 $"Error during PubSub cleanup: {ex.Message}",
                 ex);
+        }
+        finally
+        {
+            // Dispose resources even if the cleanup above fails.
+            handler?.Dispose();
+            cancellation?.Dispose();
+
+            Logger.Log(Level.Debug, "BaseClient", "PubSub cleanup completed");
         }
     }
 
