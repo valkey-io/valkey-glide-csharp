@@ -321,7 +321,7 @@ public class ClientFilterOptions
     /// <remarks>Since Valkey 8.0.0.</remarks>
     /// <param name="maxAge">The maximum connection age. Rounded to the nearest second.</param>
     /// <returns>This instance for method chaining.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="maxAge"/> is not positive.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="maxAge"/> rounds to less than 1 second.</exception>
     public ClientFilterOptions WithMaxAge(TimeSpan maxAge)
     {
         _maxAgeSecs = TimeUtils.ToPositiveULongSecs(maxAge, nameof(maxAge));
@@ -352,7 +352,7 @@ public class ClientFilterOptions
     /// <remarks>Since Valkey 9.0.0.</remarks>
     /// <param name="idle">The minimum idle time of connections to match. Rounded to the nearest second.</param>
     /// <returns>This instance for method chaining.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="idle"/> is not positive.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="idle"/> rounds to less than 1 second.</exception>
     public ClientFilterOptions WithIdle(TimeSpan idle)
     {
         _idleSecs = TimeUtils.ToPositiveULongSecs(idle, nameof(idle));

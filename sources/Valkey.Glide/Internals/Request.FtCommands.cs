@@ -383,9 +383,9 @@ internal static partial class Request
                     args.Add(ValkeyLiterals.NOSTEM);
                 }
 
-                if (!text.WithSuffixTrie)
+                if (text.WithSuffixTrie)
                 {
-                    args.Add(ValkeyLiterals.NOSUFFIXTRIE);
+                    args.Add(ValkeyLiterals.WITHSUFFIXTRIE);
                 }
 
                 break;

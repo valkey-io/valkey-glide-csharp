@@ -66,8 +66,13 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtCreate,
-            ["idx", "SCHEMA", "$.f", "AS", "f", "TEXT", "NOSTEM", "NOSUFFIXTRIE"],
-            Request.FtCreate("idx", [new Ft.CreateTextField("$.f", "f") { NoStem = true, WithSuffixTrie = false }]));
+            ["idx", "SCHEMA", "$.f", "AS", "f", "TEXT", "NOSTEM", "WITHSUFFIXTRIE"],
+            Request.FtCreate("idx", [new Ft.CreateTextField("$.f", "f") { NoStem = true, WithSuffixTrie = true }]));
+
+        CmdAssert.Equal(
+            RequestType.FtCreate,
+            ["idx", "SCHEMA", "f", "TEXT"],
+            Request.FtCreate("idx", [new Ft.CreateTextField("f") { NoStem = false, WithSuffixTrie = false }]));
 
         CmdAssert.Equal(
             RequestType.FtCreate,

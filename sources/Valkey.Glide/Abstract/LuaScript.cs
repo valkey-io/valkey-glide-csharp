@@ -16,7 +16,7 @@ namespace Valkey.Glide;
 /// Example:
 /// <code>
 /// var script = LuaScript.Prepare("return redis.call('GET', @key)");
-/// var result = await script.EvaluateAsync(db, new { key = "mykey" });
+/// var result = await script.EvaluateAsync(db, new { key = new ValkeyKey("mykey") });
 /// </code>
 /// </remarks>
 public sealed class LuaScript
@@ -147,8 +147,12 @@ public sealed class LuaScript
         // We need to extract parameters with prefix applied and call ScriptEvaluateAsync with keys/values
         (ValkeyKey[] keys, ValkeyValue[] args) = ExtractParametersInternal(parameters, withKeyPrefix);
 
-        // Use the proper ScriptEvaluateAsync method
-        return await db.ScriptEvaluateAsync(ExecutableScript, keys, args, flags).ConfigureAwait(false);
+        // Replace placeholders with KEYS/ARGV references based on parameter types.
+        string scriptToEvaluate = parameters != null
+            ? ScriptParameterMapper.ReplacePlaceholders(ExecutableScript, Arguments, parameters)
+            : ExecutableScript;
+
+        return await db.ScriptEvaluateAsync(scriptToEvaluate, keys, args, flags).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -168,7 +172,7 @@ public sealed class LuaScript
     /// <code>
     /// var script = LuaScript.Prepare("return redis.call('GET', @key)");
     /// var loaded = await script.LoadAsync(server);
-    /// var result = await loaded.EvaluateAsync(db, new { key = "mykey" });
+    /// var result = await loaded.EvaluateAsync(db, new { key = new ValkeyKey("mykey") });
     /// </code>
     /// </example>
     public async Task<LoadedLuaScript> LoadAsync(IServer server, CommandFlags flags = CommandFlags.None)
@@ -180,6 +184,7 @@ public sealed class LuaScript
 
         // Replace placeholders in the executable script using a heuristic
         // We assume parameters named "key", "keys", or starting with "key" are keys
+        // TODO #677: Evaluating a LoadedLuaScript maps parameters by type, not by name, so the two can disagree.
         string scriptToLoad = ScriptParameterMapper.ReplacePlaceholdersWithHeuristic(ExecutableScript, Arguments);
 
         // Load the script and get its hash

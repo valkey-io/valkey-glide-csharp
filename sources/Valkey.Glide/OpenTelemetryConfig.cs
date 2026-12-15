@@ -84,7 +84,7 @@ public sealed class OpenTelemetryConfig
         /// Sets the flush interval.
         /// </summary>
         /// <param name="flushInterval">The interval for flushing telemetry data to the collector.</param>
-        /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="flushInterval"/> is not positive or exceeds <see cref="uint.MaxValue"/> milliseconds.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="flushInterval"/> is less than 1 millisecond or more than <see cref="uint.MaxValue"/> milliseconds.</exception>
         public Builder WithFlushInterval(TimeSpan flushInterval)
         {
             _flushIntervalMs = Internals.TimeUtils.ToPositiveUintMs(flushInterval, nameof(flushInterval));
