@@ -28,15 +28,15 @@ internal static partial class Request
     public static Cmd<object[], Ft.SearchResult> FtSearch(ValkeyKey indexName, ValkeyValue query, Ft.SearchOptions? options = null)
         => new(RequestType.FtSearch, [indexName, query, .. ToArgs(options)], false, data => ParseFtSearchResponse(data, options));
 
-    // TODO #704: Return IDictionary<ValkeyValue, ValkeyResult>[] rows from ParseFtRows.
+    // TODO #704: Return Ft.AggregateRow[] rows from ParseFtAggregateRows.
     public static Cmd<object[], IDictionary<ValkeyValue, ValkeyValue>[]> FtAggregate(ValkeyKey indexName, ValkeyValue query, Ft.AggregateOptions? options = null)
         => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options)], false, ParseFtAggregateResponse);
 
     // TODO valkey-io/valkey-glide#7973: Route standalone FT.AGGREGATE WITHCURSOR to the primary once glide-core does.
-    public static Cmd<object?, Ft.AggregateCursorResult> FtAggregateWithCursor(ValkeyKey indexName, ValkeyValue query, Ft.AggregateOptions? options, Ft.CursorOptions cursorOptions)
-        => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options), .. cursorOptions.ToArgs()], true, data => ParseCursorWrappedAggregateResponse(data, indexName), true);
+    public static Cmd<object[], Ft.AggregateCursorResult> FtAggregateWithCursor(ValkeyKey indexName, ValkeyValue query, Ft.AggregateOptions? options, Ft.CursorOptions cursorOptions)
+        => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options), .. cursorOptions.ToArgs()], false, data => ParseCursorWrappedAggregateResponse(data, indexName));
 
-    public static Cmd<object?, Ft.AggregateCursorResult> FtCursorRead(Ft.AggregateCursor cursor, long? count)
+    public static Cmd<object[], Ft.AggregateCursorResult> FtCursorRead(Ft.AggregateCursor cursor, long? count)
     {
         List<GlideString> args = [cursor.Index, cursor.Id.ToGlideString()];
         if (count.HasValue)
@@ -45,17 +45,17 @@ internal static partial class Request
             args.Add(count.Value.ToGlideString());
         }
 
-        return new(RequestType.FtCursorRead, [.. args], true, data => ParseCursorWrappedAggregateResponse(data, cursor.Index), true);
+        return new(RequestType.FtCursorRead, [.. args], false, data => ParseCursorWrappedAggregateResponse(data, cursor.Index));
     }
 
     public static Cmd<string, string> FtCursorDel(Ft.Cursor cursor)
         => Simple<string>(RequestType.FtCursorDel, [cursor.Index, cursor.Id.ToGlideString()]);
 
-    public static Cmd<object?, IDictionary<ValkeyValue, ValkeyResult>[]> FtHybrid(ValkeyKey indexName, Ft.HybridOptions options)
-        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, options, cursorOptions: null), true, data => data is null ? [] : ParseFtRows((object[])data), true);
+    public static Cmd<object[], Ft.AggregateRow[]> FtHybrid(ValkeyKey indexName, Ft.HybridOptions options)
+        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, options), false, ParseFtAggregateRows);
 
-    public static Cmd<object?, Ft.AggregateCursorResult> FtHybridWithCursor(ValkeyKey indexName, Ft.HybridOptions options, Ft.CursorOptions cursorOptions)
-        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, options, cursorOptions), true, data => ParseCursorWrappedAggregateResponse(data, indexName), true);
+    public static Cmd<object[], Ft.AggregateCursorResult> FtHybridWithCursor(ValkeyKey indexName, Ft.HybridOptions options, Ft.CursorOptions cursorOptions)
+        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, options, cursorOptions), false, data => ParseCursorWrappedAggregateResponse(data, indexName));
 
     public static Cmd<object, Ft.InfoLocalResult> FtInfoLocal(ValkeyKey indexName, Ft.InfoOptions? options = null)
         => new(RequestType.FtInfo, [indexName, ValkeyLiterals.LOCAL, .. ToArgs(options)], false, ParseFtInfoLocalResponse);
@@ -573,7 +573,7 @@ internal static partial class Request
             ? map.ToDictionary(f => (ValkeyValue)f.Key, f => (ValkeyValue)(GlideString)f.Value)
             : [];
 
-    // TODO #704: Remove in the next major release, in favor of ParseFtRows.
+    // TODO #704: Remove in the next major release, in favor of ParseFtAggregateRows.
     private static IDictionary<ValkeyValue, ValkeyValue>[] ParseFtAggregateResponse(object[] data)
     {
         var results = new List<IDictionary<ValkeyValue, ValkeyValue>>();
@@ -592,18 +592,18 @@ internal static partial class Request
 
     // TODO #704: Use for FT.AGGREGATE rows without a cursor too.
     /// <summary>
-    /// Converts FT.HYBRID and cursor rows, keeping array values as arrays.
+    /// Converts FT.HYBRID and cursor rows.
     /// </summary>
     /// <param name="response">The rows to convert.</param>
     /// <exception cref="RequestException">Thrown if a row is not a map.</exception>
-    private static IDictionary<ValkeyValue, ValkeyResult>[] ParseFtRows(object[] response)
-        => [.. response.Select(row => (row as Dictionary<GlideString, object>
+    private static Ft.AggregateRow[] ParseFtAggregateRows(object[] response)
+        => [.. response.Select(row => new Ft.AggregateRow((row as Dictionary<GlideString, object>
             ?? throw new RequestException($"Unexpected FT row type: {row?.GetType()}, expected a map"))
             .ToDictionary(
                 kvp => (ValkeyValue)kvp.Key,
-                kvp => ValkeyResult.Create(kvp.Value)))];
+                kvp => ValkeyResult.Create(kvp.Value))))];
 
-    // TODO #704: Remove in the next major release, in favor of ParseFtRows.
+    // TODO #704: Remove in the next major release, in favor of ParseFtAggregateRows.
     private static ValkeyValue ParseFtAggregateValue(object? value)
         => value switch
         {
@@ -663,13 +663,8 @@ internal static partial class Request
         }
     }
 
-    private static Ft.AggregateCursorResult ParseCursorWrappedAggregateResponse(object? data, ValkeyKey index)
+    private static Ft.AggregateCursorResult ParseCursorWrappedAggregateResponse(object[] arr, ValkeyKey index)
     {
-        if (data is not object[] arr)
-        {
-            throw new RequestException($"Unexpected WITHCURSOR response type: {data?.GetType()}, expected object[]");
-        }
-
         if (arr.Length != 2)
         {
             throw new RequestException($"Unexpected WITHCURSOR response: expected a 2-element [rows, cursorId] array, got {arr.Length} elements");
@@ -681,10 +676,14 @@ internal static partial class Request
             throw new RequestException($"Unexpected WITHCURSOR rows type: {arr[0]?.GetType()}, expected object[]");
         }
 
-        return new Ft.AggregateCursorResult { Rows = ParseFtRows(rows), Cursor = new Ft.AggregateCursor(index, cursorId) };
+        return new Ft.AggregateCursorResult
+        {
+            Rows = ParseFtAggregateRows(rows),
+            Cursor = new Ft.AggregateCursor(index, cursorId)
+        };
     }
 
-    private static GlideString[] BuildHybridArgs(ValkeyKey indexName, Ft.HybridOptions options, Ft.CursorOptions? cursorOptions)
+    private static GlideString[] BuildHybridArgs(ValkeyKey indexName, Ft.HybridOptions options, Ft.CursorOptions? cursorOptions = null)
     {
         List<GlideString> args = [indexName, .. options.Search.ToArgs(), .. options.Vsim.ToArgs()];
 

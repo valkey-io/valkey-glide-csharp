@@ -185,7 +185,7 @@ public static partial class Ft
         /// <summary>
         /// The rows of this page.
         /// </summary>
-        public required IDictionary<ValkeyValue, ValkeyResult>[] Rows { get; init; }
+        public required AggregateRow[] Rows { get; init; }
 
         /// <summary>
         /// The cursor to pass to <see cref="CursorReadAsync(BaseClient, AggregateCursor)"/> for the next page.

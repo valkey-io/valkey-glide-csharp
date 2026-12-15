@@ -695,7 +695,7 @@ public class FtCommandTests
             42L,
         ];
 
-        var result = Request.FtAggregateWithCursor("idx", "*", null, new Ft.CursorOptions()).Converter(reply)!;
+        var result = Request.FtAggregateWithCursor("idx", "*", null, new Ft.CursorOptions()).Converter(reply);
 
         Assert.False(result.Cursor.IsFinished);
         var row = Assert.Single(result.Rows);
@@ -708,14 +708,11 @@ public class FtCommandTests
     {
         object[] reply = [Array.Empty<object>(), 0L];
 
-        var result = Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), null).Converter(reply)!;
+        var result = Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), null).Converter(reply);
 
         Assert.True(result.Cursor.IsFinished);
         Assert.Empty(result.Rows);
     }
-
-    [Fact]
-    public void FtCursorRead_NotAnArray_Throws() => Assert.Throws<Errors.RequestException>(() => Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), null).Converter((GlideString)"oops"));
 
     [Fact]
     public void FtCursorRead_WrongLength_Throws()
