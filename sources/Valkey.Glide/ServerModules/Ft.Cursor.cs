@@ -182,9 +182,9 @@ public static partial class Ft
     public sealed class AggregateCursorResult
     {
         /// <summary>
-        /// The rows of this page, in the same shape as the rows returned without a cursor.
+        /// The rows of this page.
         /// </summary>
-        public required IDictionary<ValkeyValue, ValkeyValue>[] Rows { get; init; }
+        public required IDictionary<ValkeyValue, ValkeyResult>[] Rows { get; init; }
 
         /// <summary>
         /// The cursor to pass to <see cref="CursorReadAsync(BaseClient, AggregateCursor)"/> for the next page.
