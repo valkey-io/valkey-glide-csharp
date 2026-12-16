@@ -186,7 +186,6 @@ jobs:
             profile: full
             package-version: ${{ needs.set-release-version.outputs.RELEASE_VERSION }}
             package-artifact-name: package
-        secrets: inherit
 
     publish:
         environment: Release
