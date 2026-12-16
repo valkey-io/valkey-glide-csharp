@@ -70,7 +70,7 @@ public sealed class SetExpiryOptions
 
         if (Timestamp.HasValue)
         {
-            return [ValkeyLiterals.PXAT, Timestamp.Value.ToUnixTimeMilliseconds().ToGlideString()];
+            return [ValkeyLiterals.PXAT, TimeUtils.ToULongUnixMs(Timestamp.Value, nameof(Timestamp)).ToGlideString()];
         }
 
         return [ValkeyLiterals.KEEPTTL];

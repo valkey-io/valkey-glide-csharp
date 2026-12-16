@@ -108,28 +108,7 @@ internal static partial class Request
         => Simple<bool>(RequestType.RenameNX, [key, newKey]);
 
     public static Cmd<string, ValkeyValue> Restore(ValkeyKey key, byte[] value, RestoreOptions? options = null)
-    {
-        List<GlideString> args = [key];
-
-        if (options != null)
-        {
-            var (ttlMs, _) = options.GetTtlArgs();
-            args.Add(ttlMs.ToGlideString());
-        }
-        else
-        {
-            args.Add(0.ToGlideString());
-        }
-
-        args.Add(value.ToGlideString());
-
-        if (options != null)
-        {
-            args.AddRange(options.ToArgs());
-        }
-
-        return Ok(RequestType.Restore, [.. args]);
-    }
+        => Ok(RequestType.Restore, [key, (options?.GetTtlMs() ?? 0).ToGlideString(), value.ToGlideString(), .. options?.ToArgs() ?? []]);
 
     public static Cmd<object[], (string, ValkeyKey[])> Scan(string cursor, ScanOptions? options = null)
     {

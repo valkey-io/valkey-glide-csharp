@@ -81,8 +81,28 @@ internal static class TimeUtils
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(timeSpan, TimeSpan.Zero, paramName);
 
+        // Round up a positive time span under 1 millisecond, since many commands treat
+        // zero as an error (e.g. SET PX) or a special value (e.g. WAIT blocks forever).
+        if (timeSpan > TimeSpan.Zero && timeSpan < MinPositiveMs)
+        {
+            return 1;
+        }
+
         // Use tick-based arithmetic to avoid floating-point precision loss.
         return (ulong)(timeSpan.Ticks / TimeSpan.TicksPerMillisecond);
+    }
+
+    /// <summary>
+    /// Converts a <see cref="DateTimeOffset"/> to <see cref="ulong"/> Unix time in milliseconds.
+    /// </summary>
+    /// <param name="timestamp">The timestamp to convert.</param>
+    /// <param name="paramName">The name of the argument being validated.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timestamp"/> is before the Unix epoch.</exception>
+    public static ulong ToULongUnixMs(DateTimeOffset timestamp, string paramName)
+    {
+        var unixMs = timestamp.ToUnixTimeMilliseconds();
+        ArgumentOutOfRangeException.ThrowIfNegative(unixMs, paramName);
+        return (ulong)unixMs;
     }
 
     /// <summary>

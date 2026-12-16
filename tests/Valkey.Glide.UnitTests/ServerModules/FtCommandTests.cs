@@ -6,6 +6,7 @@ using Valkey.Glide.ServerModules;
 using Valkey.Glide.TestUtils;
 
 using static Valkey.Glide.Internals.FFI;
+using static Valkey.Glide.TestUtils.Data;
 
 namespace Valkey.Glide.UnitTests.ServerModules;
 
@@ -212,6 +213,11 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtSearch,
+            ["idx", "*", "TIMEOUT", "1"],
+            Request.FtSearch("idx", "*", new Ft.SearchOptions { Timeout = LessThanOneMs }));
+
+        CmdAssert.Equal(
+            RequestType.FtSearch,
             ["idx", "*", "WITHSCORES"],
             Request.FtSearch("idx", "*", new Ft.SearchOptions { WithScores = true }));
 
@@ -273,6 +279,11 @@ public class FtCommandTests
             RequestType.FtAggregate,
             ["idx", "*", "TIMEOUT", "1000"],
             Request.FtAggregate("idx", "*", new Ft.AggregateOptions { Timeout = TimeSpan.FromSeconds(1) }));
+
+        CmdAssert.Equal(
+            RequestType.FtAggregate,
+            ["idx", "*", "TIMEOUT", "1"],
+            Request.FtAggregate("idx", "*", new Ft.AggregateOptions { Timeout = LessThanOneMs }));
 
         CmdAssert.Equal(
             RequestType.FtAggregate,
@@ -471,6 +482,19 @@ public class FtCommandTests
         Assert.Equal(
             ["COMBINE", "FUNCTION", "2", "EXPR", "@ss + @vs"],
             new Ft.HybridFunction { Expression = "@ss + @vs" }.ToArgs());
+    }
+
+    [Fact]
+    public void HybridOptions_SubMillisecondTimeout_RoundsUp()
+    {
+        var options = new Ft.HybridOptions
+        {
+            Search = "*",
+            Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$qv" },
+            Timeout = LessThanOneMs,
+        };
+
+        Assert.Equal(1UL, options.TimeoutMs);
     }
 
     [Fact]

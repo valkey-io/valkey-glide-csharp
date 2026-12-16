@@ -9,6 +9,47 @@ namespace Valkey.Glide.TestUtils;
 /// </summary>
 public static class Data
 {
+    #region Time Spans
+
+    /// <summary>
+    /// The smallest time span equal to a positive number of milliseconds.
+    /// </summary>
+    public static readonly TimeSpan OneMs = TimeSpan.FromMilliseconds(1);
+
+    /// <summary>
+    /// A positive time span that is less than <see cref="OneMs"/>.
+    /// </summary>
+    public static readonly TimeSpan LessThanOneMs = TimeSpan.FromTicks(TimeSpan.TicksPerMillisecond - 1);
+
+    /// <summary>
+    /// The largest time span that converts to <see cref="uint"/> milliseconds.
+    /// </summary>
+    public static readonly TimeSpan MaxUintMs = TimeSpan.FromMilliseconds(uint.MaxValue);
+
+    /// <summary>
+    /// A time span that is greater than <see cref="MaxUintMs"/>.
+    /// </summary>
+    public static readonly TimeSpan GreaterThanMaxUintMs = TimeSpan.FromMilliseconds((double)uint.MaxValue + 1);
+
+    /// <summary>
+    /// The largest time span that converts to <see cref="uint"/> seconds.
+    /// </summary>
+    public static readonly TimeSpan MaxUintSecs = TimeSpan.FromSeconds(uint.MaxValue);
+
+    /// <summary>
+    /// A time span that is greater than <see cref="MaxUintSecs"/>.
+    /// </summary>
+    public static readonly TimeSpan GreaterThanMaxUintSecs = TimeSpan.FromSeconds((double)uint.MaxValue + 1);
+
+    #endregion
+    #region Timestamps
+
+    /// <summary>
+    /// A timestamp that is before the Unix epoch.
+    /// </summary>
+    public static readonly DateTimeOffset BeforeUnixEpoch = DateTimeOffset.UnixEpoch.AddMilliseconds(-1);
+
+    #endregion
     #region Private Fields
 
     /// <summary>

@@ -1,5 +1,7 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
+using static Valkey.Glide.Internals.TimeUtils;
+
 namespace Valkey.Glide.Commands.Options;
 
 /// <summary>
@@ -42,11 +44,12 @@ public class RestoreOptions
     public long? Frequency { get; set; }
 
     /// <summary>
-    /// Creates the TTL value and flags for the RESTORE command.
+    /// Creates the TTL argument for the RESTORE command.
     /// </summary>
-    /// <returns>A tuple containing (ttlMilliseconds, useAbsttl).</returns>
+    /// <returns>The TTL in milliseconds, the absolute expiry as Unix time in milliseconds, or 0 for no expiry.</returns>
     /// <exception cref="ArgumentException">Thrown if both Ttl and ExpireAt are set.</exception>
-    internal (long ttlMs, bool useAbsttl) GetTtlArgs()
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if Ttl is negative or ExpireAt is before the Unix epoch.</exception>
+    internal ulong GetTtlMs()
     {
         if (Ttl.HasValue && ExpireAt.HasValue)
         {
@@ -55,15 +58,15 @@ public class RestoreOptions
 
         if (Ttl.HasValue)
         {
-            return ((long)Ttl.Value.TotalMilliseconds, false);
+            return ToULongMs(Ttl.Value, nameof(Ttl));
         }
 
         if (ExpireAt.HasValue)
         {
-            return (ExpireAt.Value.ToUnixTimeMilliseconds(), true);
+            return ToULongUnixMs(ExpireAt.Value, nameof(ExpireAt));
         }
 
-        return (0, false);
+        return 0;
     }
 
     /// <summary>
