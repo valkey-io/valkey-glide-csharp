@@ -43,7 +43,7 @@ public class PubSubCommandTests
     #region SubscribeCommands
 
     [Fact]
-    public void BlockingSubscribeCommands_RoundsSubMillisecondTimeoutUp()
+    public void BlockingSubscribeCommands_TimeoutLessThanOneMs_RoundsUp()
     {
         CmdAssert.Equal(RequestType.SubscribeBlocking, [Channel1, "1"], Request.SubscribeBlocking([Channel1], LessThanOneMs));
         CmdAssert.Equal(RequestType.PSubscribeBlocking, [Pattern1, "1"], Request.PSubscribeBlocking([Pattern1], LessThanOneMs));

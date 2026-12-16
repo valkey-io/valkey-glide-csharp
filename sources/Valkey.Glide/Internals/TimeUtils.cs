@@ -97,6 +97,19 @@ internal static class TimeUtils
     /// </summary>
     /// <param name="timestamp">The timestamp to convert.</param>
     /// <param name="paramName">The name of the argument being validated.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timestamp"/> is less than 1 millisecond after the Unix epoch.</exception>
+    public static ulong ToPositiveULongUnixMs(DateTimeOffset timestamp, string paramName)
+    {
+        var unixMs = ToULongUnixMs(timestamp, paramName);
+        ArgumentOutOfRangeException.ThrowIfZero(unixMs, paramName);
+        return unixMs;
+    }
+
+    /// <summary>
+    /// Converts a <see cref="DateTimeOffset"/> to <see cref="ulong"/> Unix time in milliseconds.
+    /// </summary>
+    /// <param name="timestamp">The timestamp to convert.</param>
+    /// <param name="paramName">The name of the argument being validated.</param>
     /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timestamp"/> is before the Unix epoch.</exception>
     public static ulong ToULongUnixMs(DateTimeOffset timestamp, string paramName)
     {

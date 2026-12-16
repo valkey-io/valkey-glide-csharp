@@ -485,7 +485,7 @@ public class FtCommandTests
     }
 
     [Fact]
-    public void HybridOptions_SubMillisecondTimeout_RoundsUp()
+    public void HybridOptions_TimeoutLessThanOneMs_RoundsUp()
     {
         var options = new Ft.HybridOptions
         {

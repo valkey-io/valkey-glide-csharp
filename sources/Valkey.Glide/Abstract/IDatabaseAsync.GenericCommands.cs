@@ -228,7 +228,7 @@ public partial interface IDatabaseAsync
     /// <param name="expiry">The expiry to set as a duration.</param>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is negative.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is less than 1 millisecond.</exception>
     /// <example>
     /// <code>
     /// await db.StringSetAsync("{tag}source", "value");
@@ -247,7 +247,7 @@ public partial interface IDatabaseAsync
     /// <param name="expiry">The expiry to set as an absolute timestamp.</param>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is before the Unix epoch.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is less than 1 millisecond after the Unix epoch.</exception>
     /// <example>
     /// <code>
     /// await db.StringSetAsync("{tag}source", "value");

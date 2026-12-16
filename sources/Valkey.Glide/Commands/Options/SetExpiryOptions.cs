@@ -40,18 +40,18 @@ public sealed class SetExpiryOptions
     /// </summary>
     /// <param name="duration">The duration until expiry.</param>
     /// <returns>A new <see cref="SetExpiryOptions"/> instance.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="duration"/> is negative.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="duration"/> is less than 1 millisecond.</exception>
     public static SetExpiryOptions ExpireIn(TimeSpan duration)
-        => new(durationMs: TimeUtils.ToULongMs(duration, nameof(duration)));
+        => new(durationMs: TimeUtils.ToPositiveULongMs(duration, nameof(duration)));
 
     /// <summary>
     /// Set expiry to a timestamp (EXAT/PXAT).
     /// </summary>
     /// <param name="timestamp">The expiry timestamp.</param>
     /// <returns>A new <see cref="SetExpiryOptions"/> instance.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timestamp"/> is before the Unix epoch.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timestamp"/> is less than 1 millisecond after the Unix epoch.</exception>
     public static SetExpiryOptions ExpireAt(DateTimeOffset timestamp)
-        => new(timestampMs: TimeUtils.ToULongUnixMs(timestamp, nameof(timestamp)));
+        => new(timestampMs: TimeUtils.ToPositiveULongUnixMs(timestamp, nameof(timestamp)));
 
     /// <summary>
     /// Retain existing expiry (KEEPTTL).

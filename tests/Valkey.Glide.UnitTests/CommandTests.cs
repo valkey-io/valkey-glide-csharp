@@ -249,7 +249,7 @@ public class CommandTests
         () => CmdAssert.Equal(RequestType.Restore, ["key", "5000", "data", "IDLETIME", "1000"], Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { Ttl = TimeSpan.FromSeconds(5), IdleTime = 1000 })),
         () => CmdAssert.Equal(RequestType.Restore, ["key", "5000", "data", "REPLACE"], Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { Ttl = TimeSpan.FromSeconds(5), Replace = true })),
         () => CmdAssert.Equal(RequestType.Restore, ["key", "5000", "data"], Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { Ttl = TimeSpan.FromSeconds(5) })),
-        () => CmdAssert.Equal(RequestType.Restore, ["key", "1", "data"], Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { Ttl = LessThanOneMs })),
+        () => Assert.Throws<ArgumentOutOfRangeException>(() => Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { Ttl = LessThanOneMs })),
         () => CmdAssert.Equal(RequestType.Touch, ["key"], Request.Touch("key")),
         () => CmdAssert.Equal(RequestType.Touch, ["key1", "key2"], Request.Touch(["key1", "key2"])),
         () => CmdAssert.Equal(RequestType.Type, ["key"], Request.Type("key")),

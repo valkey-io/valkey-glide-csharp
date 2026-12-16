@@ -20,22 +20,22 @@ public class RestoreOptions
     /// The time-to-live duration for the key. If not set, the key will persist indefinitely.
     /// </summary>
     /// <remarks>Mutually exclusive with <see cref="ExpireAt"/>.</remarks>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is negative.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is less than 1 millisecond.</exception>
     public TimeSpan? Ttl
     {
         get => TtlMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
-        set => TtlMs = value.HasValue ? ToULongMs(value.Value, nameof(Ttl)) : null;
+        set => TtlMs = value.HasValue ? ToPositiveULongMs(value.Value, nameof(Ttl)) : null;
     }
 
     /// <summary>
     /// The absolute expiration time for the key. If not set, the key will persist indefinitely.
     /// </summary>
     /// <remarks>Mutually exclusive with <see cref="Ttl"/>.</remarks>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is before the Unix epoch.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is less than 1 millisecond after the Unix epoch.</exception>
     public DateTimeOffset? ExpireAt
     {
         get => ExpireAtMs is { } ms ? DateTimeOffset.FromUnixTimeMilliseconds((long)ms) : null;
-        set => ExpireAtMs = value.HasValue ? ToULongUnixMs(value.Value, nameof(ExpireAt)) : null;
+        set => ExpireAtMs = value.HasValue ? ToPositiveULongUnixMs(value.Value, nameof(ExpireAt)) : null;
     }
 
     /// <summary>

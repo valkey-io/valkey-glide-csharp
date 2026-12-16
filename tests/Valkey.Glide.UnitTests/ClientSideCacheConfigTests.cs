@@ -22,7 +22,7 @@ public class ClientSideCacheConfigTests
     }
 
     [Fact]
-    public void ClientSideCacheConfig_EntryTtlLessThanOneMsRoundsUp()
+    public void ClientSideCacheConfig_EntryTtlLessThanOneMs_RoundsUp()
         => Assert.Equal(OneMs, BuildConfig(entryTtl: LessThanOneMs).EntryTtl);
 
     [Fact]
