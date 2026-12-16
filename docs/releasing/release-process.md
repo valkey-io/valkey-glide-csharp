@@ -8,7 +8,7 @@ one or more release candidates (RCs) before you publish the final release on NuG
 in the release tracking issue.
 
 - **Issue template:** [Release](../../.github/ISSUE_TEMPLATE/release.md).
-- **Example:** issue #619, the tracking issue for 1.2.
+- **Examples:** issue #619, the tracking issue for 1.2, and issue #700, the tracking issue for 1.3.
 - **Related:** two of the RC checks have their own process and sub-issue:
   - [`performance-testing-process.md`](performance-testing-process.md)
   - [`stability-testing-process.md`](stability-testing-process.md)
@@ -81,13 +81,13 @@ exists, use it.
 1. Open a new issue from the **Release** template:
    <https://github.com/valkey-io/valkey-glide-csharp/issues/new?template=release.md>. The template sets the title,
    type, and label.
-1. Replace the versions in the title and body. Do not tick the checklist items.
+1. Replace the versions in the title and body. Leave each status empty.
 1. Delete the instruction comment at the top of the body.
 1. Set the milestone to `X.Y`, assign the issue to yourself, and create the issue.
 
 Update the issue at each step of the release:
 
-- Set the status of each item, and link its artifact.
+- Set the status of each item, and link its artifacts.
 - Add each pull request to the Pull Requests section.
 - Add each build to the Builds section.
 - Add each new issue to the Issues section.
@@ -118,8 +118,9 @@ On the release branch, the `valkey-glide` submodule must point at the `valkey-gl
    ```
 
 1. Build the client with `task build`. Commit any changes to `rust/Cargo.lock`.
-1. Update `CHANGELOG.md` for the release. Make sure that it includes every user-facing change since the previous
-   release. For 1.2, this was #621.
+
+Do not update `CHANGELOG.md`. It is no longer updated. The release notes are drafted from the pull request titles
+(see step 9). Thus, make sure that each pull request title is a correct release note.
 
 When a fix lands on the `valkey-glide` release branch, update the submodule again in the same way. No automation does
 this for you. Dependabot updates the submodule only on `main`.
@@ -226,7 +227,12 @@ Do these checks on the published RC. Record each check in the "Post-release cand
 1. **Stability:** follow [`stability-testing-process.md`](stability-testing-process.md).
 
 If a check finds a problem, fix it in a pull request to the release branch (step 5). Then publish the next RC
-(step 6). Repeat until an RC passes every check.
+(step 6).
+
+On the next RCs, do only the full matrix tests and the internal tests again. Do the other checks again only if
+the changes since the last validated RC need them. For example, a change to the request path can need new
+performance and stability tests, and a change to the security-sensitive code can need a new AppSec review. In
+the Notes column of each check that you do not do again, write the RC that it was done on.
 
 ### 8. Tag and Publish the Final Release
 
@@ -240,6 +246,21 @@ same commit as the RC that passed validation.
    git rev-parse upstream/release-X.Y vX.Y.Z-rcN^{commit}
    ```
 
+   If the release branch has changed, publish the next RC. You can skip the next RC only if all of these conditions
+   are true:
+   - The changes are small, and they do not need the checks in step 7 again.
+   - The full matrix tests pass on the latest commit of the release branch.
+   - The release owner agrees.
+
+   Record the decision in the Notes column of the "Release" table. For 1.3.0, the final release added #730 and #731
+   to `1.3.0-rc2`.
+1. Optional: do a dry run of the release workflow. It builds and tests the package, but does not publish it or create
+   a tag:
+
+   ```bash
+   gh workflow run cd.yml -R valkey-io/valkey-glide-csharp --ref release-X.Y -f version=vX.Y.Z -f nuget_publish=false
+   ```
+
 1. Create the tag `vX.Y.Z` on that commit, and push it.
 1. Do the remaining tasks from step 6:
    1. Monitor the run.
@@ -251,22 +272,15 @@ same commit as the RC that passed validation.
 
 ### 9. Publish the GitHub Release
 
-1. Write the release notes in the same style as earlier releases, for example v1.1.0 and v1.2.0. Include these
-   sections:
-   - "🚀 What's Changed". Put the changes under headings by theme, for example Commands, Configuration, Reliability,
-     Breaking Changes, and Security. Write a short bullet for each change, and cite its pull request.
-   - A link to the changelog for the full list of changes.
-   - "🎉 New Contributors".
-   - A "Full Changelog" link (`compare/v<previous>...vX.Y.Z`).
-1. Compare each claim with the changelog and the code. List a command as supported only if the client supports it,
-   directly or through a GLIDE API.
-1. Create a draft release for the tag:
+The `Draft Release` workflow (`draft-release.yml`) runs on each push to the release branch. It keeps a draft GitHub
+release up to date. The draft groups the pull request titles by type, for example Features and Bug Fixes, and ends
+with a "Full Changelog" link. Its configuration is in `.github/release-drafter.yml`.
 
-   ```bash
-   gh release create vX.Y.Z -R valkey-io/valkey-glide-csharp --draft --verify-tag --title vX.Y.Z \
-     --notes-file release-notes.md
-   ```
-
+1. Open the draft release on the [releases page](https://github.com/valkey-io/valkey-glide-csharp/releases). Make sure
+   that it uses the tag `vX.Y.Z` and the title `vX.Y.Z`.
+1. Compare each entry with the code. List a command as supported only if the client supports it, directly or through
+   a GLIDE API. If an entry is wrong, change the pull request title, or edit the draft.
+1. Make sure that the "Full Changelog" link compares the previous release with `vX.Y.Z`.
 1. When the version is on NuGet, publish the release:
 
    ```bash
@@ -284,7 +298,12 @@ documentation at [glide.valkey.io](https://glide.valkey.io/).
    - Each new feature has a "since X.Y.Z" entry.
    - Each unsupported feature is `not_available`, with a link to its tracking issue.
 1. Check the C# column of the [Supported Commands](https://glide.valkey.io/commands/supported-commands/) page. Its
-   source is `src/data/available-commands.json`. Compare it with the commands that the release adds.
+   source is `src/data/available-commands.json`. Compare it with the commands that the release adds. The page lists
+   only commands that have a GLIDE method. A command that only the StackExchange.Redis API sends, for example `LCS`,
+   is `not_available`.
+1. Make sure that the C# examples on the site compile against the released package. To do this, copy each `csharp`
+   code block into a method of a test project that uses the `Valkey.Glide` package at `X.Y.Z`, and build the project.
+   For 1.3.0, all 114 examples compiled.
 1. If a page is not correct, update it in a pull request to `valkey-glide-docs`. For 1.2, this was
    valkey-io/valkey-glide-docs#373.
 1. Make sure that the latest deployment of the documentation succeeded, and that the site shows the new content.
@@ -293,8 +312,17 @@ documentation at [glide.valkey.io](https://glide.valkey.io/).
 ### 11. Cherry-Pick to main
 
 1. Open a pull request to `main`. In it, cherry-pick every pull request that was merged into the release branch, in
-   merge order. For 1.2, this was #658.
-1. Do not cherry-pick the submodule updates. On `main`, the submodule follows `valkey-glide` `main`.
+   merge order, with `git cherry-pick -x`. For 1.2, this was #658. For 1.3, this was #735.
+1. Do not cherry-pick the submodule updates. On `main`, the submodule follows `valkey-glide` `main`. Add one commit
+   at the end that updates the submodule to the latest `valkey-glide` `main`, and updates `rust/Cargo.lock`.
+1. Resolve the conflicts in these files:
+   - `CHANGELOG.md`: do not include the changes from the release branch. The file is no longer updated on `main`.
+   - `rust/Cargo.lock`: keep the version from `main`. The last commit updates it.
+   - `dev/conf/coverage-baseline.json`: use either value. The coverage check on the pull request shows if the value
+     must change.
+1. The `main` branch accepts only signed commits. Make sure that each commit is signed.
+1. Merge the pull request with a rebase or a merge commit, so that each cherry-pick stays a separate commit. Do not
+   squash it.
 1. Make sure that `main` will get every change from the release branch. To do this, merge the release branch into the
    pull request branch in memory:
 
@@ -303,18 +331,20 @@ documentation at [glide.valkey.io](https://glide.valkey.io/).
    git merge-tree --write-tree --name-only cherry-pick-check upstream/release-X.Y
    ```
 
-   The command must show conflicts only in the submodule and `rust/Cargo.lock`. A conflict in a different file means
-   that a change is missing.
+   The command must show conflicts only in the submodule, `rust/Cargo.lock`, `CHANGELOG.md`, and
+   `dev/conf/coverage-baseline.json`. A conflict in a different file means that a change is missing.
 
    If the command fails with `commit-graph is likely corrupt`, add `-c core.commitGraph=false` after `git`.
 1. Some fixes come in through the submodule, for example security fixes. Make sure that these fixes are also in the
-   `valkey-glide` commit that `main` uses.
+   `valkey-glide` commit that `main` uses. If a fix is only on the `valkey-glide` release branch, port it to
+   `valkey-glide` `main` first, and wait for it to merge. For 1.3, the C# code needed valkey-io/valkey-glide#8071,
+   which was ported in valkey-io/valkey-glide#8264.
 
 ### 12. Close the Tracking Issue
 
 Close the tracking issue when both of these conditions are true:
 
-- Each item is ticked, ✅, or 🏳️ (not applicable).
+- Each item is ✅ or 🏳️ (not applicable).
 - The cherry-pick pull request is merged.
 
 ```bash

@@ -25,16 +25,18 @@ This release follows the [Valkey GLIDE {a.b.c} release](https://github.com/valke
 
 <!-- Add an item for each change needed before the first RC, with its pull request. -->
 
-1. [ ] Create release branch – [release-{X.Y}](https://github.com/valkey-io/valkey-glide-csharp/tree/release-{X.Y}).
-1. [ ] Update submodule to the `valkey-glide` release branch (#{PR}).
-1. [ ] Verify that the changelog includes all changes (#{PR}).
-1. [ ] Full matrix tests pass on the release branch.
+| Status | Item                                                    | Artifact(s)                                                                          |
+| ------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+|        | Create release branch                                   | [release-{X.Y}](https://github.com/valkey-io/valkey-glide-csharp/tree/release-{X.Y}) |
+|        | Update submodule to the `valkey-glide` release branch   | #{PR}                                                                                |
+|        | Verify that the draft release notes include all changes | [Releases](https://github.com/valkey-io/valkey-glide-csharp/releases)                |
+|        | Full matrix tests pass on the release branch            |                                                                                      |
 
 ### Post-release candidate
 
 <!-- Do these checks on the published RC. For the internal tests, record only the run ID. -->
 
-| Status | Item                   | Artifact          | Notes                   |
+| Status | Item                   | Artifact(s)       | Notes                   |
 | ------ | ---------------------- | ----------------- | ----------------------- |
 |        | Full matrix tests      |                   |                         |
 |        | Internal tests         |                   |                         |
@@ -45,20 +47,20 @@ This release follows the [Valkey GLIDE {a.b.c} release](https://github.com/valke
 
 ### Release
 
-| Status | Item                            | Artifact |
-| ------ | ------------------------------- | -------- |
-|        | Create `v{X.Y.Z}` tag on GitHub |          |
-|        | Publish `{X.Y.Z}` to NuGet      |          |
+| Status | Item                            | Artifact(s) | Notes |
+| ------ | ------------------------------- | ----------- | ----- |
+|        | Create `v{X.Y.Z}` tag on GitHub |             |       |
+|        | Publish `{X.Y.Z}` to NuGet      |             |       |
 
 ### Post-release
 
-| Status | Item                                                                                          | Artifact |
-| ------ | --------------------------------------------------------------------------------------------- | -------- |
-|        | Documentation verified on [glide.valkey.io](https://glide.valkey.io/)                         |          |
-|        | Release notes published on GitHub                                                             |          |
-|        | [Supported Features](https://glide.valkey.io/reference/supported-features/) docs page updated |          |
-|        | [Supported Commands](https://glide.valkey.io/commands/supported-commands/) docs page updated  |          |
-|        | Cherry-pick to `main`                                                                         |          |
+| Status | Item                                                                                          | Artifact(s) |
+| ------ | --------------------------------------------------------------------------------------------- | ----------- |
+|        | Documentation verified on [glide.valkey.io](https://glide.valkey.io/)                         |             |
+|        | Release notes published on GitHub                                                             |             |
+|        | [Supported Features](https://glide.valkey.io/reference/supported-features/) docs page updated |             |
+|        | [Supported Commands](https://glide.valkey.io/commands/supported-commands/) docs page updated  |             |
+|        | Cherry-pick to `main`                                                                         |             |
 
 ## Builds
 
