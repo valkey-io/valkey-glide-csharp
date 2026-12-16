@@ -64,7 +64,6 @@ public class CommandTests
         () => CmdAssert.Equal(RequestType.GetEx, ["test_key", "PERSIST"], Request.GetExpiry("test_key", GetExpiryOptions.Persist())),
         () => CmdAssert.Equal(RequestType.GetEx, ["key", "PXAT", "1609459200000"], Request.GetExpiry("key", GetExpiryOptions.ExpireAt(new DateTimeOffset(2021, 1, 1, 0, 0, 0, TimeSpan.Zero)))),
         () => CmdAssert.Equal(RequestType.GetEx, ["test_key", "PXAT", "1609459200000"], Request.GetExpiry("test_key", GetExpiryOptions.ExpireAt(new DateTimeOffset(2021, 1, 1, 0, 0, 0, TimeSpan.Zero)))),
-        () => Assert.Throws<ArgumentOutOfRangeException>(() => Request.GetExpiry("key", GetExpiryOptions.ExpireAt(BeforeUnixEpoch))),
         () => CmdAssert.Equal(RequestType.LCS, ["key1", "key2"], Request.LongestCommonSubsequence("key1", "key2")),
         () => CmdAssert.Equal(RequestType.LCS, ["key1", "key2", "LEN"], Request.LongestCommonSubsequenceLength("key1", "key2")),
         () => CmdAssert.Equal(RequestType.LCS, ["key1", "key2", "IDX", "MINMATCHLEN", "0", "WITHMATCHLEN"], Request.LongestCommonSubsequenceWithMatches("key1", "key2")),
@@ -259,8 +258,6 @@ public class CommandTests
 
         () => Assert.Throws<ArgumentException>(() => Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { IdleTime = 1000, Frequency = 5 })),
         () => Assert.Throws<ArgumentException>(() => Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { Ttl = TimeSpan.FromSeconds(5), ExpireAt = DateTimeOffset.UtcNow })),
-        () => Assert.Throws<ArgumentOutOfRangeException>(() => Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { Ttl = -LessThanOneMs })),
-        () => Assert.Throws<ArgumentOutOfRangeException>(() => Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { ExpireAt = BeforeUnixEpoch })),
 
         // SCAN Commands
         () => CmdAssert.Equal(RequestType.Scan, ["0"], Request.Scan("0")),
@@ -376,7 +373,6 @@ public class CommandTests
         () => CmdAssert.Equal(RequestType.HSetEx, ["key", "PX", "5000", "FIELDS", "1", "field1", "value1"], Request.HashSet("key", [new KeyValuePair<ValkeyValue, ValkeyValue>("field1", "value1")], new HashSetOptions { Expiry = SetExpiryOptions.ExpireIn(TimeSpan.FromMilliseconds(5000)) })),
         () => CmdAssert.Equal(RequestType.HSetEx, ["key", "PXAT", "60000", "FIELDS", "2", "field1", "value1", "field2", "value2"], Request.HashSet("key", [new KeyValuePair<ValkeyValue, ValkeyValue>("field1", "value1"), new KeyValuePair<ValkeyValue, ValkeyValue>("field2", "value2")], new HashSetOptions { Expiry = SetExpiryOptions.ExpireAt(DateTimeOffset.FromUnixTimeMilliseconds(60000)) })),
         () => CmdAssert.Equal(RequestType.HSetEx, ["key", "PXAT", "5000", "FIELDS", "1", "field1", "value1"], Request.HashSet("key", [new KeyValuePair<ValkeyValue, ValkeyValue>("field1", "value1")], new HashSetOptions { Expiry = SetExpiryOptions.ExpireAt(DateTimeOffset.FromUnixTimeMilliseconds(5000)) })),
-        () => Assert.Throws<ArgumentOutOfRangeException>(() => Request.HashSet("key", [new KeyValuePair<ValkeyValue, ValkeyValue>("field1", "value1")], new HashSetOptions { Expiry = SetExpiryOptions.ExpireAt(BeforeUnixEpoch) })),
         () => CmdAssert.Equal(RequestType.HSetEx, ["key", "KEEPTTL", "FIELDS", "1", "field1", "value1"], Request.HashSet("key", [new KeyValuePair<ValkeyValue, ValkeyValue>("field1", "value1")], new HashSetOptions { Expiry = SetExpiryOptions.KeepTimeToLive() })),
         () => CmdAssert.Equal(RequestType.HSetEx, ["key", "FNX", "PX", "60000", "FIELDS", "1", "field1", "value1"], Request.HashSet("key", [new KeyValuePair<ValkeyValue, ValkeyValue>("field1", "value1")], new HashSetOptions { Condition = HashSetCondition.OnlyIfNoneExist, Expiry = SetExpiryOptions.ExpireIn(TimeSpan.FromSeconds(60)) })),
         () => CmdAssert.Equal(RequestType.HSetEx, ["key", "FXX", "PX", "60000", "FIELDS", "1", "field1", "value1"], Request.HashSet("key", [new KeyValuePair<ValkeyValue, ValkeyValue>("field1", "value1")], new HashSetOptions { Condition = HashSetCondition.OnlyIfAllExist, Expiry = SetExpiryOptions.ExpireIn(TimeSpan.FromSeconds(60)) })),

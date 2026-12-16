@@ -13,24 +13,24 @@ public sealed class SetExpiryOptions
 {
     #region Constructors
 
-    private SetExpiryOptions(TimeSpan? duration = null, DateTimeOffset? timestamp = null)
+    private SetExpiryOptions(ulong? durationMs = null, ulong? timestampMs = null)
     {
-        Duration = duration;
-        Timestamp = timestamp;
+        DurationMs = durationMs;
+        TimestampMs = timestampMs;
     }
 
     #endregion
     #region Internal Properties
 
     /// <summary>
-    /// The expiry duration to set, if specified.
+    /// The expiry duration to set in milliseconds.
     /// </summary>
-    internal TimeSpan? Duration { get; }
+    internal ulong? DurationMs { get; }
 
     /// <summary>
-    /// The expiry timestamp to set, if specified.
+    /// The expiry timestamp to set as Unix time in milliseconds.
     /// </summary>
-    internal DateTimeOffset? Timestamp { get; }
+    internal ulong? TimestampMs { get; }
 
     #endregion
     #region Public Methods
@@ -40,14 +40,18 @@ public sealed class SetExpiryOptions
     /// </summary>
     /// <param name="duration">The duration until expiry.</param>
     /// <returns>A new <see cref="SetExpiryOptions"/> instance.</returns>
-    public static SetExpiryOptions ExpireIn(TimeSpan duration) => new(duration: duration);
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="duration"/> is negative.</exception>
+    public static SetExpiryOptions ExpireIn(TimeSpan duration)
+        => new(durationMs: TimeUtils.ToULongMs(duration, nameof(duration)));
 
     /// <summary>
     /// Set expiry to a timestamp (EXAT/PXAT).
     /// </summary>
     /// <param name="timestamp">The expiry timestamp.</param>
     /// <returns>A new <see cref="SetExpiryOptions"/> instance.</returns>
-    public static SetExpiryOptions ExpireAt(DateTimeOffset timestamp) => new(timestamp: timestamp);
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timestamp"/> is before the Unix epoch.</exception>
+    public static SetExpiryOptions ExpireAt(DateTimeOffset timestamp)
+        => new(timestampMs: TimeUtils.ToULongUnixMs(timestamp, nameof(timestamp)));
 
     /// <summary>
     /// Retain existing expiry (KEEPTTL).
@@ -63,14 +67,14 @@ public sealed class SetExpiryOptions
     /// </summary>
     internal GlideString[] ToArgs()
     {
-        if (Duration.HasValue)
+        if (DurationMs.HasValue)
         {
-            return [ValkeyLiterals.PX, TimeUtils.ToULongMs(Duration.Value, nameof(Duration)).ToGlideString()];
+            return [ValkeyLiterals.PX, DurationMs.Value.ToGlideString()];
         }
 
-        if (Timestamp.HasValue)
+        if (TimestampMs.HasValue)
         {
-            return [ValkeyLiterals.PXAT, TimeUtils.ToULongUnixMs(Timestamp.Value, nameof(Timestamp)).ToGlideString()];
+            return [ValkeyLiterals.PXAT, TimestampMs.Value.ToGlideString()];
         }
 
         return [ValkeyLiterals.KEEPTTL];

@@ -21,7 +21,20 @@ public class StreamReadOptions
     /// If set, the request will block for the specified duration or until new entries are available.
     /// A value of <see cref="TimeSpan.Zero"/> blocks indefinitely (BLOCK).
     /// </summary>
-    public TimeSpan? Block { get; init; } = null;
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is negative.</exception>
+    public TimeSpan? Block
+    {
+        get => BlockMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
+        init => BlockMs = value.HasValue ? ToULongMs(value.Value, nameof(Block)) : null;
+    }
+
+    #endregion
+    #region Internal Properties
+
+    /// <summary>
+    /// The block duration in milliseconds.
+    /// </summary>
+    internal ulong? BlockMs { get; private init; }
 
     #endregion
     #region Internal Methods
@@ -39,10 +52,10 @@ public class StreamReadOptions
             args.Add(Count.Value.ToGlideString());
         }
 
-        if (Block.HasValue)
+        if (BlockMs.HasValue)
         {
             args.Add(ValkeyLiterals.BLOCK);
-            args.Add(ToULongMs(Block.Value, nameof(Block)).ToGlideString());
+            args.Add(BlockMs.Value.ToGlideString());
         }
 
         return [.. args];

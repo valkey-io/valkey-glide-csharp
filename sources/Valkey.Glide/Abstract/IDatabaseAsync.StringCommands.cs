@@ -163,6 +163,7 @@ public partial interface IDatabaseAsync
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <returns>The value of <paramref name="key"/>, or <see cref="ValkeyValue.Null"/> when <paramref name="key"/> does not exist.</returns>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is before the Unix epoch.</exception>
     /// <example>
     /// <code>
     /// await db.StringSetAsync("key", "value");

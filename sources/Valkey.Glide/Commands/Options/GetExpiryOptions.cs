@@ -13,24 +13,24 @@ public sealed class GetExpiryOptions
 {
     #region Constructors
 
-    private GetExpiryOptions(ulong? durationMs = null, DateTimeOffset? timestamp = null)
+    private GetExpiryOptions(ulong? durationMs = null, ulong? timestampMs = null)
     {
         DurationMs = durationMs;
-        Timestamp = timestamp;
+        TimestampMs = timestampMs;
     }
 
     #endregion
     #region Internal Properties
 
     /// <summary>
-    /// The expiry duration.
+    /// The expiry duration in milliseconds.
     /// </summary>
     internal ulong? DurationMs { get; }
 
     /// <summary>
-    /// The expiry timestamp.
+    /// The expiry timestamp as Unix time in milliseconds.
     /// </summary>
-    internal DateTimeOffset? Timestamp { get; }
+    internal ulong? TimestampMs { get; }
 
     #endregion
     #region Public Methods
@@ -49,8 +49,9 @@ public sealed class GetExpiryOptions
     /// </summary>
     /// <param name="timestamp">The expiry timestamp.</param>
     /// <returns>A new <see cref="GetExpiryOptions"/> instance.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timestamp"/> is before the Unix epoch.</exception>
     public static GetExpiryOptions ExpireAt(DateTimeOffset timestamp)
-        => new(timestamp: timestamp);
+        => new(timestampMs: TimeUtils.ToULongUnixMs(timestamp, nameof(timestamp)));
 
     /// <summary>
     /// Remove existing expiry (PERSIST).
@@ -68,9 +69,9 @@ public sealed class GetExpiryOptions
             return [ValkeyLiterals.PX, DurationMs.Value.ToGlideString()];
         }
 
-        if (Timestamp.HasValue)
+        if (TimestampMs.HasValue)
         {
-            return [ValkeyLiterals.PXAT, TimeUtils.ToULongUnixMs(Timestamp.Value, nameof(Timestamp)).ToGlideString()];
+            return [ValkeyLiterals.PXAT, TimestampMs.Value.ToGlideString()];
         }
 
         return [ValkeyLiterals.PERSIST];
