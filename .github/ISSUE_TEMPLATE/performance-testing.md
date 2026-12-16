@@ -42,6 +42,7 @@ Across all tested connection counts:
 - Relative to StackExchange.Redis {SE.Redis version}, latency is {summary of latency comparison, with exceptions}.
 
 {Likely cause of any notable change, or "No notable changes."}
+{If StackExchange.Redis differs between the two runs, give the size of the difference. It comes from the instances.}
 
 ## Key Details
 
@@ -69,7 +70,7 @@ Get the .NET SDK version from logs/cloud-init-output.log.
 - **Baseline:** {the source of the baseline: the published NuGet version, or a commit. For a commit, give the
   differences from the tag, with any changes on the GET/SET path.}
 - **Release candidate:** the {X.Y.Z} results are from {X.Y.Z-rcN} (`{commit}`). {List the changes between that RC and
-  the final release. State whether any of them touch the GET/SET path.}
+  the final release. State whether any of them touch the GET/SET path. If the release is not tagged yet, say so.}
 - **Reported numbers:** medians of the {N} iterations, from the steady-state (80/20) phase. The standard deviation of
   throughput across iterations was {N}% of the mean or less.
 - **StackExchange.Redis:** the StackExchange.Redis cells set `DOTNET_ThreadPool_ForceMinWorkerThreads=80` (128
@@ -77,6 +78,7 @@ Get the .NET SDK version from logs/cloud-init-output.log.
   - The resp-bench StackExchange.Redis client makes blocking calls from concurrent tasks.
   - Without this setting, the client times out at 16 or more connections on an 8-vCPU host.
   - {State whether the baseline run used the same setting.}
+  - {State that the StackExchange.Redis columns are from the RC run, on the same instance as the GLIDE RC.}
 
 ## Results
 

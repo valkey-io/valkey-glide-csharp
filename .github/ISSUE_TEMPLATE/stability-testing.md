@@ -12,7 +12,8 @@ Stability testing sub-issue of a release tracking issue (for example, issue #660
 {placeholder}, set the milestone to {X.Y}, add it as a sub-issue of the tracking issue, and delete the HTML comments.
 For the process, see docs/releasing/stability-testing-process.md.
 
-The issue is public. Do not include AWS account IDs, S3 bucket or job names, or the names of internal systems.
+The issue is public. Do not include AWS account IDs, S3 bucket names, S3 paths, job names, instance IDs, or the names
+of internal systems.
 -->
 
 ## Description

@@ -59,6 +59,9 @@ flowchart TD
   - Read `infra/README.md` in resp-bench to learn how the AWS runner works.
 - AWS CLI access to the benchmarking account (`aws login`).
   - A session expires after a few hours. If a command fails with `Your session has expired`, log in again.
+  - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` in the environment override the login
+    session. If old values are set, commands fail with `InvalidClientTokenId`. Unset them, or log in again.
+  - Before you start, run `aws sts get-caller-identity` to make sure that your credentials work.
   - An expired session has no effect on a benchmark that is in progress.
 - The GitHub CLI (`gh`), with a signed-in account.
 - Python 3.
@@ -140,35 +143,41 @@ Do not put dots in the job ID prefix. CloudFormation stack names can contain onl
 
 1. Wait for `deploy` to return. It returns when the instance is ready and the Valkey server answers, after about 15
    to 20 minutes.
-1. If `deploy` fails while it waits, for example with a network error, do not launch the run again. The stack
-   continues without the command. Check the stack directly:
+1. If `deploy` fails while it waits, for example with a network error or `Failed to create/update the stack`, do not
+   launch the run again. The stack can still reach `CREATE_COMPLETE`. Check the stack directly:
 
    ```bash
    aws cloudformation list-stacks --region us-east-1 \
-     --query "StackSummaries[?contains(StackName, 'csharp-X-Y-Z')].[StackName,StackStatus]" --output text
+     --stack-status-filter CREATE_IN_PROGRESS CREATE_COMPLETE ROLLBACK_IN_PROGRESS ROLLBACK_COMPLETE \
+     --query "StackSummaries[?contains(StackName, 'csharp-') && contains(StackName, '-perf-bench-')].[StackName,StackStatus]" --output text
    ```
+
+   The filter matches the C# RC and baseline runs, because their job ID prefixes start with `csharp-` and end in
+   `-perf`. It does not match the stacks of the stability tests, which can run at the same time, or the benchmark
+   runs of other clients.
 
 1. Look for the `CREATE_COMPLETE` status. This status shows that the benchmark has started.
 1. If a stack rolls back, read `runs/<job id>/provision-failure.log` in the results bucket. Fix the cause and launch
    the run again.
-1. When the run ends, the instance uploads its results to `runs/<job id>/` and stops itself. It does this whether the
+1. When the run ends, the instance uploads its results to `runs/<job id>/` and terminates itself. It does this whether the
    run passed or failed. If results appear a few minutes after `CREATE_COMPLETE`, the run failed early.
+1. The run is done when `runs/<job id>/run-metadata.json` exists. To wait, check for this file every few minutes in a
+   background loop.
 
 ### 6. Check the Results
 
-1. Download each run into a different directory:
+1. Download each run into a different directory. The later steps use `results/latest/`, `run-metadata.json`,
+   `report.html`, and `logs/cloud-init-output.log`.
 
    ```bash
-   aws s3 cp --recursive s3://<results bucket>/runs/<job id>/results/latest/ <dir>/
-   aws s3 cp s3://<results bucket>/runs/<job id>/run-metadata.json <dir>/
+   aws s3 cp --recursive s3://<results bucket>/runs/<job id>/ <dir>/
    ```
 
 1. In `run-metadata.json`, make sure that:
    - `status` is `succeeded`.
    - `clients.valkey_glide_csharp.resolved` is the version that you requested.
 1. In `_manifest.json`, make sure that `summary.failed` is 0.
-1. For each failed cell, read its `error`. Then download `logs/cloud-init-output.log`, and search it for
-   `Unhandled exception`.
+1. For each failed cell, read its `error`. Then search `logs/cloud-init-output.log` for `Unhandled exception`.
 1. In the `.ndjson` records, make sure that `metadata.primary_driver_version` shows the expected GLIDE version, for
    example `1.2.0-rc3+<commit>`.
 1. If a check fails, fix the cause and run the affected runs again. Do not continue until all checks pass.
@@ -193,8 +202,13 @@ Use a script to read the raw `.ndjson` files and calculate every number in the w
    - From StackExchange.Redis to the GLIDE RC.
 
    For latency, a negative change means lower latency.
+
+   Use the StackExchange.Redis results of the RC run, because they come from the same instance as the GLIDE RC.
 1. Calculate the iteration spread: the standard deviation of throughput as a percentage of the mean. If the spread is
    more than a few percent, the instance was possibly noisy. Run the benchmark again.
+1. Compare the StackExchange.Redis results of the two runs. StackExchange.Redis is the same in both runs, so a
+   difference comes from the instances. If the GLIDE change is about the same size as this difference, it is not a
+   regression. To remove this noise, compare the GLIDE to StackExchange.Redis ratios of the two runs.
 1. List each connection count or percentile where the RC is worse than the baseline or StackExchange.Redis.
 1. Use the same script to calculate the ranges in the summary.
 
@@ -226,6 +240,9 @@ If performance changed noticeably in either direction, find the probable cause.
 
 Do this step only if the release came from a later RC than the RC that you tested.
 
+If the release is not tagged yet, write this in the "Release candidate" bullet of the issue. Do this step before you
+close the issue.
+
 1. List the changes between the two tags, and compare their submodule commits:
 
    ```bash
@@ -244,7 +261,8 @@ Do this step only if the release came from a later RC than the RC that you teste
 1. Use the output of your script to fill in the Summary, Key Details, and Results sections of the issue body.
 1. Get the commits, instance type, and Valkey version from `run-metadata.json`.
 1. Get the .NET SDK version from `logs/cloud-init-output.log`.
-1. Lint the body with `npx markdownlint-cli2`.
+1. Lint the body from the repository root: `npx markdownlint-cli2 --config .markdownlint-cli2.yaml issue-body.md`. The
+   body has no top-level heading, because the issue title is the heading. Ignore the `MD041` error.
 1. Compare the ranges in the summary with the tables again.
 1. Update the issue:
 
@@ -275,12 +293,14 @@ Do this step only if the release came from a later RC than the RC that you teste
 In the "Post-release candidate" table of the release tracking issue, update the "Performance" row:
 
 - Set its status to ✅.
-- Put a link to the performance testing issue in its Artifact column.
+- Put a link to the performance testing issue in its Artifact(s) column.
 - Put the tested RC in its Notes column.
 
 ### 13. Clean Up
 
-1. Make sure that the instance of each run has stopped.
+1. Make sure that the instance of each run has terminated. Get the instance ID from the `BenchmarkInstance` resource
+   of the stack. About an hour after an instance terminates, `aws ec2 describe-instances` shows no reservations for
+   it. That result also means that the instance has terminated.
 1. Delete the remaining stack of each run. The stack contains a security group and an IAM role.
 
    ```bash

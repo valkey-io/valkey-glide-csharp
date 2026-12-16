@@ -68,6 +68,9 @@ flowchart TD
 - AWS CLI access to the benchmarking account (`aws login`).
   - A session expires after a few hours. If a command fails with `Your session has expired`, log in again.
   - An expired session has no effect on a soak that is in progress.
+  - Old `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` variables in your shell override the
+    `aws login` session. Then commands fail with `InvalidClientTokenId`. Unset these variables.
+  - Run `aws sts get-caller-identity` before you start, to make sure that the session is valid.
 - The GitHub CLI (`gh`), with a signed-in account.
 - Python 3 with `matplotlib`, for the chart.
 
@@ -147,8 +150,8 @@ of on-demand EC2.
 
 Notes:
 
-- `--runtime-cap 780` (13 hours) gives time to prepare the instance and upload the results. The instance stops itself
-  at the cap. Thus, a lower cap can stop the soak before it finishes.
+- `--runtime-cap 780` (13 hours) gives time to prepare the instance and upload the results. The instance terminates
+  itself at the cap. Thus, a lower cap can stop the soak before it finishes.
 - Do not put dots in the job ID prefix. CloudFormation stack names can contain only letters, digits, and hyphens.
 
 ### 5. Wait for the Soaks
@@ -160,25 +163,30 @@ Notes:
 
    ```bash
    aws cloudformation list-stacks --region us-east-1 \
-     --query "StackSummaries[?contains(StackName, 'csharp-X-Y-Z')].[StackName,StackStatus]" --output text
+     --query "StackSummaries[?contains(StackName, 'csharp-X-Y-Z-rcN-soak')].[StackName,StackStatus]" --output text
    ```
+
+   The filter matches the GLIDE soak and the control. It does not match the stacks of the performance tests.
 
 1. Look for the `CREATE_COMPLETE` status. This status shows that the soak has started.
 1. If a stack rolls back, read `runs/<job id>/provision-failure.log` in the results bucket. Fix the cause and launch
    the soak again.
 1. About 15 minutes after `CREATE_COMPLETE`, make sure that `runs/<job id>/` is empty.
-   - A soak that fails at start-up uploads its results and stops within one or two minutes. An example is a failure on
+   - A soak that fails at start-up uploads its results and terminates within one or two minutes. An example is a failure on
      the first request.
    - If you do not do this check, you find the failure only after 12 hours.
-1. When the soak ends, the instance uploads its results to `runs/<job id>/` and stops itself.
+1. When the soak ends, the instance uploads its results to `runs/<job id>/` and terminates itself.
+1. The soak is done when `runs/<job id>/run-metadata.json` appears. The instance writes this file last.
+   - `aws s3 ls` shows times in your local time zone, not in UTC.
+   - For the start and end times in UTC, use `timing` in `run-metadata.json`.
 
 ### 6. Check the Results
 
-1. Download each soak into a different directory:
+1. Download the whole folder of each soak into a different directory. Steps 6, 10, and 11 use `report.html` and
+   `logs/cloud-init-output.log`, in addition to `results/latest/` and `run-metadata.json`.
 
    ```bash
-   aws s3 cp --recursive s3://<results bucket>/runs/<job id>/results/latest/ <dir>/
-   aws s3 cp s3://<results bucket>/runs/<job id>/run-metadata.json <dir>/
+   aws s3 cp --recursive s3://<results bucket>/runs/<job id>/ <dir>/
    ```
 
 1. In `run-metadata.json`, make sure that:
@@ -190,6 +198,8 @@ Notes:
 1. In the `.ndjson` file, find the `STEADY` record, and make sure that:
    - `phase.duration_ms` is about 43,200,000 (12 hours). A value a few milliseconds higher is normal.
    - `metadata.primary_driver_version` shows the expected GLIDE version, for example `1.2.0-rc3+<commit>`.
+   - `metadata.commit_id` is the resp-bench commit with `-dirty` at the end. The suffix is normal. The 1.2 soaks
+     also had it. Use `git_sha` in `run-metadata.json` for the resp-bench commit.
 1. Make sure that the `.system.ndjson` samples cover all 12 hours, at about one sample every 5 seconds.
 1. If a check fails, fix the cause and run the affected soak again. Do not continue until all checks pass.
 
@@ -208,7 +218,8 @@ Use a script to read the raw files and calculate every number in the write-up. D
 1. **Memory:** use `memory_rss_bytes` in `.system.ndjson`. For each soak, calculate:
    - The RSS at the first sample.
    - The median RSS of each hour.
-   - The change in median RSS from hour 1 to the last full hour (hour 11), in MiB and percent.
+   - The change in median RSS from hour 1 to the last full hour (hour 11), in MiB and percent. The samples end a few
+     seconds before 12 hours. Thus, count an hour as full if the samples reach its end within a few sample intervals.
    - The least-squares slope of RSS from hour 1, in MiB per hour.
    - The RSS range from hour 1.
 
@@ -281,7 +292,8 @@ Do this step only if the release came from a later RC than the RC that you teste
 1. Use the output of your script to fill in the Summary, Key Details, and Results sections of the issue body.
 1. Get the commits, instance type, and Valkey version from the `run-metadata.json` file of each soak.
 1. Get the .NET SDK version from the `logs/cloud-init-output.log` file of each soak.
-1. Lint the body with `npx markdownlint-cli2`.
+1. Lint the body from the root of the repository with `npx markdownlint-cli2 --config .markdownlint-cli2.yaml <file>`.
+   Ignore `MD041`. The issue body starts with a level-2 heading.
 1. Compare the figures in the summary with the tables again.
 1. Update the issue:
 
@@ -314,12 +326,21 @@ Do this step only if the release came from a later RC than the RC that you teste
 In the "Post-release candidate" table of the release tracking issue, update the "Stability test" row:
 
 - Set its status to ✅.
-- Put a link to the stability testing issue in its Artifact column.
+- Put a link to the stability testing issue in its Artifact(s) column.
 - Put the tested RC in its Notes column.
 
 ### 13. Clean Up
 
-1. Make sure that the instance of each soak has stopped.
+1. Make sure that the instance of each soak has terminated. Use the instance ID from the stack resources:
+
+   ```bash
+   aws cloudformation describe-stack-resources --region us-east-1 --stack-name resp-bench-<job id> \
+     --query "StackResources[?ResourceType=='AWS::EC2::Instance'].PhysicalResourceId" --output text
+   aws ec2 describe-instances --region us-east-1 --instance-ids <instance id> \
+     --query "Reservations[].Instances[].State.Name" --output text
+   ```
+
+   The state must be `terminated`. If the command shows nothing, the instance terminated more than about an hour ago.
 1. Delete the remaining stack of each soak. The stack contains a security group and an IAM role.
 
    ```bash
