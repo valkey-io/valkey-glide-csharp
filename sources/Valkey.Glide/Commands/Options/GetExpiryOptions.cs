@@ -49,6 +49,7 @@ public sealed class GetExpiryOptions
     /// </summary>
     /// <param name="timestamp">The expiry timestamp.</param>
     /// <returns>A new <see cref="GetExpiryOptions"/> instance.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timestamp"/> is at or before the Unix epoch.</exception>
     public static GetExpiryOptions ExpireAt(DateTimeOffset timestamp)
         => new(timestampMs: TimeUtils.ToPositiveULongUnixMs(timestamp, nameof(timestamp)));
 
