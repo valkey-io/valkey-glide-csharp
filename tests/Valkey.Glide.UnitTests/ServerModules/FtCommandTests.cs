@@ -447,6 +447,13 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtHybrid,
+            ["idx", "SEARCH", "*", "VSIM", "@vec", "$qv", "TIMEOUT", "1"],
+            Request.FtHybrid(
+                "idx",
+                new Ft.HybridOptions { Search = "*", Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$qv" }, Timeout = LessThanOneMs }));
+
+        CmdAssert.Equal(
+            RequestType.FtHybrid,
             ["idx", "SEARCH", "*", "VSIM", "@vec", "$qv", "WITHCURSOR"],
             Request.FtHybridWithCursor(
                 "idx",
@@ -482,19 +489,6 @@ public class FtCommandTests
         Assert.Equal(
             ["COMBINE", "FUNCTION", "2", "EXPR", "@ss + @vs"],
             new Ft.HybridFunction { Expression = "@ss + @vs" }.ToArgs());
-    }
-
-    [Fact]
-    public void HybridOptions_TimeoutLessThanOneMs_RoundsUp()
-    {
-        var options = new Ft.HybridOptions
-        {
-            Search = "*",
-            Vsim = new Ft.HybridVsimOptions { Field = "@vec", Vector = "$qv" },
-            Timeout = LessThanOneMs,
-        };
-
-        Assert.Equal(1UL, options.TimeoutMs);
     }
 
     [Fact]
