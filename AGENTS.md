@@ -34,6 +34,8 @@ including commit requirements like DCO signoff and conventional commits.
   in the public API surface whenever possible.
 - Documentation: all public and protected members need XML doc comments (`CS1591` should
   produce zero warnings). Follow [`docs/documentation.md`](docs/documentation.md).
+- Guidelines: follow the developer guidelines in [`docs/guidelines.md`](docs/guidelines.md)
+  (coverage, documentation, option types, StackExchange.Redis compatibility, and structure).
 
 ## Project Structure (Essential)
 
