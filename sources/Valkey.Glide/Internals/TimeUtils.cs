@@ -99,18 +99,6 @@ internal static class TimeUtils
     }
 
     /// <summary>
-    /// Converts a <see cref="DateTimeOffset"/> to <see cref="ulong"/> Unix time in milliseconds, rounded up to the nearest millisecond.
-    /// </summary>
-    /// <param name="timestamp">The timestamp to convert.</param>
-    /// <param name="paramName">The name of the argument being validated.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timestamp"/> is before the Unix epoch.</exception>
-    public static ulong ToULongUnixMs(DateTimeOffset timestamp, string paramName)
-    {
-        ArgumentOutOfRangeException.ThrowIfLessThan(timestamp, DateTimeOffset.UnixEpoch, paramName);
-        return ToULongMs(timestamp - DateTimeOffset.UnixEpoch, paramName);
-    }
-
-    /// <summary>
     /// Converts a <see cref="TimeSpan"/> to <see cref="ulong"/> seconds, rounded to the nearest second.
     /// </summary>
     /// <param name="timeSpan">The time span to convert.</param>

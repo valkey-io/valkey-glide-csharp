@@ -106,18 +106,6 @@ public class TimeUtilsTests
     }
 
     [Fact]
-    public void ToULongUnixMs()
-    {
-        Assert.Equal(0UL, TimeUtils.ToULongUnixMs(DateTimeOffset.UnixEpoch, "p"));
-        Assert.Equal(1UL, TimeUtils.ToULongUnixMs(DateTimeOffset.UnixEpoch + LessThanOneMs, "p"));
-        Assert.Equal(1UL, TimeUtils.ToULongUnixMs(DateTimeOffset.UnixEpoch + OneMs, "p"));
-        Assert.Equal(2UL, TimeUtils.ToULongUnixMs(DateTimeOffset.UnixEpoch + MoreThanOneMs, "p"));
-        Assert.Equal(1_609_459_200_000UL, TimeUtils.ToULongUnixMs(DateTimeOffset.FromUnixTimeSeconds(1_609_459_200), "p"));
-
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => TimeUtils.ToULongUnixMs(BeforeUnixEpoch, "p"));
-    }
-
-    [Fact]
     public void ToPositiveULongSecs()
     {
         Assert.Equal(1UL, TimeUtils.ToPositiveULongSecs(RoundDownToOneSec, "p"));
