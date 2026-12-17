@@ -17,13 +17,13 @@ public class RestoreOptions
     #region Public Properties
 
     /// <summary>
-    /// The time-to-live duration for the key. If not set, the key will persist indefinitely.
+    /// The time-to-live duration for the key. If not set or <see cref="TimeSpan.Zero"/>, the key will persist indefinitely.
     /// </summary>
     /// <remarks>Mutually exclusive with <see cref="ExpireAt"/>.</remarks>
     public TimeSpan? Ttl
     {
         get => TtlMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
-        set => TtlMs = value.HasValue ? ToPositiveULongMs(value.Value, nameof(Ttl)) : null;
+        set => TtlMs = value.HasValue ? ToULongMs(value.Value, nameof(Ttl)) : null;
     }
 
     /// <summary>
