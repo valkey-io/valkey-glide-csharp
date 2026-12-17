@@ -259,6 +259,10 @@ public class CommandTests
 
         () => Assert.Throws<ArgumentException>(() => Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { IdleTime = 1000, Frequency = 5 })),
         () => Assert.Throws<ArgumentException>(() => Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { Ttl = TimeSpan.FromSeconds(5), ExpireAt = DateTimeOffset.UtcNow })),
+        () => Assert.Throws<ArgumentOutOfRangeException>(() => new RestoreOptions { ExpireAt = DateTimeOffset.UnixEpoch }),
+        () => Assert.Throws<ArgumentOutOfRangeException>(() => SetExpiryOptions.ExpireIn(TimeSpan.Zero)),
+        () => Assert.Throws<ArgumentOutOfRangeException>(() => SetExpiryOptions.ExpireAt(DateTimeOffset.UnixEpoch)),
+        () => Assert.Throws<ArgumentOutOfRangeException>(() => GetExpiryOptions.ExpireAt(DateTimeOffset.UnixEpoch)),
 
         // SCAN Commands
         () => CmdAssert.Equal(RequestType.Scan, ["0"], Request.Scan("0")),
