@@ -472,7 +472,7 @@ public abstract class ConnectionConfiguration
         /// it will result in a timeout error.<br />
         /// If not set, a default value of <c>250</c> milliseconds is used.
         /// </summary>
-        /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is less than 1 millisecond or more than <see cref="uint.MaxValue"/> milliseconds.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is zero, negative, or more than <see cref="uint.MaxValue"/> milliseconds.</exception>
         // TODO #512: Make nullable and default to GLIDE core.
         public TimeSpan RequestTimeout
         {
@@ -486,7 +486,7 @@ public abstract class ConnectionConfiguration
         /// <b>Note</b>: A high connection timeout may lead to prolonged blocking of the entire command pipeline.<br />
         /// If not set, a default value of <c>250</c> milliseconds is used.
         /// </summary>
-        /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is less than 1 millisecond or more than <see cref="uint.MaxValue"/> milliseconds.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is zero, negative, or more than <see cref="uint.MaxValue"/> milliseconds.</exception>
         // TODO #512: Make nullable and default to GLIDE core.
         public TimeSpan ConnectionTimeout
         {

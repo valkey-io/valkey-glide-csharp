@@ -140,7 +140,6 @@ public partial interface IDatabaseAsync
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <returns>The value for the requested field, or <see cref="ValkeyValue.Null"/> if the field does not exist.</returns>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is less than 1 millisecond after the Unix epoch.</exception>
     /// <example>
     /// <code>
     /// await db.HashSetAsync("myhash", "field1", "value1");
@@ -184,7 +183,6 @@ public partial interface IDatabaseAsync
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <returns>An array of values for the requested fields.</returns>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is less than 1 millisecond after the Unix epoch.</exception>
     /// <example>
     /// <code>
     /// await db.HashSetAsync("myhash", [new("field1", "value1"), new("field2", "value2")]);
@@ -239,7 +237,6 @@ public partial interface IDatabaseAsync
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <returns>A <see cref="ValkeyValue"/> of <c>1</c> if the field was set, <c>0</c> if no fields were set.</returns>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is less than 1 millisecond.</exception>
     /// <example>
     /// <code>
     /// var wasSet = await db.HashFieldSetAndSetExpiryAsync("myhash", "field1", "value1", TimeSpan.FromSeconds(60));  // 1
@@ -262,7 +259,6 @@ public partial interface IDatabaseAsync
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <returns>A <see cref="ValkeyValue"/> of <c>1</c> if the field was set, <c>0</c> if no fields were set.</returns>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is less than 1 millisecond after the Unix epoch.</exception>
     /// <example>
     /// <code>
     /// var wasSet = await db.HashFieldSetAndSetExpiryAsync("myhash", "field1", "value1", DateTime.UtcNow.AddMinutes(5));  // 1
@@ -285,7 +281,6 @@ public partial interface IDatabaseAsync
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <returns>A <see cref="ValkeyValue"/> of <c>1</c> if all fields were set, <c>0</c> if no fields were set.</returns>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is less than 1 millisecond.</exception>
     /// <example>
     /// <code>
     /// var wasSet = await db.HashFieldSetAndSetExpiryAsync(
@@ -310,7 +305,6 @@ public partial interface IDatabaseAsync
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <returns>A <see cref="ValkeyValue"/> of <c>1</c> if all fields were set, <c>0</c> if no fields were set.</returns>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is less than 1 millisecond after the Unix epoch.</exception>
     /// <example>
     /// <code>
     /// var wasSet = await db.HashFieldSetAndSetExpiryAsync(

@@ -29,7 +29,6 @@ public partial interface IDatabaseAsync
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <returns><see langword="true"/> if the key was set, <see langword="false"/> if the condition was not met.</returns>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is less than 1 millisecond.</exception>
     Task<bool> StringSetAsync(ValkeyKey key, ValkeyValue value, TimeSpan? expiry = null, bool keepTtl = false, When when = When.Always, CommandFlags flags = CommandFlags.None);
 
     /// <inheritdoc cref="StringSetAsync(ValkeyKey, ValkeyValue, TimeSpan?, bool, When, CommandFlags)" path="/summary"/>
@@ -40,7 +39,6 @@ public partial interface IDatabaseAsync
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <returns><see langword="true"/> if the key was set, <see langword="false"/> if the condition was not met.</returns>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is less than 1 millisecond.</exception>
     Task<bool> StringSetAsync(ValkeyKey key, ValkeyValue value, TimeSpan? expiry, When when, CommandFlags flags = CommandFlags.None);
 
     /// <inheritdoc cref="StringSetAsync(ValkeyKey, ValkeyValue, TimeSpan?, bool, When, CommandFlags)" path="/summary"/>
@@ -49,7 +47,6 @@ public partial interface IDatabaseAsync
     /// <param name="expiry">The expiry to set. <see langword="null"/> means no expiry.</param>
     /// <param name="when">The condition under which the key should be set.</param>
     /// <returns><see langword="true"/> if the key was set, <see langword="false"/> if the condition was not met.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is less than 1 millisecond.</exception>
     Task<bool> StringSetAsync(ValkeyKey key, ValkeyValue value, TimeSpan? expiry, When when);
 
     /// <inheritdoc cref="IBaseClient.GetSetAsync(ValkeyKey, ValkeyValue, SetOptions)" path="/summary"/>
@@ -61,7 +58,6 @@ public partial interface IDatabaseAsync
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <returns>The old value stored at key, or <see cref="ValkeyValue.Null"/> when key did not exist.</returns>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is less than 1 millisecond.</exception>
     Task<ValkeyValue> StringSetAndGetAsync(ValkeyKey key, ValkeyValue value, TimeSpan? expiry = null, bool keepTtl = false, When when = When.Always, CommandFlags flags = CommandFlags.None);
 
     /// <inheritdoc cref="StringSetAndGetAsync(ValkeyKey, ValkeyValue, TimeSpan?, bool, When, CommandFlags)" path="/summary"/>
@@ -72,7 +68,6 @@ public partial interface IDatabaseAsync
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <returns>The old value stored at key, or <see cref="ValkeyValue.Null"/> when key did not exist.</returns>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is less than 1 millisecond.</exception>
     Task<ValkeyValue> StringSetAndGetAsync(ValkeyKey key, ValkeyValue value, TimeSpan? expiry, When when, CommandFlags flags = CommandFlags.None);
 
     /// <inheritdoc cref="IBaseClient.SetAsync(IEnumerable{KeyValuePair{ValkeyKey, ValkeyValue}})" path="/*[not(self::returns)]"/>
@@ -168,7 +163,6 @@ public partial interface IDatabaseAsync
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <returns>The value of <paramref name="key"/>, or <see cref="ValkeyValue.Null"/> when <paramref name="key"/> does not exist.</returns>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="expiry"/> is less than 1 millisecond after the Unix epoch.</exception>
     /// <example>
     /// <code>
     /// await db.StringSetAsync("key", "value");

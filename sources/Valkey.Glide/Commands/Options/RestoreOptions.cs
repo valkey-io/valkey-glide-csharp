@@ -20,7 +20,6 @@ public class RestoreOptions
     /// The time-to-live duration for the key. If not set, the key will persist indefinitely.
     /// </summary>
     /// <remarks>Mutually exclusive with <see cref="ExpireAt"/>.</remarks>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is less than 1 millisecond.</exception>
     public TimeSpan? Ttl
     {
         get => TtlMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
@@ -31,7 +30,6 @@ public class RestoreOptions
     /// The absolute expiration time for the key. If not set, the key will persist indefinitely.
     /// </summary>
     /// <remarks>Mutually exclusive with <see cref="Ttl"/>.</remarks>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is less than 1 millisecond after the Unix epoch.</exception>
     public DateTimeOffset? ExpireAt
     {
         get => ExpireAtMs is { } ms ? DateTimeOffset.FromUnixTimeMilliseconds((long)ms) : null;

@@ -40,7 +40,7 @@ public sealed class GetExpiryOptions
     /// </summary>
     /// <param name="duration">The duration until expiry.</param>
     /// <returns>A new <see cref="GetExpiryOptions"/> instance.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="duration"/> is less than 1 millisecond.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="duration"/> is zero or negative.</exception>
     public static GetExpiryOptions ExpireIn(TimeSpan duration)
         => new(durationMs: TimeUtils.ToPositiveULongMs(duration, nameof(duration)));
 
@@ -49,7 +49,6 @@ public sealed class GetExpiryOptions
     /// </summary>
     /// <param name="timestamp">The expiry timestamp.</param>
     /// <returns>A new <see cref="GetExpiryOptions"/> instance.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timestamp"/> is less than 1 millisecond after the Unix epoch.</exception>
     public static GetExpiryOptions ExpireAt(DateTimeOffset timestamp)
         => new(timestampMs: TimeUtils.ToPositiveULongUnixMs(timestamp, nameof(timestamp)));
 

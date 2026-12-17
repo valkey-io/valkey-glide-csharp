@@ -12,14 +12,19 @@ public static class Data
     #region Time Spans
 
     /// <summary>
+    /// A positive time span that is one tick less than <see cref="OneMs"/>.
+    /// </summary>
+    public static readonly TimeSpan LessThanOneMs = TimeSpan.FromTicks(TimeSpan.TicksPerMillisecond - 1);
+
+    /// <summary>
     /// The smallest time span equal to a positive number of milliseconds.
     /// </summary>
     public static readonly TimeSpan OneMs = TimeSpan.FromMilliseconds(1);
 
     /// <summary>
-    /// A positive time span that is less than <see cref="OneMs"/>.
+    /// A time span that is one tick more than <see cref="OneMs"/>.
     /// </summary>
-    public static readonly TimeSpan LessThanOneMs = TimeSpan.FromTicks(TimeSpan.TicksPerMillisecond - 1);
+    public static readonly TimeSpan MoreThanOneMs = TimeSpan.FromTicks(TimeSpan.TicksPerMillisecond + 1);
 
     /// <summary>
     /// The largest time span that converts to <see cref="uint"/> milliseconds.
