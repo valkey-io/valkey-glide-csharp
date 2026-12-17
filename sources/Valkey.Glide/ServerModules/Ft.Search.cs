@@ -78,6 +78,12 @@ public static partial class Ft
         public static readonly IEnumerable<SearchReturnField> NoContent = [];
 
         #endregion
+        #region Private Fields
+
+        /// <inheritdoc cref="Timeout" path="/summary"/>
+        private readonly ulong? _timeoutMs;
+
+        #endregion
         #region Public Properties
 
         /// <summary>
@@ -91,6 +97,11 @@ public static partial class Ft
         public bool Inconsistent { get; init; }
 
         /// <summary>
+        /// Restricts results to the given keys, or <see langword="null"/> for no restriction (<c>INKEYS</c>).
+        /// </summary>
+        public IEnumerable<ValkeyKey>? InKeys { get; init; }
+
+        /// <summary>
         /// Whether proximity matching of text terms must be in order (<c>INORDER</c>).
         /// </summary>
         public bool InOrder { get; init; }
@@ -101,15 +112,15 @@ public static partial class Ft
         public SearchLimit? Limit { get; init; }
 
         /// <summary>
+        /// Query parameter key/value pairs (<c>PARAMS</c>).
+        /// </summary>
+        public IDictionary<ValkeyValue, ValkeyValue> Params { get; init; } = new Dictionary<ValkeyValue, ValkeyValue>();
+
+        /// <summary>
         /// Fields to return, <see cref="NoContent"/> for IDs only,
         /// or <see langword="null"/> for all fields (<c>RETURN</c>/<c>NOCONTENT</c>).
         /// </summary>
         public IEnumerable<SearchReturnField>? Return { get; init; }
-
-        /// <summary>
-        /// Query parameter key/value pairs (<c>PARAMS</c>).
-        /// </summary>
-        public IDictionary<ValkeyValue, ValkeyValue> Params { get; init; } = new Dictionary<ValkeyValue, ValkeyValue>();
 
         /// <summary>
         /// The slop value for proximity matching,
@@ -128,8 +139,8 @@ public static partial class Ft
         /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is negative.</exception>
         public TimeSpan? Timeout
         {
-            get => TimeoutMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
-            init => TimeoutMs = value.HasValue ? TimeUtils.ToULongMs(value.Value, nameof(Timeout)) : null;
+            get => _timeoutMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
+            init => _timeoutMs = value.HasValue ? TimeUtils.ToULongMs(value.Value, nameof(Timeout)) : null;
         }
 
         /// <summary>
@@ -138,23 +149,106 @@ public static partial class Ft
         public bool Verbatim { get; init; }
 
         /// <summary>
-        /// Restricts results to the given keys, or <see langword="null"/> for no restriction (<c>INKEYS</c>).
-        /// </summary>
-        public IEnumerable<ValkeyKey>? InKeys { get; init; }
-
-        /// <summary>
         /// Whether to return each document's relevance score (<c>WITHSCORES</c>).
         /// The score is populated in <see cref="SearchDocument.Score"/>.
         /// </summary>
         public bool WithScores { get; init; }
 
         #endregion
-        #region Internal Properties
+        #region Internal Methods
 
         /// <summary>
-        /// The timeout in milliseconds.
+        /// Converts these options to command arguments.
         /// </summary>
-        internal ulong? TimeoutMs { get; private init; }
+        internal GlideString[] ToArgs()
+        {
+            List<GlideString> args = [];
+
+            var returnFields = Return?.ToArray();
+            var isNoContent = returnFields is { Length: 0 };
+
+            if (SomeShards)
+            {
+                args.Add(ValkeyLiterals.SOMESHARDS);
+            }
+
+            if (Inconsistent)
+            {
+                args.Add(ValkeyLiterals.INCONSISTENT);
+            }
+
+            if (InKeys is not null)
+            {
+                var inKeys = InKeys.ToArray();
+                args.Add(ValkeyLiterals.INKEYS);
+                args.Add(inKeys.Length.ToGlideString());
+                args.AddRange(inKeys.ToGlideStrings());
+            }
+
+            if (InOrder)
+            {
+                args.Add(ValkeyLiterals.INORDER);
+            }
+
+            if (Limit is not null)
+            {
+                args.Add(ValkeyLiterals.LIMIT);
+                args.Add(Limit.Offset.ToGlideString());
+                args.Add(Limit.Count.ToGlideString());
+            }
+
+            if (isNoContent)
+            {
+                args.Add(ValkeyLiterals.NOCONTENT);
+            }
+
+            args.AddRange(Request.ToParams(Params));
+
+            if (returnFields is { Length: > 0 })
+            {
+                GlideString[] fieldArgs = [.. returnFields.SelectMany(field => field.ToArgs())];
+                args.Add(ValkeyLiterals.RETURN);
+                args.Add(fieldArgs.Length.ToGlideString());
+                args.AddRange(fieldArgs);
+            }
+
+            if (Slop.HasValue)
+            {
+                args.Add(ValkeyLiterals.SLOP);
+                args.Add(Slop.Value.ToGlideString());
+            }
+
+            if (SortBy is not null)
+            {
+                args.Add(ValkeyLiterals.SORTBY);
+                args.Add(SortBy.Field);
+                args.AddRange(SortBy.Order.ToArgs());
+            }
+
+            if (_timeoutMs.HasValue)
+            {
+                args.Add(ValkeyLiterals.TIMEOUT);
+                args.Add(_timeoutMs.Value.ToGlideString());
+            }
+
+            if (Verbatim)
+            {
+                args.Add(ValkeyLiterals.VERBATIM);
+            }
+
+            if (WithScores)
+            {
+                args.Add(ValkeyLiterals.WITHSCORES);
+            }
+
+            // TODO valkey-io/valkey-glide#7968: Send WITHSORTKEYS under NOCONTENT once glide-core parses that reply shape.
+            if (SortBy is { WithSortKeys: true } && !isNoContent)
+            {
+                args.Add(ValkeyLiterals.WITHSORTKEYS);
+            }
+
+            return [.. args];
+        }
 
         #endregion
     }
@@ -172,6 +266,7 @@ public static partial class Ft
 
         /// <summary>
         /// Number of results to skip (<c>offset</c>).
+        /// No results are skipped by default.
         /// </summary>
         public long Offset { get; init; } = 0;
     }
@@ -205,6 +300,12 @@ public static partial class Ft
         /// <param name="field">The field value.</param>
         public static implicit operator SearchReturnField(ValkeyValue field)
             => new() { Field = field };
+
+        /// <summary>
+        /// Converts this field to command arguments.
+        /// </summary>
+        internal GlideString[] ToArgs()
+            => Name.IsNull ? [Field] : [Field, ValkeyLiterals.AS, Name];
     }
 
     /// <summary>
@@ -220,6 +321,7 @@ public static partial class Ft
 
         /// <summary>
         /// The sort direction (<c>ASC</c>/<c>DESC</c>).
+        /// Defaults to <see cref="SortOrder.Default"/>.
         /// </summary>
         public SortOrder Order { get; init; } = SortOrder.Default;
 
@@ -295,12 +397,14 @@ public static partial class Ft
         public IDictionary<ValkeyValue, ValkeyValue> Fields { get; }
 
         /// <summary>
-        /// The document's sort key, or <see cref="ValkeyValue.Null"/> if <see cref="SearchSortBy.WithSortKeys"/> is not set.
+        /// The document's sort key,
+        /// or <see cref="ValkeyValue.Null"/> if not reported by the server.
         /// </summary>
         public ValkeyValue SortKey { get; }
 
         /// <summary>
-        /// The document's relevance score, or <see langword="null"/> if <see cref="SearchOptions.WithScores"/> is not set.
+        /// The document's relevance score,
+        /// or <see langword="null"/> if not reported by the server.
         /// </summary>
         public double? Score { get; }
     }

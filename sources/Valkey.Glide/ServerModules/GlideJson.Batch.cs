@@ -60,16 +60,7 @@ public static class GlideJsonBatch
     /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="condition"/> is not a supported <see cref="GlideJson.SetCondition"/> value.</exception>
     public static T Set<T>(T batch, GlideString key, GlideString path, GlideString value, GlideJson.SetCondition condition)
         where T : BaseBatch<T>
-    {
-        GlideString[] args = condition switch
-        {
-            GlideJson.SetCondition.None => [GlideJson.JsonSet, key, path, value],
-            GlideJson.SetCondition.OnlyIfNotExists => [GlideJson.JsonSet, key, path, value, ValkeyLiterals.NX],
-            GlideJson.SetCondition.OnlyIfExists => [GlideJson.JsonSet, key, path, value, ValkeyLiterals.XX],
-            _ => throw new ArgumentOutOfRangeException(nameof(condition), condition, "Invalid SetCondition value")
-        };
-        return batch.CustomCommand(args);
-    }
+        => batch.CustomCommand([GlideJson.JsonSet, key, path, value, .. condition.ToArgs()]);
 
     #endregion
     #region JSON.GET

@@ -244,6 +244,10 @@ public static partial class Ft
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public sealed class AggregateRow : ReadOnlyDictionary<ValkeyValue, ValkeyResult>
     {
+        /// <summary>
+        /// Creates a row with the given fields.
+        /// </summary>
+        /// <param name="fields">The row's fields and their values.</param>
         internal AggregateRow(IDictionary<ValkeyValue, ValkeyResult> fields) : base(fields) { }
     }
 

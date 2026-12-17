@@ -3,6 +3,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Unicode;
 
 using Valkey.Glide.ServerModules;
 
@@ -15,578 +16,103 @@ internal static partial class Request
 {
     #region Command Builders
 
-    public static Cmd<string, string> FtCreate(ValkeyKey indexName, IEnumerable<Ft.CreateField> schema, Ft.CreateOptions? options = null)
-        => Simple<string>(RequestType.FtCreate, [indexName, .. ToArgs(options), .. ToArgs(schema)]);
-
-    public static Cmd<string, string> FtDropIndex(ValkeyKey indexName)
-        => Simple<string>(RequestType.FtDropIndex, [indexName]);
-
-    public static Cmd<object[], ISet<ValkeyValue>> FtList()
-        => new(RequestType.FtList, [], false, ToValkeyValueSet);
-
-    public static Cmd<object[], Ft.SearchResult> FtSearch(ValkeyKey indexName, ValkeyValue query, Ft.SearchOptions? options = null)
-        => new(RequestType.FtSearch, [indexName, query, .. ToArgs(options)], false, data => ParseFtSearchResponse(data, options));
-
-    // TODO #704: Return Ft.AggregateRow[] rows from ParseFtAggregateRows.
-    public static Cmd<object[], IDictionary<ValkeyValue, ValkeyValue>[]> FtAggregate(ValkeyKey indexName, ValkeyValue query, Ft.AggregateOptions? options = null)
-        => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options)], false, ParseFtAggregateResponse);
+    // TODO #704: Return Ft.AggregateRow[] rows from FtRowsConverter.
+    public static Cmd<object[], IDictionary<ValkeyValue, ValkeyValue>[]> FtAggregate(ValkeyKey index, ValkeyValue query, Ft.AggregateOptions? options = null)
+        => new(RequestType.FtAggregate, [index, query, .. options?.ToArgs() ?? []], false, FtAggregateConverter);
 
     // TODO valkey-io/valkey-glide#7973: Route standalone FT.AGGREGATE WITHCURSOR to the primary once glide-core does.
-    public static Cmd<object[], Ft.AggregateCursorResult> FtAggregateWithCursor(ValkeyKey indexName, ValkeyValue query, Ft.AggregateOptions? options, Ft.CursorOptions cursorOptions)
-        => new(RequestType.FtAggregate, [indexName, query, .. ToArgs(options), .. cursorOptions.ToArgs()], false, data => ParseCursorWrappedAggregateResponse(data, indexName));
+    public static Cmd<object[], Ft.AggregateCursorResult> FtAggregateWithCursor(ValkeyKey index, ValkeyValue query, Ft.AggregateOptions? options, Ft.CursorOptions cursorOptions)
+        => new(RequestType.FtAggregate, [index, query, .. options?.ToArgs() ?? [], .. cursorOptions.ToArgs()], false, response => FtCursorConverter(response, index));
+
+    public static Cmd<string, string> FtCreate(ValkeyKey index, IEnumerable<Ft.CreateField> schema, Ft.CreateOptions? options = null)
+        => Simple<string>(RequestType.FtCreate, [index, .. options?.ToArgs() ?? [], ValkeyLiterals.SCHEMA, .. schema.SelectMany(field => field.ToArgs())]);
+
+    public static Cmd<string, string> FtCursorDel(Ft.Cursor cursor)
+        => Simple<string>(RequestType.FtCursorDel, [cursor.Index, cursor.Id.ToGlideString()]);
 
     public static Cmd<object[], Ft.AggregateCursorResult> FtCursorRead(Ft.AggregateCursor cursor, long? count)
     {
         List<GlideString> args = [cursor.Index, cursor.Id.ToGlideString()];
+
         if (count.HasValue)
         {
             args.Add(ValkeyLiterals.COUNT);
             args.Add(count.Value.ToGlideString());
         }
 
-        return new(RequestType.FtCursorRead, [.. args], false, data => ParseCursorWrappedAggregateResponse(data, cursor.Index));
+        return new(RequestType.FtCursorRead, [.. args], false, response => FtCursorConverter(response, cursor.Index));
     }
 
-    public static Cmd<string, string> FtCursorDel(Ft.Cursor cursor)
-        => Simple<string>(RequestType.FtCursorDel, [cursor.Index, cursor.Id.ToGlideString()]);
+    public static Cmd<string, string> FtDropIndex(ValkeyKey index)
+        => Simple<string>(RequestType.FtDropIndex, [index]);
 
-    public static Cmd<object[], Ft.AggregateRow[]> FtHybrid(ValkeyKey indexName, Ft.HybridOptions options)
-        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, options), false, ParseFtAggregateRows);
+    public static Cmd<object[], Ft.AggregateRow[]> FtHybrid(ValkeyKey index, Ft.HybridOptions options)
+        => new(RequestType.FtHybrid, [index, .. options.ToArgs()], false, FtRowsConverter);
 
-    public static Cmd<object[], Ft.AggregateCursorResult> FtHybridWithCursor(ValkeyKey indexName, Ft.HybridOptions options, Ft.CursorOptions cursorOptions)
-        => new(RequestType.FtHybrid, BuildHybridArgs(indexName, options, cursorOptions), false, data => ParseCursorWrappedAggregateResponse(data, indexName));
+    public static Cmd<object[], Ft.AggregateCursorResult> FtHybridWithCursor(ValkeyKey index, Ft.HybridOptions options, Ft.CursorOptions cursorOptions)
+        => new(RequestType.FtHybrid, [index, .. options.ToArgs(), .. cursorOptions.ToArgs()], false, response => FtCursorConverter(response, index));
 
-    public static Cmd<object, Ft.InfoLocalResult> FtInfoLocal(ValkeyKey indexName, Ft.InfoOptions? options = null)
-        => new(RequestType.FtInfo, [indexName, ValkeyLiterals.LOCAL, .. ToArgs(options)], false, ParseFtInfoLocalResponse);
+    public static Cmd<Dictionary<GlideString, object>, Ft.InfoLocalResult> FtInfoLocal(ValkeyKey index, Ft.InfoOptions? options = null)
+        => new(RequestType.FtInfo, [index, ValkeyLiterals.LOCAL, .. options?.ToArgs() ?? []], false, FtInfoLocalConverter);
 
-    #endregion
-    #region Argument Builders
+    public static Cmd<object[], ISet<ValkeyValue>> FtList()
+        => ToValkeyValueSet(RequestType.FtList);
 
-    /// <summary>
-    /// Converts the given <see cref="Ft.CreateOptions"/> to command arguments.
-    /// </summary>
-    /// <param name="options">The index creation options to convert.</param>
-    private static GlideString[] ToArgs(Ft.CreateOptions? options)
-    {
-        if (options is null)
-        {
-            return [];
-        }
-
-        List<GlideString> args = [
-            ValkeyLiterals.ON,
-            .. options.DataType.ToArgs()];
-
-        var prefixes = options.Prefixes;
-        if (prefixes.Any())
-        {
-            args.AddRange(ToArgs(ValkeyLiterals.PREFIX, prefixes));
-        }
-
-        if (options.Score.HasValue)
-        {
-            args.Add(ValkeyLiterals.SCORE);
-            args.Add(options.Score.Value.ToGlideString());
-        }
-
-        if (options.Language.HasValue)
-        {
-            args.Add(ValkeyLiterals.LANGUAGE);
-            args.AddRange(options.Language.Value.ToArgs());
-        }
-
-        if (options.SkipInitialScan)
-        {
-            args.Add(ValkeyLiterals.SKIPINITIALSCAN);
-        }
-
-        if (options.MinStemSize.HasValue)
-        {
-            args.Add(ValkeyLiterals.MINSTEMSIZE);
-            args.Add(options.MinStemSize.Value.ToGlideString());
-        }
-
-        if (options.NoOffsets)
-        {
-            args.Add(ValkeyLiterals.NOOFFSETS);
-        }
-
-        if (options.StopWords is not null)
-        {
-            args.AddRange(ToArgs(ValkeyLiterals.STOPWORDS, options.StopWords));
-        }
-
-        if (!options.Punctuation.IsNull)
-        {
-            args.Add(ValkeyLiterals.PUNCTUATION);
-            args.Add((GlideString)options.Punctuation);
-        }
-
-        if (!options.Filter.IsNull)
-        {
-            args.Add(ValkeyLiterals.FILTER);
-            args.Add(options.Filter);
-        }
-
-        if (!options.ScoreField.IsNull)
-        {
-            args.Add(ValkeyLiterals.SCORE_FIELD);
-            args.Add(options.ScoreField);
-        }
-
-        return [.. args];
-    }
-
-    /// <summary>
-    /// Converts the given <see cref="Ft.CreateField"/> array to command arguments.
-    /// </summary>
-    /// <param name="schema">The index schema fields to convert.</param>
-    private static GlideString[] ToArgs(IEnumerable<Ft.CreateField> schema)
-    {
-        List<GlideString> args = [ValkeyLiterals.SCHEMA];
-        foreach (var field in schema)
-        {
-            args.AddRange(ToArgs(field));
-        }
-
-        return [.. args];
-    }
-
-    /// <summary>
-    /// Converts the given <see cref="Ft.SearchOptions"/> to command arguments.
-    /// </summary>
-    /// <param name="options">The search options to convert.</param>
-    private static GlideString[] ToArgs(Ft.SearchOptions? options)
-    {
-        if (options is null)
-        {
-            return [];
-        }
-
-        List<GlideString> args = [];
-
-        var returnFields = options.Return?.ToArray();
-        bool isNoContent = returnFields is { Length: 0 };
-
-        if (isNoContent)
-        {
-            args.Add(ValkeyLiterals.NOCONTENT);
-        }
-
-        // TODO valkey-io/valkey-glide#7968: Send WITHSORTKEYS under NOCONTENT once glide-core parses that reply shape.
-        if (options.SortBy is { WithSortKeys: true } && !isNoContent)
-        {
-            args.Add(ValkeyLiterals.WITHSORTKEYS);
-        }
-
-        if (options.Verbatim)
-        {
-            args.Add(ValkeyLiterals.VERBATIM);
-        }
-
-        if (options.Inconsistent)
-        {
-            args.Add(ValkeyLiterals.INCONSISTENT);
-        }
-
-        if (options.SomeShards)
-        {
-            args.Add(ValkeyLiterals.SOMESHARDS);
-        }
-
-        if (options.InOrder)
-        {
-            args.Add(ValkeyLiterals.INORDER);
-        }
-
-        if (options.Slop.HasValue)
-        {
-            args.Add(ValkeyLiterals.SLOP);
-            args.Add(options.Slop.Value.ToGlideString());
-        }
-
-        if (options.InKeys is not null)
-        {
-            var inKeys = options.InKeys.ToArray();
-            args.Add(ValkeyLiterals.INKEYS);
-            args.Add(inKeys.Length.ToGlideString());
-            args.AddRange(inKeys.ToGlideStrings());
-        }
-
-        if (options.Limit is not null)
-        {
-            args.Add(ValkeyLiterals.LIMIT);
-            args.Add(options.Limit.Offset.ToGlideString());
-            args.Add(options.Limit.Count.ToGlideString());
-        }
-
-        if (options.SortBy is not null)
-        {
-            args.Add(ValkeyLiterals.SORTBY);
-            args.Add(options.SortBy.Field);
-            args.AddRange(options.SortBy.Order.ToArgs());
-        }
-
-        if (returnFields is { Length: > 0 })
-        {
-            List<GlideString> fieldArgs = [];
-            foreach (var rf in returnFields)
-            {
-                fieldArgs.Add(rf.Field);
-                if (!rf.Name.IsNull)
-                {
-                    fieldArgs.Add(ValkeyLiterals.AS);
-                    fieldArgs.Add(rf.Name);
-                }
-            }
-
-            args.Add(ValkeyLiterals.RETURN);
-            args.Add(fieldArgs.Count.ToGlideString());
-            args.AddRange(fieldArgs);
-        }
-
-        if (options.Params.Count > 0)
-        {
-            args.AddRange(ToParams(options.Params));
-        }
-
-        if (options.TimeoutMs.HasValue)
-        {
-            args.Add(ValkeyLiterals.TIMEOUT);
-            args.Add(options.TimeoutMs.Value.ToGlideString());
-        }
-
-        if (options.WithScores)
-        {
-            args.Add(ValkeyLiterals.WITHSCORES);
-        }
-
-        return [.. args];
-    }
-
-    /// <summary>
-    /// Converts the given <see cref="Ft.AggregateOptions"/> to command arguments.
-    /// </summary>
-    /// <param name="options">The aggregation options to convert.</param>
-    /// <exception cref="ArgumentException">Thrown if both <c>LoadFields</c> and <c>LoadFieldEntries</c> are set.</exception>
-    private static GlideString[] ToArgs(Ft.AggregateOptions? options)
-    {
-        if (options is null)
-        {
-            return [];
-        }
-
-        List<GlideString> args = [];
-
-        if (options.Verbatim)
-        {
-            args.Add(ValkeyLiterals.VERBATIM);
-        }
-
-        if (options.InOrder)
-        {
-            args.Add(ValkeyLiterals.INORDER);
-        }
-
-        if (options.Slop.HasValue)
-        {
-            args.Add(ValkeyLiterals.SLOP);
-            args.Add(options.Slop.Value.ToGlideString());
-        }
-
-        bool entriesSet = options.LoadFieldEntries is null || options.LoadFieldEntries.Any();
-        bool plainFieldsSet = options.LoadFields is null || options.LoadFields.Any();
-
-        if (entriesSet && plainFieldsSet)
-        {
-            throw new ArgumentException(
-                $"{nameof(Ft.AggregateOptions.LoadFields)} and {nameof(Ft.AggregateOptions.LoadFieldEntries)} cannot both be set.",
-                nameof(options));
-        }
-
-        args.AddRange(plainFieldsSet
-            ? Ft.LoadField.ToArgs(options.LoadFields?.Select(f => new Ft.LoadField(f)))
-            : Ft.LoadField.ToArgs(options.LoadFieldEntries));
-
-        if (options.Params.Count > 0)
-        {
-            args.AddRange(ToParams(options.Params));
-        }
-
-        if (options.TimeoutMs.HasValue)
-        {
-            args.Add(ValkeyLiterals.TIMEOUT);
-            args.Add(options.TimeoutMs.Value.ToGlideString());
-        }
-
-        foreach (var clause in options.Clauses)
-        {
-            args.AddRange(clause.ToArgs());
-        }
-
-        if (options.AddScores)
-        {
-            args.Add(ValkeyLiterals.ADDSCORES);
-        }
-
-        return [.. args];
-    }
-
-    /// <summary>
-    /// Converts the given <see cref="Ft.InfoOptions"/> to command arguments (without scope keyword).
-    /// </summary>
-    /// <param name="options">The info options to convert.</param>
-    private static GlideString[] ToArgs(Ft.InfoOptions? options)
-    {
-        if (options is null)
-        {
-            return [];
-        }
-
-        List<GlideString> args = [];
-
-        if (options.SomeShards)
-        {
-            args.Add(ValkeyLiterals.SOMESHARDS);
-        }
-
-        if (options.Inconsistent)
-        {
-            args.Add(ValkeyLiterals.INCONSISTENT);
-        }
-
-        return [.. args];
-    }
-
-    /// <summary>
-    /// Converts the given <see cref="Ft.CreateField"/> to command arguments.
-    /// </summary>
-    /// <param name="field">The schema field to convert.</param>
-    /// <exception cref="ArgumentException">Thrown if the field type is not supported.</exception>
-    private static GlideString[] ToArgs(Ft.CreateField field)
-    {
-        List<GlideString> args = [field.Identifier];
-
-        if (!field.Alias.IsNull)
-        {
-            args.Add(ValkeyLiterals.AS);
-            args.Add(field.Alias);
-        }
-
-        switch (field)
-        {
-            case Ft.CreateTextField text:
-                args.Add(ValkeyLiterals.TEXT);
-                if (text.NoStem)
-                {
-                    args.Add(ValkeyLiterals.NOSTEM);
-                }
-
-                if (text.WithSuffixTrie)
-                {
-                    args.Add(ValkeyLiterals.WITHSUFFIXTRIE);
-                }
-
-                break;
-
-            case Ft.CreateTagField tag:
-                args.Add(ValkeyLiterals.TAG);
-                if (tag.Separator.HasValue)
-                {
-                    args.Add(ValkeyLiterals.SEPARATOR);
-                    args.Add(tag.Separator.Value.ToString());
-                }
-
-                if (tag.CaseSensitive)
-                {
-                    args.Add(ValkeyLiterals.CASESENSITIVE);
-                }
-
-                break;
-
-            case Ft.CreateNumericField:
-                args.Add(ValkeyLiterals.NUMERIC);
-                break;
-
-            case Ft.CreateVectorFieldFlat flat:
-                args.Add(ValkeyLiterals.VECTOR);
-                args.Add(ValkeyLiterals.FLAT);
-                List<GlideString> flatAttrs =
-                [
-                    ValkeyLiterals.DIM, flat.Dimensions.ToGlideString(),
-                    ValkeyLiterals.DISTANCE_METRIC, .. flat.DistanceMetric.ToArgs(),
-                    ValkeyLiterals.TYPE, .. flat.Type.ToArgs(),
-                ];
-                if (flat.InitialCap.HasValue)
-                {
-                    flatAttrs.Add(ValkeyLiterals.INITIAL_CAP);
-                    flatAttrs.Add(flat.InitialCap.Value.ToGlideString());
-                }
-
-                args.Add(flatAttrs.Count.ToGlideString());
-                args.AddRange(flatAttrs);
-                break;
-
-            case Ft.CreateVectorFieldHnsw hnsw:
-                args.Add(ValkeyLiterals.VECTOR);
-                args.Add(ValkeyLiterals.HNSW);
-                List<GlideString> hnswAttrs =
-                [
-                    ValkeyLiterals.DIM, hnsw.Dimensions.ToGlideString(),
-                    ValkeyLiterals.DISTANCE_METRIC, .. hnsw.DistanceMetric.ToArgs(),
-                    ValkeyLiterals.TYPE, .. hnsw.Type.ToArgs(),
-                ];
-                if (hnsw.InitialCap.HasValue)
-                {
-                    hnswAttrs.Add(ValkeyLiterals.INITIAL_CAP);
-                    hnswAttrs.Add(hnsw.InitialCap.Value.ToGlideString());
-                }
-
-                if (hnsw.NumberOfEdges.HasValue)
-                {
-                    hnswAttrs.Add(ValkeyLiterals.M);
-                    hnswAttrs.Add(hnsw.NumberOfEdges.Value.ToGlideString());
-                }
-
-                if (hnsw.VectorsExaminedOnConstruction.HasValue)
-                {
-                    hnswAttrs.Add(ValkeyLiterals.EF_CONSTRUCTION);
-                    hnswAttrs.Add(hnsw.VectorsExaminedOnConstruction.Value.ToGlideString());
-                }
-
-                if (hnsw.VectorsExaminedOnRuntime.HasValue)
-                {
-                    hnswAttrs.Add(ValkeyLiterals.EF_RUNTIME);
-                    hnswAttrs.Add(hnsw.VectorsExaminedOnRuntime.Value.ToGlideString());
-                }
-
-                args.Add(hnswAttrs.Count.ToGlideString());
-                args.AddRange(hnswAttrs);
-                break;
-
-            default:
-                throw new ArgumentException($"Unknown field type: {field.GetType()}");
-        }
-
-        return [.. args];
-    }
-
-    /// <summary>
-    /// Converts parameter name-value pairs into a counted array: <c>PARAMS nargs name1 value1 name2 value2 ...</c>.
-    /// </summary>
-    /// <param name="pairs">The parameter name-value pairs to convert.</param>
-    private static GlideString[] ToParams(IEnumerable<KeyValuePair<ValkeyValue, ValkeyValue>> pairs)
-    {
-        ValkeyValue[] values = ToValkeyValues(pairs);
-        return [ValkeyLiterals.PARAMS, values.Length.ToGlideString(), .. values];
-    }
+    public static Cmd<object[], Ft.SearchResult> FtSearch(ValkeyKey index, ValkeyValue query, Ft.SearchOptions? options = null)
+        => new(RequestType.FtSearch, [index, query, .. options?.ToArgs() ?? []], false, response => FtSearchConverter(response, options));
 
     #endregion
     #region Response Converters
 
-    private static Ft.SearchResult ParseFtSearchResponse(object[] data, Ft.SearchOptions? options)
-    {
-        if (data.Length == 0)
+    // TODO #704: Remove in favor of FtRowsConverter.
+    internal static IDictionary<ValkeyValue, ValkeyValue>[] FtAggregateConverter(object[] response)
+        => [.. response.Select(row => ((Dictionary<GlideString, object>)row).ToDictionary(
+            kvp => (ValkeyValue)kvp.Key,
+            kvp => ParseFtAggregateValue(kvp.Value)))];
+
+    internal static Ft.AggregateCursorResult FtCursorConverter(object[] response, ValkeyKey index)
+        => new()
         {
-            return new Ft.SearchResult(0, []);
-        }
-
-        long count = Convert.ToInt64(data[0], CultureInfo.InvariantCulture);
-
-        // Format: [count, {key1: fields1, key2: fields2, ...}]
-        // Without WITHSORTKEYS: fields is Dictionary<GlideString, object>
-        // With WITHSORTKEYS: fields is object[] { sortKey, Dictionary<GlideString, object> }
-        if (data.Length < 2)
-        {
-            return new Ft.SearchResult(count, []);
-        }
-
-        bool withScores = options?.WithScores ?? false;
-        // TODO valkey-io/valkey-glide#7968: Drop the NOCONTENT exclusion once glide-core parses that reply shape.
-        bool withSortKeys = options?.SortBy is { WithSortKeys: true } && options.Return?.Any() != false;
-
-        List<Ft.SearchDocument> docs = [];
-        if (data[1] is Dictionary<GlideString, object> map)
-        {
-            foreach (var kvp in map)
-            {
-                ValkeyKey key = (ValkeyKey)kvp.Key.Bytes;
-                docs.Add(ParseFtSearchDocument(key, kvp.Value, withScores, withSortKeys));
-            }
-        }
-
-        return new Ft.SearchResult(count, [.. docs]);
-    }
-
-    private static Ft.SearchDocument ParseFtSearchDocument(ValkeyKey key, object value, bool withScores, bool withSortKeys)
-    {
-        if (!withScores && !withSortKeys)
-        {
-            return new Ft.SearchDocument(key, ToFieldMap(value));
-        }
-
-        if (value is not object[] tuple)
-        {
-            throw new RequestException(
-                $"Unexpected FT.SEARCH document shape for key '{key}' (WithScores={withScores}, WithSortKeys={withSortKeys}): expected a tuple, got {value?.GetType()}");
-        }
-
-        switch (tuple.Length)
-        {
-            case 2:
-                if (withScores)
-                {
-                    return new Ft.SearchDocument(key, ToFieldMap(tuple[1]), score: ParseFtScore(key, tuple[0]));
-                }
-
-                ValkeyValue sortKey = tuple[0] is GlideString gs ? (ValkeyValue)gs : ValkeyValue.Null;
-                return new Ft.SearchDocument(key, ToFieldMap(tuple[1]), sortKey: sortKey);
-
-            case 3:
-                double score = ParseFtScore(key, tuple[0]);
-                ValkeyValue sortKey3 = tuple[1] is GlideString gs3 ? (ValkeyValue)gs3 : ValkeyValue.Null;
-                return new Ft.SearchDocument(key, ToFieldMap(tuple[2]), sortKey: sortKey3, score: score);
-
-            default:
-                throw new RequestException(
-                    $"Unexpected FT.SEARCH tuple length {tuple.Length} for key '{key}' (WithScores={withScores}, WithSortKeys={withSortKeys})");
-        }
-    }
-
-    private static double ParseFtScore(ValkeyKey key, object value)
-    {
-        string? text = value switch
-        {
-            GlideString gs => gs.ToString(),
-            string s => s,
-            _ => null,
+            Rows = FtRowsConverter((object[])response[0]),
+            Cursor = new Ft.AggregateCursor(index, ToLong(response[1]))
         };
 
-        return text is not null && double.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, out double score)
-            ? score
-            : throw new RequestException($"Unparseable FT.SEARCH score '{value}' for key '{key}'");
-    }
-
-    private static IDictionary<ValkeyValue, ValkeyValue> ToFieldMap(object value)
-        => value is Dictionary<GlideString, object> map
-            ? map.ToDictionary(f => (ValkeyValue)f.Key, f => (ValkeyValue)(GlideString)f.Value)
-            : [];
-
-    // TODO #704: Remove in the next major release, in favor of ParseFtAggregateRows.
-    private static IDictionary<ValkeyValue, ValkeyValue>[] ParseFtAggregateResponse(object[] data)
+    internal static Ft.InfoLocalResult FtInfoLocalConverter(Dictionary<GlideString, object> map)
     {
-        var results = new List<IDictionary<ValkeyValue, ValkeyValue>>();
-        foreach (var row in data)
-        {
-            if (row is Dictionary<GlideString, object> map)
-            {
-                results.Add(map.ToDictionary(
-                    kvp => (ValkeyValue)kvp.Key,
-                    kvp => ParseFtAggregateValue(kvp.Value)));
-            }
-        }
+        var indexDefinition = GetFtInfoMap(map, "index_definition");
 
-        return [.. results];
+        return new Ft.InfoLocalResult
+        {
+            IndexName = GetString(map, "index_name"),
+            KeyType = ParseDataType(GetString(indexDefinition, "key_type")),
+            Prefixes = GetValkeyValues(indexDefinition, "prefixes"),
+            Attributes = ParseInfoFields(map),
+            NumDocs = GetLong(map, "num_docs"),
+            NumRecords = GetLong(map, "num_records"),
+            TotalTermOccurrences = GetLong(map, "total_term_occurrences"),
+            NumTerms = GetLong(map, "num_terms"),
+            HashIndexingFailures = GetLong(map, "hash_indexing_failures"),
+            BackfillInProgress = GetBool(map, "backfill_in_progress"),
+            BackfillCompletePercent = GetDouble(map, "backfill_complete_percent"),
+            MutationQueueSize = GetLong(map, "mutation_queue_size"),
+            RecentMutationsQueueDelay = GetTimeSpan(map, "recent_mutations_queue_delay"),
+            State = ParseInfoState(GetString(map, "state")),
+            Punctuation = TryGetValkeyValue(map, "punctuation"),
+            StopWords = TryGetValkeyValues(map, "stop_words"),
+            WithOffsets = TryGetBool(map, "with_offsets"),
+            MinStemSize = TryGetLong(map, "min_stem_size"),
+
+            // default_score and score_field require search.emulate-release 1.3.0 or later.
+            // Below that, valkey-search omits score_field and reports a placeholder default_score of "1".
+            // Set DefaultScore to null unless score_field is present rather than returning the meaningless placeholder.
+            // See https://valkey.io/commands/ft.info/#reply
+            ScoreField = indexDefinition.ContainsKey("score_field") ? GetValkeyValue(indexDefinition, "score_field") : ValkeyValue.Null,
+            DefaultScore = indexDefinition.ContainsKey("score_field") ? GetDouble(indexDefinition, "default_score") : null,
+
+            Filter = TryGetValkeyValue(indexDefinition, "filter"),
+            FilterRejectedKeys = TryGetLong(map, "filter_rejected_keys"),
+            Language = map.ContainsKey("language") ? ParseLanguage(GetString(map, "language")) : null,
+        };
     }
 
     // TODO #704: Use for FT.AGGREGATE rows without a cursor too.
@@ -595,14 +121,158 @@ internal static partial class Request
     /// </summary>
     /// <param name="response">The rows to convert.</param>
     /// <exception cref="RequestException">Thrown if a row is not a map.</exception>
-    private static Ft.AggregateRow[] ParseFtAggregateRows(object[] response)
+    internal static Ft.AggregateRow[] FtRowsConverter(object[] response)
         => [.. response.Select(row => new Ft.AggregateRow((row as Dictionary<GlideString, object>
             ?? throw new RequestException($"Unexpected FT row type: {row?.GetType()}, expected a map"))
             .ToDictionary(
                 kvp => (ValkeyValue)kvp.Key,
                 kvp => ValkeyResult.Create(kvp.Value))))];
 
-    // TODO #704: Remove in the next major release, in favor of ParseFtAggregateRows.
+    internal static Ft.SearchResult FtSearchConverter(object[] response, Ft.SearchOptions? options)
+    {
+        // Reply shapes:
+        // - [count]: no documents section (e.g. with LIMIT 0 0).
+        // - [count, {key: fields, ...}]: each document is its field map.
+        // - [count, {key: [score?, sortKey?, fields], ...}]: with WITHSCORES and/or WITHSORTKEYS.
+        var count = ToLong(response[0]);
+        if (response.Length == 1)
+        {
+            return new Ft.SearchResult(count, []);
+        }
+
+        var documents = (Dictionary<GlideString, object>)response[1];
+
+        var withScores = options?.WithScores ?? false;
+        // TODO valkey-io/valkey-glide#7968: Drop the NOCONTENT exclusion once glide-core parses that reply shape.
+        var withSortKeys = options?.SortBy is { WithSortKeys: true } && options.Return?.Any() != false;
+
+        Ft.SearchDocument[] docs = [.. documents.Select(kvp => ParseFtSearchDocument(ToValkeyKey(kvp.Key), kvp.Value, withScores, withSortKeys))];
+        return new Ft.SearchResult(count, docs);
+    }
+
+    #endregion
+    #region Argument Builders
+
+    /// <summary>
+    /// Converts parameter name-value pairs into a counted array: <c>PARAMS nargs name1 value1 name2 value2 ...</c>,
+    /// or no arguments if there are no parameters.
+    /// </summary>
+    /// <param name="pairs">The parameter name-value pairs to convert.</param>
+    internal static GlideString[] ToParams(IDictionary<ValkeyValue, ValkeyValue> pairs)
+    {
+        if (pairs.Count == 0)
+        {
+            return [];
+        }
+
+        var values = ToValkeyValues(pairs);
+        return [ValkeyLiterals.PARAMS, values.Length.ToGlideString(), .. values];
+    }
+
+    #endregion
+    #region Enum Parsers
+
+    /// <summary>
+    /// Parses an FT.INFO <c>key_type</c> value as a <see cref="Ft.DataType"/>.
+    /// </summary>
+    /// <param name="value">The value to parse.</param>
+    /// <exception cref="RequestException">Thrown if <paramref name="value"/> is not a known key type.</exception>
+    internal static Ft.DataType ParseDataType(string value) => value switch
+    {
+        "HASH" => Ft.DataType.Hash,
+        "JSON" => Ft.DataType.Json,
+        _ => throw new RequestException($"Unknown FT.INFO key_type: '{value}'"),
+    };
+
+    /// <summary>
+    /// Parses an FT.INFO <c>distance_metric</c> value as a <see cref="Ft.DistanceMetric"/>.
+    /// </summary>
+    /// <param name="value">The value to parse.</param>
+    /// <exception cref="RequestException">Thrown if <paramref name="value"/> is not a known distance metric.</exception>
+    internal static Ft.DistanceMetric ParseDistanceMetric(string value) => value switch
+    {
+        "COSINE" => Ft.DistanceMetric.Cosine,
+        "IP" => Ft.DistanceMetric.InnerProduct,
+        "L2" => Ft.DistanceMetric.Euclidean,
+        _ => throw new RequestException($"Unknown FT.INFO distance_metric: '{value}'"),
+    };
+
+    /// <summary>
+    /// Parses an FT.INFO <c>state</c> value as a <see cref="Ft.InfoState"/>.
+    /// </summary>
+    /// <param name="value">The value to parse.</param>
+    /// <exception cref="RequestException">Thrown if <paramref name="value"/> is not a known state.</exception>
+    internal static Ft.InfoState ParseInfoState(string value) => value switch
+    {
+        "ready" => Ft.InfoState.Ready,
+        "backfill_in_progress" => Ft.InfoState.BackfillInProgress,
+        "backfill_paused_by_oom" => Ft.InfoState.BackfillPausedByOom,
+        _ => throw new RequestException($"Unknown FT.INFO state: '{value}'"),
+    };
+
+    /// <summary>
+    /// Parses an FT.INFO <c>language</c> value as a <see cref="Ft.Language"/>. valkey-search reports languages in lowercase.
+    /// </summary>
+    /// <param name="value">The value to parse.</param>
+    /// <exception cref="RequestException">Thrown if <paramref name="value"/> is not a known language.</exception>
+    internal static Ft.Language ParseLanguage(string value) => value switch
+    {
+        "arabic" => Ft.Language.Arabic,
+        "dutch" => Ft.Language.Dutch,
+        "english" => Ft.Language.English,
+        "french" => Ft.Language.French,
+        "german" => Ft.Language.German,
+        "indonesian" => Ft.Language.Indonesian,
+        "italian" => Ft.Language.Italian,
+        "portuguese" => Ft.Language.Portuguese,
+        "russian" => Ft.Language.Russian,
+        "spanish" => Ft.Language.Spanish,
+        "swedish" => Ft.Language.Swedish,
+        "turkish" => Ft.Language.Turkish,
+        _ => throw new RequestException($"Unknown FT.INFO language: '{value}'"),
+    };
+
+    /// <summary>
+    /// Parses an FT.INFO <c>data_type</c> value as a <see cref="Ft.VectorType"/>.
+    /// </summary>
+    /// <param name="value">The value to parse.</param>
+    /// <exception cref="RequestException">Thrown if <paramref name="value"/> is not a known vector type.</exception>
+    internal static Ft.VectorType ParseVectorType(string value) => value switch
+    {
+        "BFLOAT16" => Ft.VectorType.BFloat16,
+        "FLOAT16" => Ft.VectorType.Float16,
+        "FLOAT32" => Ft.VectorType.Float32,
+        _ => throw new RequestException($"Unknown FT.INFO data_type: '{value}'"),
+    };
+
+    #endregion
+    #region Converter Helpers
+
+    private static Ft.SearchDocument ParseFtSearchDocument(ValkeyKey key, object value, bool withScores, bool withSortKeys)
+    {
+        // Without WITHSCORES or WITHSORTKEYS, the document is its field map.
+        if (!withScores && !withSortKeys)
+        {
+            return new Ft.SearchDocument(key, ToValkeyValueMap((Dictionary<GlideString, object>)value));
+        }
+
+        // Otherwise, the document is a [score, sortKey, fields] tuple, with only the requested parts present.
+        var tuple = (object[])value;
+
+        var index = 0;
+        double? score = withScores ? ParseFtScore(key, tuple[index++]) : null;
+        var sortKey = withSortKeys ? ToValkeyValue(tuple[index++]) : ValkeyValue.Null;
+        var fields = ToValkeyValueMap((Dictionary<GlideString, object>)tuple[index]);
+
+        return new Ft.SearchDocument(key, fields, sortKey, score);
+    }
+
+    private static double ParseFtScore(ValkeyKey key, object value)
+        => value is GlideString gs && double.TryParse(gs.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var score)
+            ? score
+            : throw new RequestException($"Unparseable FT.SEARCH score '{value}' for key '{key}'");
+
+    // TODO #704: Remove, in favor of FtRowsConverter.
     private static ValkeyValue ParseFtAggregateValue(object? value)
         => value switch
         {
@@ -615,7 +285,7 @@ internal static partial class Request
             _ => throw new RequestException($"Unexpected FT.AGGREGATE value type: {value.GetType()}"),
         };
 
-    // TODO #704: Remove in the next major release, once FT.AGGREGATE array values are returned as arrays.
+    // TODO #704: Remove once FT.AGGREGATE array values are returned as arrays.
     private static string ToJsonArrayLiteral(object[] arr)
     {
         using var stream = new MemoryStream();
@@ -627,7 +297,7 @@ internal static partial class Request
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
-    // TODO #704: Remove in the next major release, once FT.AGGREGATE array values are returned as arrays.
+    // TODO #704: Remove once FT.AGGREGATE array values are returned as arrays.
     private static void WriteJsonValue(Utf8JsonWriter writer, object? value)
     {
         switch (value)
@@ -653,108 +323,14 @@ internal static partial class Request
             case bool b:
                 writer.WriteBooleanValue(b);
                 break;
-            case GlideString gs:
-                writer.WriteStringValue(gs.ToString());
+            case GlideString gs when Utf8.IsValid(gs.Bytes):
+                writer.WriteStringValue(gs.Bytes);
                 break;
+            case GlideString:
+                throw new RequestException("FT.AGGREGATE array value is not valid UTF-8 and cannot be written as JSON");
             default:
-                writer.WriteStringValue(value.ToString());
-                break;
+                throw new RequestException($"Unexpected FT.AGGREGATE array value type: {value.GetType()}");
         }
-    }
-
-    private static Ft.AggregateCursorResult ParseCursorWrappedAggregateResponse(object[] arr, ValkeyKey index)
-    {
-        if (arr.Length != 2)
-        {
-            throw new RequestException($"Unexpected WITHCURSOR response: expected a 2-element [rows, cursorId] array, got {arr.Length} elements");
-        }
-
-        long cursorId = Convert.ToInt64(arr[1], System.Globalization.CultureInfo.InvariantCulture);
-        if (arr[0] is not object[] rows)
-        {
-            throw new RequestException($"Unexpected WITHCURSOR rows type: {arr[0]?.GetType()}, expected object[]");
-        }
-
-        return new Ft.AggregateCursorResult
-        {
-            Rows = ParseFtAggregateRows(rows),
-            Cursor = new Ft.AggregateCursor(index, cursorId)
-        };
-    }
-
-    private static GlideString[] BuildHybridArgs(ValkeyKey indexName, Ft.HybridOptions options, Ft.CursorOptions? cursorOptions = null)
-    {
-        List<GlideString> args = [indexName, .. options.Search.ToArgs(), .. options.Vsim.ToArgs()];
-
-        if (options.Combine is not null)
-        {
-            args.AddRange(options.Combine.ToArgs());
-        }
-
-        args.AddRange(Ft.LoadField.ToArgs(options.LoadFields));
-
-        if (options.Params.Count > 0)
-        {
-            args.AddRange(ToParams(options.Params));
-        }
-
-        if (options.TimeoutMs.HasValue)
-        {
-            args.Add(ValkeyLiterals.TIMEOUT);
-            args.Add(options.TimeoutMs.Value.ToGlideString());
-        }
-
-        foreach (var clause in options.Clauses)
-        {
-            args.AddRange(clause.ToArgs());
-        }
-
-        if (cursorOptions is not null)
-        {
-            args.AddRange(cursorOptions.ToArgs());
-        }
-
-        return [.. args];
-    }
-
-    private static Ft.InfoLocalResult ParseFtInfoLocalResponse(object data)
-    {
-        var map = (Dictionary<GlideString, object>)data;
-        var indexDefinition = map.TryGetValue("index_definition", out var definitionObj)
-            ? ToMap(definitionObj)
-            : throw new RequestException("FT.INFO LOCAL response missing 'index_definition'");
-
-        return new Ft.InfoLocalResult
-        {
-            IndexName = GetString(map, "index_name"),
-            KeyType = GetString(indexDefinition, "key_type") switch
-            {
-                "HASH" => Ft.DataType.Hash,
-                "JSON" => Ft.DataType.Json,
-                var unknown => throw new RequestException($"Unknown FT.INFO key_type: '{unknown}'"),
-            },
-            Prefixes = GetValkeyValues(indexDefinition, "prefixes"),
-            Attributes = ParseInfoFields(map),
-            NumDocs = GetLong(map, "num_docs"),
-            NumRecords = GetLong(map, "num_records"),
-            TotalTermOccurrences = GetLong(map, "total_term_occurrences"),
-            NumTerms = GetLong(map, "num_terms"),
-            HashIndexingFailures = GetLong(map, "hash_indexing_failures"),
-            BackfillInProgress = GetBool(map, "backfill_in_progress"),
-            BackfillCompletePercent = GetDouble(map, "backfill_complete_percent"),
-            MutationQueueSize = GetLong(map, "mutation_queue_size"),
-            RecentMutationsQueueDelay = GetTimeSpan(map, "recent_mutations_queue_delay"),
-            State = ParseInfoState(GetString(map, "state")),
-            Punctuation = TryGetValkeyValue(map, "punctuation"),
-            StopWords = TryGetValkeyValues(map, "stop_words"),
-            WithOffsets = TryGetBool(map, "with_offsets"),
-            MinStemSize = TryGetLong(map, "min_stem_size"),
-            ScoreField = TryGetValkeyValue(indexDefinition, "score_field"),
-            DefaultScore = indexDefinition.ContainsKey("score_field") ? TryGetDouble(indexDefinition, "default_score") : null,
-            Filter = TryGetValkeyValue(indexDefinition, "filter"),
-            FilterRejectedKeys = TryGetLong(map, "filter_rejected_keys"),
-            Language = TryGetLanguage(map, "language"),
-        };
     }
 
     // TODO valkey-io/valkey-glide#7972: Remove ToMap once glide-core normalizes all FT.INFO dictionaries to maps.
@@ -776,81 +352,56 @@ internal static partial class Request
         return result;
     }
 
-    private static Ft.Language? TryGetLanguage(Dictionary<GlideString, object> map, string key)
-    {
-        if (TryGetString(map, key) is not { } name)
-        {
-            return null;
-        }
-
-        foreach (Ft.Language language in Enum.GetValues<Ft.Language>())
-        {
-            if (string.Equals(language.ToArgs()[0].ToString(), name, StringComparison.OrdinalIgnoreCase))
-            {
-                return language;
-            }
-        }
-
-        throw new RequestException($"Unknown FT.INFO language: '{name}'");
-    }
-
-    private static Ft.InfoState ParseInfoState(string state) => state switch
-    {
-        "ready" => Ft.InfoState.Ready,
-        "backfill_in_progress" => Ft.InfoState.BackfillInProgress,
-        "backfill_paused_by_oom" => Ft.InfoState.BackfillPausedByOom,
-        _ => throw new RequestException($"Unknown FT.INFO state: '{state}'"),
-    };
+    /// <summary>
+    /// Returns a required FT.INFO map from the given response dictionary, converting a flat array with <see cref="ToMap"/>.
+    /// </summary>
+    /// <param name="map">The response dictionary.</param>
+    /// <param name="key">The field key to read.</param>
+    /// <exception cref="RequestException">Thrown if <paramref name="key"/> is missing from <paramref name="map"/>.</exception>
+    private static Dictionary<GlideString, object> GetFtInfoMap(Dictionary<GlideString, object> map, string key)
+        => map.TryGetValue(key, out var value)
+            ? ToMap(value)
+            : throw new RequestException($"Response missing required field '{key}'");
 
     private static Ft.InfoField[] ParseInfoFields(Dictionary<GlideString, object> map)
+        => [.. GetObjects(map, "attributes").Select(ParseInfoField)];
+
+    private static Ft.InfoField ParseInfoField(object attribute)
     {
-        if (!map.TryGetValue("attributes", out var attrsObj) || attrsObj is not object[] attrs)
-        {
-            return [];
-        }
+        var fieldMap = ToMap(attribute);
+        var type = GetString(fieldMap, "type");
+        var identifier = GetValkeyValue(fieldMap, "identifier");
+        var name = GetValkeyValue(fieldMap, "attribute");
+        var userIndexedMemory = GetLong(fieldMap, "user_indexed_memory");
 
-        var fields = new List<Ft.InfoField>();
-        foreach (var attr in attrs)
+        return type switch
         {
-            var fieldMap = ToMap(attr);
-            var type = GetString(fieldMap, "type");
-            var identifier = GetValkeyValue(fieldMap, "identifier");
-            var attribute = GetValkeyValue(fieldMap, "attribute");
-            var userIndexedMemory = GetLong(fieldMap, "user_indexed_memory");
-
-            Ft.InfoField field = type switch
+            "TEXT" => new Ft.InfoTextField
             {
-                "TEXT" => new Ft.InfoTextField
-                {
-                    Identifier = identifier,
-                    Attribute = attribute,
-                    UserIndexedMemory = userIndexedMemory,
-                    WithSuffixTrie = GetBool(fieldMap, "WITH_SUFFIX_TRIE"),
-                    NoStem = GetBool(fieldMap, "NO_STEM"),
-                },
-                "TAG" => new Ft.InfoTagField
-                {
-                    Identifier = identifier,
-                    Attribute = attribute,
-                    UserIndexedMemory = userIndexedMemory,
-                    Separator = GetChar(fieldMap, "SEPARATOR"),
-                    CaseSensitive = GetBool(fieldMap, "CASESENSITIVE"),
-                    Size = GetLong(fieldMap, "size"),
-                },
-                "NUMERIC" => new Ft.InfoNumericField
-                {
-                    Identifier = identifier,
-                    Attribute = attribute,
-                    UserIndexedMemory = userIndexedMemory,
-                },
-                "VECTOR" => ParseInfoVectorField(identifier, attribute, userIndexedMemory, fieldMap),
-                _ => throw new RequestException($"Unknown FT.INFO field type: '{type}'"),
-            };
-
-            fields.Add(field);
-        }
-
-        return [.. fields];
+                Identifier = identifier,
+                Attribute = name,
+                UserIndexedMemory = userIndexedMemory,
+                WithSuffixTrie = GetBool(fieldMap, "WITH_SUFFIX_TRIE"),
+                NoStem = GetBool(fieldMap, "NO_STEM"),
+            },
+            "TAG" => new Ft.InfoTagField
+            {
+                Identifier = identifier,
+                Attribute = name,
+                UserIndexedMemory = userIndexedMemory,
+                Separator = GetChar(fieldMap, "SEPARATOR"),
+                CaseSensitive = GetBool(fieldMap, "CASESENSITIVE"),
+                Size = GetLong(fieldMap, "size"),
+            },
+            "NUMERIC" => new Ft.InfoNumericField
+            {
+                Identifier = identifier,
+                Attribute = name,
+                UserIndexedMemory = userIndexedMemory,
+            },
+            "VECTOR" => ParseInfoVectorField(identifier, name, userIndexedMemory, fieldMap),
+            _ => throw new RequestException($"Unknown FT.INFO field type: '{type}'"),
+        };
     }
 
     private static Ft.InfoVectorField ParseInfoVectorField(
@@ -859,68 +410,46 @@ internal static partial class Request
         long userIndexedMemory,
         Dictionary<GlideString, object> fieldMap)
     {
-        var indexMap = fieldMap.TryGetValue("index", out var indexObj)
-            ? ToMap(indexObj)
-            : [];
+        var indexMap = GetFtInfoMap(fieldMap, "index");
+        var algorithmMap = GetFtInfoMap(indexMap, "algorithm");
 
-        var algoMap = indexMap.TryGetValue("algorithm", out var algoObj)
-            ? ToMap(algoObj)
-            : [];
+        var capacity = GetLong(indexMap, "capacity");
+        var dimensions = GetLong(indexMap, "dimensions");
+        var distanceMetric = ParseDistanceMetric(GetString(indexMap, "distance_metric"));
+        var type = ParseVectorType(GetString(indexMap, "data_type"));
+        var size = GetLong(indexMap, "size");
 
-        var algoName = GetString(algoMap, "name");
-
-        if (algoName is "HNSW")
+        return GetString(algorithmMap, "name") switch
         {
-            return new Ft.InfoVectorFieldHnsw
+            "FLAT" => new Ft.InfoVectorFieldFlat
             {
                 Identifier = identifier,
                 Attribute = attribute,
                 UserIndexedMemory = userIndexedMemory,
-                Capacity = GetLong(indexMap, "capacity"),
-                Dimensions = GetLong(indexMap, "dimensions"),
-                DistanceMetric = ParseDistanceMetric(GetString(indexMap, "distance_metric")),
-                Type = ParseVectorType(GetString(indexMap, "data_type")),
-                Size = GetLong(indexMap, "size"),
-                M = GetLong(algoMap, "m"),
-                EfConstruction = GetLong(algoMap, "ef_construction"),
-                EfRuntime = GetLong(algoMap, "ef_runtime"),
-            };
-        }
-
-        if (algoName is "FLAT")
-        {
-            return new Ft.InfoVectorFieldFlat
+                Capacity = capacity,
+                Dimensions = dimensions,
+                DistanceMetric = distanceMetric,
+                Type = type,
+                Size = size,
+                BlockSize = GetLong(algorithmMap, "block_size"),
+            },
+            "HNSW" => new Ft.InfoVectorFieldHnsw
             {
                 Identifier = identifier,
                 Attribute = attribute,
                 UserIndexedMemory = userIndexedMemory,
-                Capacity = GetLong(indexMap, "capacity"),
-                Dimensions = GetLong(indexMap, "dimensions"),
-                DistanceMetric = ParseDistanceMetric(GetString(indexMap, "distance_metric")),
-                Type = ParseVectorType(GetString(indexMap, "data_type")),
-                Size = GetLong(indexMap, "size"),
-                BlockSize = GetLong(algoMap, "block_size"),
-            };
-        }
-
-        throw new RequestException($"Unknown FT.INFO vector algorithm: '{algoName}'");
+                Capacity = capacity,
+                Dimensions = dimensions,
+                DistanceMetric = distanceMetric,
+                Type = type,
+                Size = size,
+                M = GetLong(algorithmMap, "m"),
+                EfConstruction = GetLong(algorithmMap, "ef_construction"),
+                EfRuntime = GetLong(algorithmMap, "ef_runtime"),
+            },
+            var unknown => throw new RequestException($"Unknown FT.INFO vector algorithm: '{unknown}'"),
+        };
     }
-
-    private static Ft.VectorType ParseVectorType(string type) => type switch
-    {
-        "FLOAT32" => Ft.VectorType.Float32,
-        "FLOAT16" => Ft.VectorType.Float16,
-        "BFLOAT16" => Ft.VectorType.BFloat16,
-        _ => throw new RequestException($"Unknown FT.INFO vector data type: '{type}'"),
-    };
-
-    private static Ft.DistanceMetric ParseDistanceMetric(string metric) => metric switch
-    {
-        "COSINE" => Ft.DistanceMetric.Cosine,
-        "L2" => Ft.DistanceMetric.Euclidean,
-        "IP" => Ft.DistanceMetric.InnerProduct,
-        _ => throw new RequestException($"Unknown FT.INFO distance metric: '{metric}'"),
-    };
 
     #endregion
 }

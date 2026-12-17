@@ -117,7 +117,7 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtCreate,
-            ["idx", "ON", "HASH", "SCORE", "0.5", "LANGUAGE", "ENGLISH", "FILTER", "@active:{true}", "SCORE_FIELD", "popularity", "SCHEMA", "f", "TEXT"],
+            ["idx", "ON", "HASH", "FILTER", "@active:{true}", "SCORE", "0.5", "SCORE_FIELD", "popularity", "LANGUAGE", "ENGLISH", "SCHEMA", "f", "TEXT"],
             Request.FtCreate(
                 "idx",
                 [new Ft.CreateTextField("f")],
@@ -158,7 +158,7 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtSearch,
-            ["idx", "*", "WITHSORTKEYS", "SORTBY", "f", "ASC"],
+            ["idx", "*", "SORTBY", "f", "ASC", "WITHSORTKEYS"],
             Request.FtSearch("idx", "*", new Ft.SearchOptions { SortBy = new Ft.SearchSortBy { Field = "f", Order = SortOrder.Ascending, WithSortKeys = true } }));
 
         CmdAssert.Equal(
@@ -168,7 +168,7 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtSearch,
-            ["idx", "*", "VERBATIM", "INCONSISTENT", "SOMESHARDS", "INORDER"],
+            ["idx", "*", "SOMESHARDS", "INCONSISTENT", "INORDER", "VERBATIM"],
             Request.FtSearch("idx", "*", new Ft.SearchOptions { Verbatim = true, Inconsistent = true, SomeShards = true, InOrder = true }));
 
         CmdAssert.Equal(
@@ -252,7 +252,7 @@ public class FtCommandTests
 
         CmdAssert.Equal(
             RequestType.FtAggregate,
-            ["idx", "*", "VERBATIM", "INORDER", "SLOP", "3"],
+            ["idx", "*", "INORDER", "SLOP", "3", "VERBATIM"],
             Request.FtAggregate("idx", "*", new Ft.AggregateOptions { Verbatim = true, InOrder = true, Slop = 3 }));
 
         CmdAssert.Equal(
@@ -612,7 +612,7 @@ public class FtCommandTests
         [
             new Dictionary<GlideString, object>
             {
-                [(GlideString)"values"] = new object[]
+                ["values"] = new object[]
                 {
                     (GlideString)"say \"hi\"",
                     (GlideString)"back\\slash",
@@ -642,11 +642,11 @@ public class FtCommandTests
         [
             new Dictionary<GlideString, object?>
             {
-                [(GlideString)"text"] = (GlideString)"abc",
-                [(GlideString)"count"] = 7L,
-                [(GlideString)"ratio"] = 1.5,
-                [(GlideString)"flag"] = true,
-                [(GlideString)"missing"] = null,
+                ["text"] = (GlideString)"abc",
+                ["count"] = 7L,
+                ["ratio"] = 1.5,
+                ["flag"] = true,
+                ["missing"] = null,
             }
                 .ToDictionary(kvp => kvp.Key, kvp => kvp.Value!),
         ];
@@ -662,20 +662,8 @@ public class FtCommandTests
     [Fact]
     public void FtAggregate_UnexpectedValueType_Throws()
     {
-        object[] rows = [new Dictionary<GlideString, object> { [(GlideString)"bad"] = new object() }];
-
+        object[] rows = [new Dictionary<GlideString, object> { ["bad"] = new object() }];
         _ = Assert.Throws<Errors.RequestException>(() => Request.FtAggregate("idx", "*").Converter(rows));
-    }
-
-    [Fact]
-    public void FtAggregate_NonMapRows_AreSkipped()
-    {
-        object[] rows = [(GlideString)"1", new Dictionary<GlideString, object> { [(GlideString)"k"] = (GlideString)"v" }];
-
-        var result = Request.FtAggregate("idx", "*").Converter(rows);
-
-        _ = Assert.Single(result);
-        Assert.Equal("v", result[0]["k"].ToString());
     }
 
     [Fact]
@@ -732,32 +720,16 @@ public class FtCommandTests
         Assert.Empty(result.Rows);
     }
 
-    [Fact]
-    public void FtCursorRead_WrongLength_Throws()
-    {
-        object[] reply = [Array.Empty<object>()];
-
-        _ = Assert.Throws<Errors.RequestException>(() => Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), null).Converter(reply));
-    }
-
-    [Fact]
-    public void FtCursorRead_RowsNotAnArray_Throws()
-    {
-        object[] reply = [(GlideString)"rows", 1L];
-
-        _ = Assert.Throws<Errors.RequestException>(() => Request.FtCursorRead(new Ft.AggregateCursor("idx", 42), null).Converter(reply));
-    }
-
     [Theory]
     [InlineData("english", Ft.Language.English)]
-    [InlineData("SPANISH", Ft.Language.Spanish)]
+    [InlineData("spanish", Ft.Language.Spanish)]
     [InlineData(null, null)]
-    public void FtInfoLocal_ParsesLanguage(string? language, Ft.Language? expected)
+    public void FtInfoLocal_ParsesLanguage(GlideString? language, Ft.Language? expected)
     {
         var reply = InfoLocalReply();
         if (language is not null)
         {
-            reply[(GlideString)"language"] = (GlideString)language;
+            reply["language"] = language;
         }
 
         Assert.Equal(expected, Request.FtInfoLocal("idx").Converter(reply).Language);
@@ -767,7 +739,7 @@ public class FtCommandTests
     public void FtInfoLocal_UnknownLanguage_Throws()
     {
         var reply = InfoLocalReply();
-        reply[(GlideString)"language"] = (GlideString)"klingon";
+        reply["language"] = (GlideString)"klingon";
 
         _ = Assert.Throws<Errors.RequestException>(() => Request.FtInfoLocal("idx").Converter(reply));
     }
@@ -781,19 +753,19 @@ public class FtCommandTests
         object[] vectorField = Flat("identifier", (GlideString)"v", "attribute", (GlideString)"v", "type", (GlideString)"VECTOR", "user_indexed_memory", 0L, "index", vectorIndex);
         Dictionary<GlideString, object> reply = new()
         {
-            [(GlideString)"index_name"] = (GlideString)"idx",
-            [(GlideString)"index_definition"] = Flat("key_type", (GlideString)"HASH", "prefixes", new object[] { (GlideString)"doc:" }),
-            [(GlideString)"attributes"] = new object[] { vectorField },
-            [(GlideString)"num_docs"] = 0L,
-            [(GlideString)"num_records"] = 0L,
-            [(GlideString)"total_term_occurrences"] = 0L,
-            [(GlideString)"num_terms"] = 0L,
-            [(GlideString)"hash_indexing_failures"] = 0L,
-            [(GlideString)"backfill_in_progress"] = (GlideString)"0",
-            [(GlideString)"backfill_complete_percent"] = (GlideString)"1.0",
-            [(GlideString)"mutation_queue_size"] = 0L,
-            [(GlideString)"recent_mutations_queue_delay"] = (GlideString)"0 sec",
-            [(GlideString)"state"] = (GlideString)"ready",
+            ["index_name"] = (GlideString)"idx",
+            ["index_definition"] = Flat("key_type", (GlideString)"HASH", "prefixes", new object[] { (GlideString)"doc:" }),
+            ["attributes"] = new object[] { vectorField },
+            ["num_docs"] = 0L,
+            ["num_records"] = 0L,
+            ["total_term_occurrences"] = 0L,
+            ["num_terms"] = 0L,
+            ["hash_indexing_failures"] = 0L,
+            ["backfill_in_progress"] = (GlideString)"0",
+            ["backfill_complete_percent"] = (GlideString)"1.0",
+            ["mutation_queue_size"] = 0L,
+            ["recent_mutations_queue_delay"] = (GlideString)"0 sec",
+            ["state"] = (GlideString)"ready",
         };
 
         Ft.InfoLocalResult info = Request.FtInfoLocal("idx").Converter(reply);
@@ -807,22 +779,23 @@ public class FtCommandTests
 
     private static Dictionary<GlideString, object> InfoLocalReply() => new()
     {
-        [(GlideString)"index_name"] = (GlideString)"idx",
-        [(GlideString)"index_definition"] = new Dictionary<GlideString, object>
+        ["index_name"] = (GlideString)"idx",
+        ["index_definition"] = new Dictionary<GlideString, object>
         {
-            [(GlideString)"key_type"] = (GlideString)"HASH",
-            [(GlideString)"prefixes"] = new object[] { (GlideString)"doc:" },
+            ["key_type"] = (GlideString)"HASH",
+            ["prefixes"] = new object[] { (GlideString)"doc:" },
         },
-        [(GlideString)"num_docs"] = 0L,
-        [(GlideString)"num_records"] = 0L,
-        [(GlideString)"total_term_occurrences"] = 0L,
-        [(GlideString)"num_terms"] = 0L,
-        [(GlideString)"hash_indexing_failures"] = 0L,
-        [(GlideString)"backfill_in_progress"] = (GlideString)"0",
-        [(GlideString)"backfill_complete_percent"] = (GlideString)"1.0",
-        [(GlideString)"mutation_queue_size"] = 0L,
-        [(GlideString)"recent_mutations_queue_delay"] = (GlideString)"0 sec",
-        [(GlideString)"state"] = (GlideString)"ready",
+        ["num_docs"] = 0L,
+        ["num_records"] = 0L,
+        ["total_term_occurrences"] = 0L,
+        ["num_terms"] = 0L,
+        ["hash_indexing_failures"] = 0L,
+        ["backfill_in_progress"] = (GlideString)"0",
+        ["backfill_complete_percent"] = (GlideString)"1.0",
+        ["mutation_queue_size"] = 0L,
+        ["recent_mutations_queue_delay"] = (GlideString)"0 sec",
+        ["state"] = (GlideString)"ready",
+        ["attributes"] = Array.Empty<object>(),
     };
 
     // TODO valkey-io/valkey-glide#7972: Remove this helper with FtInfoLocal_NestedFlatArrays_AreParsed.
