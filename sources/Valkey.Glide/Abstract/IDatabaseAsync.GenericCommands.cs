@@ -225,7 +225,7 @@ public partial interface IDatabaseAsync
     /// <seealso href="https://valkey.io/commands/restore/">Valkey commands – RESTORE</seealso>
     /// <param name="key">The key to create.</param>
     /// <param name="value">The serialized value to deserialize and assign to key.</param>
-    /// <param name="expiry">The expiry to set as a duration.</param>
+    /// <param name="expiry">The expiry to set as a duration. If <see langword="null"/>, <see cref="TimeSpan.Zero"/>, or <see cref="TimeSpan.MaxValue"/>, the key has no expiry.</param>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
     /// <example>

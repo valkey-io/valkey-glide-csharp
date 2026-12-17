@@ -287,7 +287,26 @@ public class GenericCommandsTests(GenericCommandsFixture fixture) : IClassFixtur
 
         await db.KeyRestoreAsync(destKey, dump, TimeSpan.FromSeconds(10));
         Assert.True(await db.KeyExistsAsync(destKey));
-        Assert.Equal("value", (await db.StringGetAsync(destKey)).ToString());
+        Assert.Equal("value", await db.StringGetAsync(destKey));
+    }
+
+    [Fact]
+    public async Task KeyRestoreAsync_WithNoExpiryTimeSpan_RestoresKeyWithoutExpiry()
+    {
+        var db = fixture.Database;
+        string sourceKey = $"ser-restore-noexp-src-{Guid.NewGuid()}";
+
+        _ = await db.StringSetAsync(sourceKey, "value");
+        byte[]? dump = await db.KeyDumpAsync(sourceKey);
+        Assert.NotNull(dump);
+
+        foreach (var expiry in new[] { TimeSpan.Zero, TimeSpan.MaxValue })
+        {
+            string destKey = $"ser-restore-noexp-dst-{Guid.NewGuid()}";
+            await db.KeyRestoreAsync(destKey, dump, expiry);
+            Assert.Equal("value", await db.StringGetAsync(destKey));
+            Assert.Null(await db.KeyTimeToLiveAsync(destKey));
+        }
     }
 
     [Fact]
@@ -304,7 +323,7 @@ public class GenericCommandsTests(GenericCommandsFixture fixture) : IClassFixtur
         DateTime expiry = DateTime.UtcNow.AddSeconds(10);
         await db.KeyRestoreAsync(destKey, dump, expiry);
         Assert.True(await db.KeyExistsAsync(destKey));
-        Assert.Equal("value", (await db.StringGetAsync(destKey)).ToString());
+        Assert.Equal("value", await db.StringGetAsync(destKey));
     }
 
     #endregion
@@ -350,7 +369,7 @@ public class GenericCommandsTests(GenericCommandsFixture fixture) : IClassFixtur
 
         Assert.True(await db.KeyExistsAsync(sourceKey));
         Assert.True(await db.KeyExistsAsync(destKey));
-        Assert.Equal("value", (await db.StringGetAsync(destKey)).ToString());
+        Assert.Equal("value", await db.StringGetAsync(destKey));
     }
 
     #endregion
@@ -402,8 +421,7 @@ public class GenericCommandsTests(GenericCommandsFixture fixture) : IClassFixtur
         string key = $"ser-sort-{Guid.NewGuid()}";
 
         _ = await fixture.Client.ListLeftPushAsync(key, ["3", "1", "2"]);
-        ValkeyValue[] result = await db.SortAsync(key);
-        Assert.Equal(new[] { "1", "2", "3" }, result.Select(v => v.ToString()).ToArray());
+        Assert.Equal(["1", "2", "3"], await db.SortAsync(key));
     }
 
     #endregion
@@ -417,11 +435,8 @@ public class GenericCommandsTests(GenericCommandsFixture fixture) : IClassFixtur
         string destKey = $"ser-sortstore-dst-{Guid.NewGuid()}";
 
         _ = await fixture.Client.ListLeftPushAsync(sourceKey, ["3", "1", "2"]);
-        long count = await db.SortAndStoreAsync(destKey, sourceKey);
-        Assert.Equal(3, count);
-
-        ValkeyValue[] result = await fixture.Client.ListRangeAsync(destKey);
-        Assert.Equal(new[] { "1", "2", "3" }, result.Select(v => v.ToString()).ToArray());
+        Assert.Equal(3, await db.SortAndStoreAsync(destKey, sourceKey));
+        Assert.Equal(["1", "2", "3"], await fixture.Client.ListRangeAsync(destKey));
     }
 
     #endregion

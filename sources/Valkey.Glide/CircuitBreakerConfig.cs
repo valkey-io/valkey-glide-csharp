@@ -94,7 +94,7 @@ public sealed class CircuitBreakerConfig
     /// <param name="windowSize">The window size.</param>
     /// <returns>This instance for method chaining.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// Thrown if <paramref name="windowSize"/> is less than 1 millisecond or more than <see cref="uint.MaxValue"/> milliseconds.
+    /// Thrown if <paramref name="windowSize"/> is zero, negative, or more than <see cref="uint.MaxValue"/> milliseconds.
     /// </exception>
     public CircuitBreakerConfig WithWindowSize(TimeSpan windowSize)
     {
@@ -138,7 +138,7 @@ public sealed class CircuitBreakerConfig
     /// <param name="openTimeout">The open timeout duration.</param>
     /// <returns>This instance for method chaining.</returns>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// Thrown if <paramref name="openTimeout"/> is less than 1 millisecond or more than <see cref="uint.MaxValue"/> milliseconds.
+    /// Thrown if <paramref name="openTimeout"/> is zero, negative, or more than <see cref="uint.MaxValue"/> milliseconds.
     /// </exception>
     public CircuitBreakerConfig WithOpenTimeout(TimeSpan openTimeout)
     {

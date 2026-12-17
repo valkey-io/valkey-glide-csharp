@@ -14,7 +14,7 @@ public sealed class StreamAutoClaimOptions
 
     private StreamAutoClaimOptions(TimeSpan minIdleTime, ValkeyValue startAtId)
     {
-        MinIdleTime = minIdleTime;
+        MinIdleTimeMs = ToULongMs(minIdleTime, nameof(minIdleTime));
         StartAtId = startAtId;
     }
 
@@ -24,7 +24,7 @@ public sealed class StreamAutoClaimOptions
     /// <summary>
     /// The minimum idle time an entry must have to be claimed.
     /// </summary>
-    public TimeSpan MinIdleTime { get; }
+    public TimeSpan MinIdleTime => TimeSpan.FromMilliseconds(MinIdleTimeMs);
 
     /// <summary>
     /// The stream ID at which to start scanning pending entries.
@@ -38,6 +38,14 @@ public sealed class StreamAutoClaimOptions
     public int? Count { get; private set; }
 
     #endregion
+    #region Internal Properties
+
+    /// <summary>
+    /// The minimum idle time in milliseconds.
+    /// </summary>
+    internal ulong MinIdleTimeMs { get; }
+
+    #endregion
     #region Public Methods
 
     /// <summary>
@@ -45,6 +53,7 @@ public sealed class StreamAutoClaimOptions
     /// </summary>
     /// <param name="minIdleTime">The minimum idle time an entry must have to be claimed.</param>
     /// <returns>Options that scan pending entries from the beginning of the pending entries list.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="minIdleTime"/> is negative.</exception>
     public static StreamAutoClaimOptions FromStart(TimeSpan minIdleTime)
         => new(minIdleTime, StreamPosition.Beginning);
 
@@ -54,6 +63,7 @@ public sealed class StreamAutoClaimOptions
     /// <param name="minIdleTime">The minimum idle time an entry must have to be claimed.</param>
     /// <param name="startAtId">The stream ID at which to start scanning pending entries.</param>
     /// <returns>Options that scan pending entries starting from the given stream ID.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="minIdleTime"/> is negative.</exception>
     public static StreamAutoClaimOptions FromId(TimeSpan minIdleTime, ValkeyValue startAtId)
         => new(minIdleTime, startAtId);
 
@@ -76,7 +86,7 @@ public sealed class StreamAutoClaimOptions
     /// </summary>
     internal GlideString[] ToArgs()
     {
-        List<GlideString> args = [ToULongMs(MinIdleTime, nameof(MinIdleTime)).ToGlideString(), StartAtId];
+        List<GlideString> args = [MinIdleTimeMs.ToGlideString(), StartAtId];
 
         if (Count.HasValue)
         {

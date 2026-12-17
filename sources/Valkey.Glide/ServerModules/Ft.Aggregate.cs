@@ -640,7 +640,12 @@ public static partial class Ft
         /// Timeout for the aggregate operation,
         /// or <see langword="null"/> to use the server default.
         /// </summary>
-        public TimeSpan? Timeout { get; init; }
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is negative.</exception>
+        public TimeSpan? Timeout
+        {
+            get => TimeoutMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
+            init => TimeoutMs = value.HasValue ? TimeUtils.ToULongMs(value.Value, nameof(Timeout)) : null;
+        }
 
         /// <summary>
         /// Disables stemming on text terms in the query (<c>VERBATIM</c>).
@@ -656,6 +661,14 @@ public static partial class Ft
         /// Whether to expose the relevance score as a pipeline field named <c>__score</c> (<c>ADDSCORES</c>).
         /// </summary>
         public bool AddScores { get; init; }
+
+        #endregion
+        #region Internal Properties
+
+        /// <summary>
+        /// The timeout in milliseconds.
+        /// </summary>
+        internal ulong? TimeoutMs { get; private init; }
 
         #endregion
     }

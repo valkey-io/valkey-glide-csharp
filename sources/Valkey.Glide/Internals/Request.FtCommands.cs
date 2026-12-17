@@ -8,7 +8,6 @@ using Valkey.Glide.ServerModules;
 
 using static Valkey.Glide.Errors;
 using static Valkey.Glide.Internals.FFI;
-using static Valkey.Glide.Internals.TimeUtils;
 
 namespace Valkey.Glide.Internals;
 
@@ -251,10 +250,10 @@ internal static partial class Request
             args.AddRange(ToParams(options.Params));
         }
 
-        if (options.Timeout.HasValue)
+        if (options.TimeoutMs.HasValue)
         {
             args.Add(ValkeyLiterals.TIMEOUT);
-            args.Add(ToULongMs(options.Timeout.Value, nameof(options.Timeout)).ToGlideString());
+            args.Add(options.TimeoutMs.Value.ToGlideString());
         }
 
         if (options.WithScores)
@@ -314,10 +313,10 @@ internal static partial class Request
             args.AddRange(ToParams(options.Params));
         }
 
-        if (options.Timeout.HasValue)
+        if (options.TimeoutMs.HasValue)
         {
             args.Add(ValkeyLiterals.TIMEOUT);
-            args.Add(ToULongMs(options.Timeout.Value, nameof(options.Timeout)).ToGlideString());
+            args.Add(options.TimeoutMs.Value.ToGlideString());
         }
 
         foreach (var clause in options.Clauses)

@@ -3,6 +3,7 @@
 using Valkey.Glide.Commands.Options;
 
 using static Valkey.Glide.Internals.FFI;
+using static Valkey.Glide.TestUtils.Data;
 
 namespace Valkey.Glide.UnitTests;
 
@@ -248,6 +249,8 @@ public class CommandTests
         () => CmdAssert.Equal(RequestType.Restore, ["key", "5000", "data", "IDLETIME", "1000"], Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { Ttl = TimeSpan.FromSeconds(5), IdleTime = 1000 })),
         () => CmdAssert.Equal(RequestType.Restore, ["key", "5000", "data", "REPLACE"], Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { Ttl = TimeSpan.FromSeconds(5), Replace = true })),
         () => CmdAssert.Equal(RequestType.Restore, ["key", "5000", "data"], Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { Ttl = TimeSpan.FromSeconds(5) })),
+        () => CmdAssert.Equal(RequestType.Restore, ["key", "0", "data"], Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { Ttl = TimeSpan.Zero })),
+        () => CmdAssert.Equal(RequestType.Restore, ["key", "1", "data"], Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { Ttl = LessThanOneMs })),
         () => CmdAssert.Equal(RequestType.Touch, ["key"], Request.Touch("key")),
         () => CmdAssert.Equal(RequestType.Touch, ["key1", "key2"], Request.Touch(["key1", "key2"])),
         () => CmdAssert.Equal(RequestType.Type, ["key"], Request.Type("key")),
@@ -256,6 +259,10 @@ public class CommandTests
 
         () => Assert.Throws<ArgumentException>(() => Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { IdleTime = 1000, Frequency = 5 })),
         () => Assert.Throws<ArgumentException>(() => Request.Restore("key", "data"u8.ToArray(), new RestoreOptions { Ttl = TimeSpan.FromSeconds(5), ExpireAt = DateTimeOffset.UtcNow })),
+        () => Assert.Throws<ArgumentOutOfRangeException>(() => new RestoreOptions { ExpireAt = DateTimeOffset.UnixEpoch }),
+        () => Assert.Throws<ArgumentOutOfRangeException>(() => SetExpiryOptions.ExpireIn(TimeSpan.Zero)),
+        () => Assert.Throws<ArgumentOutOfRangeException>(() => SetExpiryOptions.ExpireAt(DateTimeOffset.UnixEpoch)),
+        () => Assert.Throws<ArgumentOutOfRangeException>(() => GetExpiryOptions.ExpireAt(DateTimeOffset.UnixEpoch)),
 
         // SCAN Commands
         () => CmdAssert.Equal(RequestType.Scan, ["0"], Request.Scan("0")),
@@ -276,9 +283,11 @@ public class CommandTests
         () => CmdAssert.Equal(RequestType.Wait, ["1", "1000"], Request.Wait(1, OneSecond)),
         () => CmdAssert.Equal(RequestType.Wait, ["0", "0"], Request.Wait(0, TimeSpan.Zero)),
         () => CmdAssert.Equal(RequestType.Wait, ["3", "5000"], Request.Wait(3, TimeSpan.FromMilliseconds(5000))),
+        () => CmdAssert.Equal(RequestType.Wait, ["1", "1"], Request.Wait(1, LessThanOneMs)),
         () => CmdAssert.Equal(RequestType.WaitAof, ["1", "1", "1000"], Request.WaitAof(true, 1, OneSecond)),
         () => CmdAssert.Equal(RequestType.WaitAof, ["0", "0", "0"], Request.WaitAof(false, 0, TimeSpan.Zero)),
         () => CmdAssert.Equal(RequestType.WaitAof, ["1", "2", "5000"], Request.WaitAof(true, 2, TimeSpan.FromMilliseconds(5000))),
+        () => CmdAssert.Equal(RequestType.WaitAof, ["1", "2", "1"], Request.WaitAof(true, 2, LessThanOneMs)),
 
         // List Commands
         () => CmdAssert.Equal(RequestType.LPop, ["a"], Request.ListLeftPop("a")),
@@ -1039,10 +1048,12 @@ public class CommandTests
         CmdAssert.Equal(RequestType.XRevRange, ["key", "+", "-"], Request.StreamRange("key", new StreamRangeOptions { Order = Order.Descending }));
         CmdAssert.Equal(RequestType.XRead, ["STREAMS", "key", "0-0"], Request.StreamRead(new StreamPosition("key", "0-0"), new StreamReadOptions()));
         CmdAssert.Equal(RequestType.XRead, ["COUNT", "10", "STREAMS", "key", "0-0"], Request.StreamRead(new StreamPosition("key", "0-0"), new StreamReadOptions { Count = 10 }));
+        CmdAssert.Equal(RequestType.XRead, ["BLOCK", "1", "STREAMS", "key", "0-0"], Request.StreamRead(new StreamPosition("key", "0-0"), new StreamReadOptions { Block = LessThanOneMs }));
         CmdAssert.Equal(RequestType.XRead, ["STREAMS", "key1", "key2", "0-0", "1-0"], Request.StreamRead([new StreamPosition("key1", "0-0"), new StreamPosition("key2", "1-0")], new StreamReadOptions()));
         CmdAssert.Equal(RequestType.XReadGroup, ["GROUP", "group", "consumer", "STREAMS", "key", ">"], Request.StreamReadGroup(new StreamPosition("key", ">"), "group", "consumer", new StreamReadGroupOptions()));
         CmdAssert.Equal(RequestType.XReadGroup, ["GROUP", "group", "consumer", "COUNT", "10", "STREAMS", "key", ">"], Request.StreamReadGroup(new StreamPosition("key", ">"), "group", "consumer", new StreamReadGroupOptions { Count = 10 }));
         CmdAssert.Equal(RequestType.XReadGroup, ["GROUP", "group", "consumer", "NOACK", "STREAMS", "key", ">"], Request.StreamReadGroup(new StreamPosition("key", ">"), "group", "consumer", new StreamReadGroupOptions { NoAck = true }));
+        CmdAssert.Equal(RequestType.XReadGroup, ["GROUP", "group", "consumer", "BLOCK", "1", "STREAMS", "key", ">"], Request.StreamReadGroup(new StreamPosition("key", ">"), "group", "consumer", new StreamReadGroupOptions { Block = LessThanOneMs }));
         CmdAssert.Equal(RequestType.XReadGroup, ["GROUP", "group", "consumer", "STREAMS", "key1", "key2", ">", ">"], Request.StreamReadGroup([new StreamPosition("key1", ">"), new StreamPosition("key2", ">")], "group", "consumer", new StreamReadGroupOptions()));
         CmdAssert.Equal(RequestType.XReadGroup, ["GROUP", "group", "consumer", "COUNT", "5", "STREAMS", "key1", "key2", ">", "0-0"], Request.StreamReadGroup([new StreamPosition("key1", ">"), new StreamPosition("key2", "0-0")], "group", "consumer", new StreamReadGroupOptions { Count = 5 }));
         CmdAssert.Equal(RequestType.XReadGroup, ["GROUP", "group", "consumer", "NOACK", "STREAMS", "key1", "key2", ">", ">"], Request.StreamReadGroup([new StreamPosition("key1", ">"), new StreamPosition("key2", ">")], "group", "consumer", new StreamReadGroupOptions { NoAck = true }));

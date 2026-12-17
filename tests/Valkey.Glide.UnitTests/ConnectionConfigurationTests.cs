@@ -3,6 +3,7 @@
 using Valkey.Glide.TestUtils;
 
 using static Valkey.Glide.ConnectionConfiguration;
+using static Valkey.Glide.TestUtils.Data;
 
 namespace Valkey.Glide.UnitTests;
 
@@ -694,7 +695,7 @@ public class ConnectionConfigurationTests
     [Fact]
     public void WithClientCertificate_Paths_WithInterval_OverflowThrows()
         => _ = Assert.Throws<ArgumentOutOfRangeException>(()
-            => new StandaloneClientConfigurationBuilder().WithClientCertificate(CertPath, KeyPath, TimeSpan.FromSeconds((double)uint.MaxValue + 1)));
+            => new StandaloneClientConfigurationBuilder().WithClientCertificate(CertPath, KeyPath, GreaterThanMaxUintSecs));
 
     #endregion
     #region Pub/Sub Reconciliation Interval Tests
@@ -727,7 +728,7 @@ public class ConnectionConfigurationTests
     [Fact]
     public void PubSubReconciliationInterval_OverflowThrows()
         => _ = Assert.Throws<ArgumentOutOfRangeException>(()
-            => new StandaloneClientConfigurationBuilder().WithPubSubReconciliationInterval(TimeSpan.FromMilliseconds((double)uint.MaxValue + 1)));
+            => new StandaloneClientConfigurationBuilder().WithPubSubReconciliationInterval(GreaterThanMaxUintMs));
 
     #endregion
     #region Request Timeout Tests
@@ -760,7 +761,7 @@ public class ConnectionConfigurationTests
     [Fact]
     public void RequestTimeout_OverflowThrows()
         => _ = Assert.Throws<ArgumentOutOfRangeException>(()
-            => new StandaloneClientConfigurationBuilder().WithRequestTimeout(TimeSpan.FromMilliseconds((double)uint.MaxValue + 1)));
+            => new StandaloneClientConfigurationBuilder().WithRequestTimeout(GreaterThanMaxUintMs));
 
     #endregion
     #region Connection Timeout Tests
@@ -793,7 +794,7 @@ public class ConnectionConfigurationTests
     [Fact]
     public void ConnectionTimeout_OverflowThrows()
         => _ = Assert.Throws<ArgumentOutOfRangeException>(()
-            => new StandaloneClientConfigurationBuilder().WithConnectionTimeout(TimeSpan.FromMilliseconds((double)uint.MaxValue + 1)));
+            => new StandaloneClientConfigurationBuilder().WithConnectionTimeout(GreaterThanMaxUintMs));
 
     #endregion
     #region Connection Retry Strategy Tests
@@ -998,8 +999,7 @@ public class ConnectionConfigurationTests
     [Fact]
     public void WithPeriodicChecks_ExceedsMax_Throws()
         => _ = Assert.Throws<ArgumentOutOfRangeException>(()
-            => new ClusterClientConfigurationBuilder().WithPeriodicChecks(
-                TimeSpan.FromSeconds(uint.MaxValue + 1.0)));
+            => new ClusterClientConfigurationBuilder().WithPeriodicChecks(GreaterThanMaxUintSecs));
 
     #endregion
     #region Address Resolver Tests

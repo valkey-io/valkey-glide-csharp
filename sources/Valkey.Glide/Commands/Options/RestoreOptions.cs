@@ -1,5 +1,7 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
+using static Valkey.Glide.Internals.TimeUtils;
+
 namespace Valkey.Glide.Commands.Options;
 
 /// <summary>
@@ -12,17 +14,29 @@ namespace Valkey.Glide.Commands.Options;
 /// </remarks>
 public class RestoreOptions
 {
+    #region Public Properties
+
     /// <summary>
-    /// The time-to-live duration for the key. If not set, the key will persist indefinitely.
+    /// The time-to-live duration for the key. If not set or <see cref="TimeSpan.Zero"/>, the key will persist indefinitely.
     /// </summary>
     /// <remarks>Mutually exclusive with <see cref="ExpireAt"/>.</remarks>
-    public TimeSpan? Ttl { get; set; }
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is negative.</exception>
+    public TimeSpan? Ttl
+    {
+        get => TtlMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
+        set => TtlMs = value.HasValue ? ToULongMs(value.Value, nameof(Ttl)) : null;
+    }
 
     /// <summary>
     /// The absolute expiration time for the key. If not set, the key will persist indefinitely.
     /// </summary>
     /// <remarks>Mutually exclusive with <see cref="Ttl"/>.</remarks>
-    public DateTimeOffset? ExpireAt { get; set; }
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is at or before the Unix epoch.</exception>
+    public DateTimeOffset? ExpireAt
+    {
+        get => ExpireAtMs is { } ms ? DateTimeOffset.FromUnixTimeMilliseconds((long)ms) : null;
+        set => ExpireAtMs = value.HasValue ? ToPositiveULongUnixMs(value.Value, nameof(ExpireAt)) : null;
+    }
 
     /// <summary>
     /// When true, replaces the key if it already exists.
@@ -41,30 +55,31 @@ public class RestoreOptions
     /// <remarks>Mutually exclusive with <see cref="IdleTime"/>.</remarks>
     public long? Frequency { get; set; }
 
+    #endregion
+    #region Internal Properties
+
     /// <summary>
-    /// Creates the TTL value and flags for the RESTORE command.
+    /// The time-to-live in milliseconds.
     /// </summary>
-    /// <returns>A tuple containing (ttlMilliseconds, useAbsttl).</returns>
+    internal ulong? TtlMs { get; private set; }
+
+    /// <summary>
+    /// The absolute expiry as Unix time in milliseconds.
+    /// </summary>
+    internal ulong? ExpireAtMs { get; private set; }
+
+    #endregion
+    #region Internal Methods
+
+    /// <summary>
+    /// Creates the TTL argument for the RESTORE command.
+    /// </summary>
+    /// <returns>The TTL in milliseconds, the absolute expiry as Unix time in milliseconds, or 0 for no expiry.</returns>
     /// <exception cref="ArgumentException">Thrown if both Ttl and ExpireAt are set.</exception>
-    internal (long ttlMs, bool useAbsttl) GetTtlArgs()
-    {
-        if (Ttl.HasValue && ExpireAt.HasValue)
-        {
-            throw new ArgumentException("Ttl and ExpireAt cannot be set at the same time.");
-        }
-
-        if (Ttl.HasValue)
-        {
-            return ((long)Ttl.Value.TotalMilliseconds, false);
-        }
-
-        if (ExpireAt.HasValue)
-        {
-            return (ExpireAt.Value.ToUnixTimeMilliseconds(), true);
-        }
-
-        return (0, false);
-    }
+    internal ulong GetTtlMs()
+        => TtlMs.HasValue && ExpireAtMs.HasValue
+            ? throw new ArgumentException("Ttl and ExpireAt cannot be set at the same time.")
+            : TtlMs ?? ExpireAtMs ?? 0;
 
     /// <summary>
     /// Creates the argument array for the RESTORE command (excluding TTL).
@@ -75,7 +90,7 @@ public class RestoreOptions
     {
         List<GlideString> resultList = [];
 
-        if (ExpireAt.HasValue)
+        if (ExpireAtMs.HasValue)
         {
             resultList.Add(ValkeyLiterals.ABSTTL);
         }
@@ -104,4 +119,6 @@ public class RestoreOptions
 
         return [.. resultList];
     }
+
+    #endregion
 }

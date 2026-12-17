@@ -3,6 +3,7 @@
 using Valkey.Glide.Commands.Options;
 
 using static Valkey.Glide.TestUtils.Builders;
+using static Valkey.Glide.TestUtils.Data;
 
 namespace Valkey.Glide.UnitTests;
 
@@ -16,6 +17,7 @@ public class MigrateOptionsTests
     public void ToArgs_WithKey_Succeeds()
     {
         Assert.Equal(["host", "6379", "key", "0", "5000"], new MigrateOptions("host", 6379, 0, TimeSpan.FromSeconds(5)).ToArgs(["key"]));
+        Assert.Equal(["host", "6379", "key", "0", "1"], new MigrateOptions("host", 6379, 0, LessThanOneMs).ToArgs(["key"]));
         Assert.Equal(["host", "6379", "key", "0", "0", "COPY"], new MigrateOptions("host", 6379, 0, TimeSpan.Zero).WithCopy().ToArgs(["key"]));
         Assert.Equal(["host", "6379", "key", "0", "0", "REPLACE"], new MigrateOptions("host", 6379, 0, TimeSpan.Zero).WithReplace().ToArgs(["key"]));
         Assert.Equal(["host", "6379", "key", "0", "0", "COPY", "REPLACE"], new MigrateOptions("host", 6379, 0, TimeSpan.Zero).WithCopy().WithReplace().ToArgs(["key"]));

@@ -9,24 +9,21 @@ internal static class TimeUtils
 {
     #region To Uint
 
-    private static readonly TimeSpan MinPositiveMs = TimeSpan.FromMilliseconds(1);
     private static readonly TimeSpan MaxUintMs = TimeSpan.FromMilliseconds(uint.MaxValue);
 
     /// <summary>
-    /// Converts a <see cref="TimeSpan"/> to <see cref="uint"/> milliseconds.
+    /// Converts a <see cref="TimeSpan"/> to <see cref="uint"/> milliseconds, rounded up to the nearest millisecond.
     /// </summary>
     /// <param name="timeSpan">The time span to convert.</param>
     /// <param name="paramName">The name of the argument being validated.</param>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// Thrown if <paramref name="timeSpan"/> is less than 1 millisecond or more than <see cref="uint.MaxValue"/> milliseconds.
+    /// Thrown if <paramref name="timeSpan"/> is zero, negative, or more than <see cref="uint.MaxValue"/> milliseconds.
     /// </exception>
     public static uint ToPositiveUintMs(TimeSpan timeSpan, string paramName)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(timeSpan, MinPositiveMs, paramName);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(timeSpan, TimeSpan.Zero, paramName);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(timeSpan, MaxUintMs, paramName);
-
-        // Use tick-based arithmetic to avoid floating-point precision loss.
-        return (uint)(timeSpan.Ticks / TimeSpan.TicksPerMillisecond);
+        return (uint)ToULongMs(timeSpan, paramName);
     }
 
     /// <summary>
@@ -60,19 +57,19 @@ internal static class TimeUtils
     #region To ULong
 
     /// <summary>
-    /// Converts a <see cref="TimeSpan"/> to <see cref="ulong"/> milliseconds.
+    /// Converts a <see cref="TimeSpan"/> to <see cref="ulong"/> milliseconds, rounded up to the nearest millisecond.
     /// </summary>
     /// <param name="timeSpan">The time span to convert.</param>
     /// <param name="paramName">The name of the argument being validated.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timeSpan"/> is less than 1 millisecond.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timeSpan"/> is zero or negative.</exception>
     public static ulong ToPositiveULongMs(TimeSpan timeSpan, string paramName)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(timeSpan, MinPositiveMs, paramName);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(timeSpan, TimeSpan.Zero, paramName);
         return ToULongMs(timeSpan, paramName);
     }
 
     /// <summary>
-    /// Converts a <see cref="TimeSpan"/> to <see cref="ulong"/> milliseconds.
+    /// Converts a <see cref="TimeSpan"/> to <see cref="ulong"/> milliseconds, rounded up to the nearest millisecond.
     /// </summary>
     /// <param name="timeSpan">The time span to convert.</param>
     /// <param name="paramName">The name of the argument being validated.</param>
@@ -81,8 +78,24 @@ internal static class TimeUtils
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(timeSpan, TimeSpan.Zero, paramName);
 
-        // Use tick-based arithmetic to avoid floating-point precision loss.
-        return (ulong)(timeSpan.Ticks / TimeSpan.TicksPerMillisecond);
+        // Round up, so that a positive time span is never sent as zero, which is often
+        // a special value for commands (e.g. WAIT blocks forever). Use integer arithmetic
+        // to avoid floating-point precision loss.
+
+        var (quotient, remainder) = Math.DivRem(timeSpan.Ticks, TimeSpan.TicksPerMillisecond);
+        return (ulong)(remainder > 0 ? quotient + 1 : quotient);
+    }
+
+    /// <summary>
+    /// Converts a <see cref="DateTimeOffset"/> to <see cref="ulong"/> Unix time in milliseconds, rounded up to the nearest millisecond.
+    /// </summary>
+    /// <param name="timestamp">The timestamp to convert.</param>
+    /// <param name="paramName">The name of the argument being validated.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timestamp"/> is at or before the Unix epoch.</exception>
+    public static ulong ToPositiveULongUnixMs(DateTimeOffset timestamp, string paramName)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(timestamp, DateTimeOffset.UnixEpoch, paramName);
+        return ToPositiveULongMs(timestamp - DateTimeOffset.UnixEpoch, paramName);
     }
 
     /// <summary>
