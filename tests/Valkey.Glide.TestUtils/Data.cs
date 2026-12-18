@@ -137,6 +137,14 @@ public static class Data
         => (byte[])[.. Encoding.UTF8.GetBytes($"{prefix}{Guid.NewGuid()}:"), .. InvalidUtf8];
 
     /// <summary>
+    /// Returns unique keys for testing, one on each primary of the test cluster.
+    /// </summary>
+    public static ValkeyKey[] BuildKeysOnAllPrimaries()
+        // Hash tags {a}, {b}, and {c} map to different slots in a
+        // cluster with three primaries and the default slot layout.
+        => [BuildKey("{a}"), BuildKey("{b}"), BuildKey("{c}")];
+
+    /// <summary>
     /// Returns a unique value for testing.
     /// The value includes bytes that are not valid UTF-8 to verify binary safety.
     /// </summary>

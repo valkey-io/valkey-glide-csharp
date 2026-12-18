@@ -6,6 +6,7 @@ using Valkey.Glide.TestUtils;
 
 using static Valkey.Glide.Errors;
 using static Valkey.Glide.TestUtils.Builders;
+using static Valkey.Glide.TestUtils.Data;
 
 namespace Valkey.Glide.IntegrationTests;
 
@@ -13,10 +14,13 @@ namespace Valkey.Glide.IntegrationTests;
 [CollectionDefinition(DisableParallelization = true)]
 public class SharedBatchTests
 {
-#pragma warning disable xUnit1047 // Avoid using TheoryDataRow arguments that might not be serializable
-    public static IEnumerable<TheoryDataRow<BaseClient, bool>> GetTestClientWithAtomic =>
-        TestConfiguration.TestClients.SelectMany(r => new TheoryDataRow<BaseClient, bool>[] { new(r.Data, true), new(r.Data, false) });
-#pragma warning restore xUnit1047 // Avoid using TheoryDataRow arguments that might not be serializable
+    #region Test Data
+
+    public static MatrixTheoryData<BaseClient, bool> GetTestClientWithAtomic
+        => new(TestConfiguration.TestClients.Select(row => row.Data), IsAtomic.Select(row => row.Data));
+
+    #endregion
+    #region Batch Tests
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(GetTestClientWithAtomic))]
@@ -116,124 +120,6 @@ public class SharedBatchTests
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
-    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
-    public async Task WatchTransactionTest(BaseClient client)
-    {
-        string key1 = "{key}-1" + Guid.NewGuid();
-        string key2 = "{key}-2" + Guid.NewGuid();
-        string key3 = "{key}-3" + Guid.NewGuid();
-        string foobarString = "foobar";
-        string helloString = "hello";
-        ValkeyKey[] keys = [key1, key2, key3];
-
-        bool isCluster = client is GlideClusterClient;
-
-        // Returns null when a watched key is modified before transaction execution
-        if (isCluster)
-        {
-            await ((GlideClusterClient)client).WatchAsync(keys);
-        }
-        else
-        {
-            await ((GlideClient)client).WatchAsync(keys);
-        }
-
-        await client.SetAsync(key2, helloString);
-
-        object?[]? execResult;
-        if (isCluster)
-        {
-            var clusterBatch = new ClusterBatch(true);
-            _ = clusterBatch.SetAsync(key1, foobarString)
-                .SetAsync(key2, foobarString)
-                .SetAsync(key3, foobarString);
-            execResult = await ((GlideClusterClient)client).Exec(clusterBatch, true);
-        }
-        else
-        {
-            var batch = new Batch(true);
-            _ = batch.SetAsync(key1, foobarString)
-                .SetAsync(key2, foobarString)
-                .SetAsync(key3, foobarString);
-            execResult = await ((GlideClient)client).Exec(batch, true);
-        }
-
-        // The transaction should fail (return null) because key2 was modified after being watched
-        Assert.Null(execResult);
-
-        // Verify the key values: transaction was aborted, so only key2 (set before transaction) should have a value
-        var key1Value = await client.GetAsync(key1);
-        var key2Value = await client.GetAsync(key2);
-        var key3Value = await client.GetAsync(key3);
-
-        Assert.True(key1Value.IsNull); // key1 should not be set
-        Assert.Equal(helloString, key2Value); // key2 should have the value set before transaction
-        Assert.True(key3Value.IsNull); // key3 should not be set
-    }
-
-    [Theory(DisableDiscoveryEnumeration = true)]
-    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
-    public async Task UnwatchTest(BaseClient client)
-    {
-        string key1 = "{key}-1" + Guid.NewGuid();
-        string key2 = "{key}-2" + Guid.NewGuid();
-        string foobarString = "foobar";
-        string helloString = "hello";
-        ValkeyKey[] keys = [key1, key2];
-
-        bool isCluster = client is GlideClusterClient;
-
-        // UNWATCH succeeds when there are no watched keys
-        if (isCluster)
-        {
-            await ((GlideClusterClient)client).UnwatchAsync();
-        }
-        else
-        {
-            await ((GlideClient)client).UnwatchAsync();
-        }
-
-        // Transaction executes successfully after modifying a watched key then calling UNWATCH
-        if (isCluster)
-        {
-            await ((GlideClusterClient)client).WatchAsync(keys);
-        }
-        else
-        {
-            await ((GlideClient)client).WatchAsync(keys);
-        }
-
-        await client.SetAsync(key2, helloString);
-        if (isCluster)
-        {
-            await ((GlideClusterClient)client).UnwatchAsync();
-        }
-        else
-        {
-            await ((GlideClient)client).UnwatchAsync();
-        }
-
-        object?[]? execResult;
-        if (isCluster)
-        {
-            var clusterBatch = new ClusterBatch(true);
-            _ = clusterBatch.SetAsync(key1, foobarString).SetAsync(key2, foobarString);
-            execResult = await ((GlideClusterClient)client).Exec(clusterBatch, true);
-        }
-        else
-        {
-            var batch = new Batch(true);
-            _ = batch.SetAsync(key1, foobarString).SetAsync(key2, foobarString);
-            execResult = await ((GlideClient)client).Exec(batch, true);
-        }
-
-        Assert.NotNull(execResult); // Transaction should succeed after unwatch
-        Assert.Equal(2, execResult.Length);
-        Assert.Equal(foobarString, await client.GetAsync(key1));
-        Assert.Equal(foobarString, await client.GetAsync(key2));
-    }
-
-    [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(GetTestClientWithAtomic))]
     public async Task BatchMigrate(BaseClient client, bool isAtomic)
     {
@@ -265,4 +151,62 @@ public class SharedBatchTests
         Assert.False(await client.ExistsAsync(key));
         Assert.Equal(value, await destClient.GetAsync(key));
     }
+
+    #endregion
+    #region Transaction Tests
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Transaction_WatchedKeysModified_Fails(BaseClient client)
+    {
+        var keys = BuildKeysOnAllPrimaries();
+
+        // Watch all keys before each transaction, since EXEC clears all watched keys on its connection.
+        foreach (var key in keys)
+        {
+            await client.WatchAsync(keys);
+            await client.SetAsync(key, "value");
+
+            Assert.Null(await ExecSetTransaction(client, key, "modified"));
+            Assert.Equal("value", await client.GetAsync(key));
+        }
+
+        await client.UnwatchAsync();
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Transaction_WatchedKeysModifiedThenUnwatched_Succeeds(BaseClient client)
+    {
+        var keys = BuildKeysOnAllPrimaries();
+
+        await client.WatchAsync(keys);
+
+        foreach (var key in keys)
+        {
+            await client.SetAsync(key, "value");
+        }
+
+        await client.UnwatchAsync();
+
+        foreach (var key in keys)
+        {
+            Assert.NotNull(await ExecSetTransaction(client, key, "modified"));
+            Assert.Equal("modified", await client.GetAsync(key));
+        }
+    }
+
+    #endregion
+    #region Helpers
+
+    /// <summary>
+    /// Executes a transaction that sets <paramref name="key"/> to <paramref name="value"/>.
+    /// Returns <see langword="null"/> if the transaction was aborted because a watched key was modified.
+    /// </summary>
+    private static async Task<object?[]?> ExecSetTransaction(BaseClient client, ValkeyKey key, ValkeyValue value)
+        => client is GlideClusterClient clusterClient
+            ? await clusterClient.Exec(new ClusterBatch(true).SetAsync(key, value), true)
+            : await ((GlideClient)client).Exec(new Batch(true).SetAsync(key, value), true);
+
+    #endregion
 }

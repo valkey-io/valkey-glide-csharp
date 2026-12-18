@@ -19,7 +19,7 @@ public partial interface IDatabaseAsync
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
     Task WatchAsync(IEnumerable<ValkeyKey> keys, CommandFlags flags);
 
-    /// <inheritdoc cref="ITransactionCommands.UnwatchAsync()"/>
+    /// <inheritdoc cref="ITransactionBaseCommands.UnwatchAsync()"/>
     /// <param name="flags">Command flags (currently not supported by GLIDE).</param>
     /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
     Task UnwatchAsync(CommandFlags flags);

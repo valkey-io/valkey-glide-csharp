@@ -8,20 +8,9 @@ namespace Valkey.Glide.Commands;
 /// <summary>
 /// Transaction commands for standalone clients.
 /// </summary>
+/// <remarks>
+/// Intentionally empty — no standalone-only transaction commands.
+/// Shared methods are on <see cref="ITransactionBaseCommands"/>.
+/// </remarks>
 /// <seealso href="https://valkey.io/commands/#transactions">Valkey – Transaction Commands</seealso>
-public interface ITransactionCommands : ITransactionBaseCommands
-{
-    /// <summary>
-    /// Flushes all the previously watched keys for a transaction.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/unwatch/">Valkey commands – UNWATCH</seealso>
-    /// <exception cref="Errors.RequestException">Thrown if the command fails to execute on the server.</exception>
-    /// <example>
-    /// <code>
-    /// await client.WatchAsync(["sampleKey"]);
-    /// await client.UnwatchAsync();
-    /// // "sampleKey" is no longer watched
-    /// </code>
-    /// </example>
-    Task UnwatchAsync();
-}
+public interface ITransactionCommands : ITransactionBaseCommands;

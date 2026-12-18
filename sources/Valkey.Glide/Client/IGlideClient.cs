@@ -15,7 +15,8 @@ namespace Valkey.Glide;
 public partial interface IGlideClient :
     IBaseClient,
     IGenericCommands,
-    IServerManagementStandaloneCommands
+    IServerManagementStandaloneCommands,
+    ITransactionCommands
 {
     /// <summary>
     /// Atomically transfers keys from the source instance to the destination instance.
