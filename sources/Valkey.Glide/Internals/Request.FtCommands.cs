@@ -62,6 +62,25 @@ internal static partial class Request
         => new(RequestType.FtSearch, [index, query, .. options?.ToArgs() ?? []], false, response => FtSearchConverter(response, options));
 
     #endregion
+    #region Argument Builders
+
+    /// <summary>
+    /// Converts parameter name-value pairs into a counted array: <c>PARAMS nargs name1 value1 name2 value2 ...</c>,
+    /// or no arguments if there are no parameters.
+    /// </summary>
+    /// <param name="pairs">The parameter name-value pairs to convert.</param>
+    internal static GlideString[] ToParams(IDictionary<ValkeyValue, ValkeyValue> pairs)
+    {
+        if (pairs.Count == 0)
+        {
+            return [];
+        }
+
+        var values = ToValkeyValues(pairs);
+        return [ValkeyLiterals.PARAMS, values.Length.ToGlideString(), .. values];
+    }
+
+    #endregion
     #region Response Converters
 
     // TODO #704: Remove in favor of FtRowsConverter.
@@ -151,25 +170,6 @@ internal static partial class Request
     }
 
     #endregion
-    #region Argument Builders
-
-    /// <summary>
-    /// Converts parameter name-value pairs into a counted array: <c>PARAMS nargs name1 value1 name2 value2 ...</c>,
-    /// or no arguments if there are no parameters.
-    /// </summary>
-    /// <param name="pairs">The parameter name-value pairs to convert.</param>
-    internal static GlideString[] ToParams(IDictionary<ValkeyValue, ValkeyValue> pairs)
-    {
-        if (pairs.Count == 0)
-        {
-            return [];
-        }
-
-        var values = ToValkeyValues(pairs);
-        return [ValkeyLiterals.PARAMS, values.Length.ToGlideString(), .. values];
-    }
-
-    #endregion
     #region Enum Parsers
 
     /// <summary>
@@ -248,6 +248,24 @@ internal static partial class Request
     #endregion
     #region Converter Helpers
 
+    // TODO #704: Remove, in favor of FtRowsConverter.
+    private static ValkeyValue ParseFtAggregateValue(object? value)
+        => value switch
+        {
+            null => ValkeyValue.Null,
+            GlideString gs => (ValkeyValue)gs,
+            long l => (ValkeyValue)l,
+            double d => (ValkeyValue)d,
+            bool b => (ValkeyValue)b,
+            object[] arr => (ValkeyValue)ToJsonArrayLiteral(arr),
+            _ => throw new RequestException($"Unexpected FT.AGGREGATE value type: {value.GetType()}"),
+        };
+
+    private static double ParseFtScore(ValkeyKey key, object value)
+        => value is GlideString gs && double.TryParse(gs.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var score)
+            ? score
+            : throw new RequestException($"Unparseable FT.SEARCH score '{value}' for key '{key}'");
+
     private static Ft.SearchDocument ParseFtSearchDocument(ValkeyKey key, object value, bool withScores, bool withSortKeys)
     {
         // Without WITHSCORES or WITHSORTKEYS, the document is its field map.
@@ -267,23 +285,93 @@ internal static partial class Request
         return new Ft.SearchDocument(key, fields, sortKey, score);
     }
 
-    private static double ParseFtScore(ValkeyKey key, object value)
-        => value is GlideString gs && double.TryParse(gs.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var score)
-            ? score
-            : throw new RequestException($"Unparseable FT.SEARCH score '{value}' for key '{key}'");
+    private static Ft.InfoField ParseInfoField(object attribute)
+    {
+        var fieldMap = ToMap(attribute);
+        var type = GetString(fieldMap, "type");
+        var identifier = GetValkeyValue(fieldMap, "identifier");
+        var name = GetValkeyValue(fieldMap, "attribute");
+        var userIndexedMemory = GetLong(fieldMap, "user_indexed_memory");
 
-    // TODO #704: Remove, in favor of FtRowsConverter.
-    private static ValkeyValue ParseFtAggregateValue(object? value)
-        => value switch
+        return type switch
         {
-            null => ValkeyValue.Null,
-            GlideString gs => (ValkeyValue)gs,
-            long l => (ValkeyValue)l,
-            double d => (ValkeyValue)d,
-            bool b => (ValkeyValue)b,
-            object[] arr => (ValkeyValue)ToJsonArrayLiteral(arr),
-            _ => throw new RequestException($"Unexpected FT.AGGREGATE value type: {value.GetType()}"),
+            "TEXT" => new Ft.InfoTextField
+            {
+                Identifier = identifier,
+                Attribute = name,
+                UserIndexedMemory = userIndexedMemory,
+                WithSuffixTrie = GetBool(fieldMap, "WITH_SUFFIX_TRIE"),
+                NoStem = GetBool(fieldMap, "NO_STEM"),
+            },
+            "TAG" => new Ft.InfoTagField
+            {
+                Identifier = identifier,
+                Attribute = name,
+                UserIndexedMemory = userIndexedMemory,
+                Separator = GetChar(fieldMap, "SEPARATOR"),
+                CaseSensitive = GetBool(fieldMap, "CASESENSITIVE"),
+                Size = GetLong(fieldMap, "size"),
+            },
+            "NUMERIC" => new Ft.InfoNumericField
+            {
+                Identifier = identifier,
+                Attribute = name,
+                UserIndexedMemory = userIndexedMemory,
+            },
+            "VECTOR" => ParseInfoVectorField(identifier, name, userIndexedMemory, fieldMap),
+            _ => throw new RequestException($"Unknown FT.INFO field type: '{type}'"),
         };
+    }
+
+    private static Ft.InfoField[] ParseInfoFields(Dictionary<GlideString, object> map)
+        => [.. GetObjects(map, "attributes").Select(ParseInfoField)];
+
+    private static Ft.InfoVectorField ParseInfoVectorField(
+        ValkeyValue identifier,
+        ValkeyValue attribute,
+        long userIndexedMemory,
+        Dictionary<GlideString, object> fieldMap)
+    {
+        var indexMap = GetFtInfoMap(fieldMap, "index");
+        var algorithmMap = GetFtInfoMap(indexMap, "algorithm");
+
+        var capacity = GetLong(indexMap, "capacity");
+        var dimensions = GetLong(indexMap, "dimensions");
+        var distanceMetric = ParseDistanceMetric(GetString(indexMap, "distance_metric"));
+        var type = ParseVectorType(GetString(indexMap, "data_type"));
+        var size = GetLong(indexMap, "size");
+
+        return GetString(algorithmMap, "name") switch
+        {
+            "FLAT" => new Ft.InfoVectorFieldFlat
+            {
+                Identifier = identifier,
+                Attribute = attribute,
+                UserIndexedMemory = userIndexedMemory,
+                Capacity = capacity,
+                Dimensions = dimensions,
+                DistanceMetric = distanceMetric,
+                Type = type,
+                Size = size,
+                BlockSize = GetLong(algorithmMap, "block_size"),
+            },
+            "HNSW" => new Ft.InfoVectorFieldHnsw
+            {
+                Identifier = identifier,
+                Attribute = attribute,
+                UserIndexedMemory = userIndexedMemory,
+                Capacity = capacity,
+                Dimensions = dimensions,
+                DistanceMetric = distanceMetric,
+                Type = type,
+                Size = size,
+                M = GetLong(algorithmMap, "m"),
+                EfConstruction = GetLong(algorithmMap, "ef_construction"),
+                EfRuntime = GetLong(algorithmMap, "ef_runtime"),
+            },
+            var unknown => throw new RequestException($"Unknown FT.INFO vector algorithm: '{unknown}'"),
+        };
+    }
 
     // TODO #704: Remove once FT.AGGREGATE array values are returned as arrays.
     private static string ToJsonArrayLiteral(object[] arr)
@@ -333,6 +421,17 @@ internal static partial class Request
         }
     }
 
+    /// <summary>
+    /// Returns a required FT.INFO map from the given response dictionary.
+    /// </summary>
+    /// <param name="map">The response dictionary.</param>
+    /// <param name="key">The field key to read.</param>
+    /// <exception cref="RequestException">Thrown if <paramref name="key"/> is missing from <paramref name="map"/>.</exception>
+    private static Dictionary<GlideString, object> GetFtInfoMap(Dictionary<GlideString, object> map, string key)
+        => map.TryGetValue(key, out var value)
+            ? ToMap(value)
+            : throw new RequestException($"Response missing required field '{key}'");
+
     // TODO valkey-io/valkey-glide#7972: Remove ToMap once glide-core normalizes all FT.INFO dictionaries to maps.
     private static Dictionary<GlideString, object> ToMap(object value)
     {
@@ -350,105 +449,6 @@ internal static partial class Request
         }
 
         return result;
-    }
-
-    /// <summary>
-    /// Returns a required FT.INFO map from the given response dictionary, converting a flat array with <see cref="ToMap"/>.
-    /// </summary>
-    /// <param name="map">The response dictionary.</param>
-    /// <param name="key">The field key to read.</param>
-    /// <exception cref="RequestException">Thrown if <paramref name="key"/> is missing from <paramref name="map"/>.</exception>
-    private static Dictionary<GlideString, object> GetFtInfoMap(Dictionary<GlideString, object> map, string key)
-        => map.TryGetValue(key, out var value)
-            ? ToMap(value)
-            : throw new RequestException($"Response missing required field '{key}'");
-
-    private static Ft.InfoField[] ParseInfoFields(Dictionary<GlideString, object> map)
-        => [.. GetObjects(map, "attributes").Select(ParseInfoField)];
-
-    private static Ft.InfoField ParseInfoField(object attribute)
-    {
-        var fieldMap = ToMap(attribute);
-        var type = GetString(fieldMap, "type");
-        var identifier = GetValkeyValue(fieldMap, "identifier");
-        var name = GetValkeyValue(fieldMap, "attribute");
-        var userIndexedMemory = GetLong(fieldMap, "user_indexed_memory");
-
-        return type switch
-        {
-            "TEXT" => new Ft.InfoTextField
-            {
-                Identifier = identifier,
-                Attribute = name,
-                UserIndexedMemory = userIndexedMemory,
-                WithSuffixTrie = GetBool(fieldMap, "WITH_SUFFIX_TRIE"),
-                NoStem = GetBool(fieldMap, "NO_STEM"),
-            },
-            "TAG" => new Ft.InfoTagField
-            {
-                Identifier = identifier,
-                Attribute = name,
-                UserIndexedMemory = userIndexedMemory,
-                Separator = GetChar(fieldMap, "SEPARATOR"),
-                CaseSensitive = GetBool(fieldMap, "CASESENSITIVE"),
-                Size = GetLong(fieldMap, "size"),
-            },
-            "NUMERIC" => new Ft.InfoNumericField
-            {
-                Identifier = identifier,
-                Attribute = name,
-                UserIndexedMemory = userIndexedMemory,
-            },
-            "VECTOR" => ParseInfoVectorField(identifier, name, userIndexedMemory, fieldMap),
-            _ => throw new RequestException($"Unknown FT.INFO field type: '{type}'"),
-        };
-    }
-
-    private static Ft.InfoVectorField ParseInfoVectorField(
-        ValkeyValue identifier,
-        ValkeyValue attribute,
-        long userIndexedMemory,
-        Dictionary<GlideString, object> fieldMap)
-    {
-        var indexMap = GetFtInfoMap(fieldMap, "index");
-        var algorithmMap = GetFtInfoMap(indexMap, "algorithm");
-
-        var capacity = GetLong(indexMap, "capacity");
-        var dimensions = GetLong(indexMap, "dimensions");
-        var distanceMetric = ParseDistanceMetric(GetString(indexMap, "distance_metric"));
-        var type = ParseVectorType(GetString(indexMap, "data_type"));
-        var size = GetLong(indexMap, "size");
-
-        return GetString(algorithmMap, "name") switch
-        {
-            "FLAT" => new Ft.InfoVectorFieldFlat
-            {
-                Identifier = identifier,
-                Attribute = attribute,
-                UserIndexedMemory = userIndexedMemory,
-                Capacity = capacity,
-                Dimensions = dimensions,
-                DistanceMetric = distanceMetric,
-                Type = type,
-                Size = size,
-                BlockSize = GetLong(algorithmMap, "block_size"),
-            },
-            "HNSW" => new Ft.InfoVectorFieldHnsw
-            {
-                Identifier = identifier,
-                Attribute = attribute,
-                UserIndexedMemory = userIndexedMemory,
-                Capacity = capacity,
-                Dimensions = dimensions,
-                DistanceMetric = distanceMetric,
-                Type = type,
-                Size = size,
-                M = GetLong(algorithmMap, "m"),
-                EfConstruction = GetLong(algorithmMap, "ef_construction"),
-                EfRuntime = GetLong(algorithmMap, "ef_runtime"),
-            },
-            var unknown => throw new RequestException($"Unknown FT.INFO vector algorithm: '{unknown}'"),
-        };
     }
 
     #endregion
