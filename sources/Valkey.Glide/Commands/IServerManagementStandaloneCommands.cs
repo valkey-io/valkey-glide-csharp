@@ -2,8 +2,7 @@
 
 namespace Valkey.Glide.Commands;
 
-// ATTENTION: Methods should only be added to this interface if they are implemented
-// by both Valkey GLIDE clients and StackExchange.Redis databases.
+// TODO #742: Rename to IServerManagementCommands.
 
 /// <summary>
 /// Server management commands for standalone clients.
