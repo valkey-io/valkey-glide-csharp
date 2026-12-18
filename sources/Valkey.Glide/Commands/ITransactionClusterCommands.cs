@@ -15,20 +15,6 @@ public interface ITransactionClusterCommands : ITransactionBaseCommands
     /// Flushes all the previously watched keys for a transaction.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/unwatch/">Valkey commands – UNWATCH</seealso>
-    /// <exception cref="Errors.RequestException">Thrown if the command fails to execute on the server.</exception>
-    /// <example>
-    /// <code>
-    /// await clusterClient.WatchAsync(["sampleKey"]);
-    /// await clusterClient.UnwatchAsync();
-    /// // "sampleKey" is no longer watched on all primary nodes
-    /// </code>
-    /// </example>
-    Task UnwatchAsync();
-
-    /// <summary>
-    /// Flushes all the previously watched keys for a transaction.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/unwatch/">Valkey commands – UNWATCH</seealso>
     /// <param name="route">Specifies the routing configuration for the command. The client will route the
     /// command to the nodes defined by <paramref name="route"/>.</param>
     /// <exception cref="Errors.RequestException">Thrown if the command fails to execute on the server.</exception>

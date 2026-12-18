@@ -48,4 +48,21 @@ public interface ITransactionBaseCommands
     /// the request into sub-requests per slot to ensure atomicity.</para>
     /// </remarks>
     Task WatchAsync(IEnumerable<ValkeyKey> keys);
+
+    /// <summary>
+    /// Flushes all the previously watched keys for a transaction.
+    /// </summary>
+    /// <seealso href="https://valkey.io/commands/unwatch/">Valkey commands – UNWATCH</seealso>
+    /// <exception cref="Errors.RequestException">Thrown if the command fails to execute on the server.</exception>
+    /// <example>
+    /// <code>
+    /// await client.WatchAsync(["sampleKey"]);
+    /// await client.UnwatchAsync();
+    /// // "sampleKey" is no longer watched
+    /// </code>
+    /// </example>
+    /// <remarks>
+    /// In cluster mode, the command is sent to all primary nodes.
+    /// </remarks>
+    Task UnwatchAsync();
 }
