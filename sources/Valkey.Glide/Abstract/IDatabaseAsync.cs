@@ -18,6 +18,7 @@ public partial interface IDatabaseAsync :
     IBitmapBaseCommands,
     IConnectionManagementBaseCommands,
     IGeospatialBaseCommands,
+    // TODO #745: Remove, since StackExchange.Redis databases do not implement these methods.
     IGenericCommands,
     IGenericBaseCommands,
     IHashBaseCommands,
