@@ -7,6 +7,7 @@ namespace Valkey.Glide;
 // ATTENTION: Methods should only be added to this interface if they are implemented
 // by Valkey GLIDE clients but NOT by StackExchange.Redis databases. Methods implemented
 // by both should be added to IStreamBaseCommands instead.
+// See docs/api.md for details.
 
 /// <summary>
 /// Stream commands for Valkey GLIDE clients.
