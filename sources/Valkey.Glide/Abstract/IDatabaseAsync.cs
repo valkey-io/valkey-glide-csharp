@@ -15,6 +15,7 @@ namespace Valkey.Glide;
 public partial interface IDatabaseAsync :
     IRedisAsync,
     IBitmapBaseCommands,
+    IConnectionManagementBaseCommands,
     IGeospatialBaseCommands,
     IGenericCommands,
     IGenericBaseCommands,

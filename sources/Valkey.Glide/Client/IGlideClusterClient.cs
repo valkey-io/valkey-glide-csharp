@@ -9,6 +9,8 @@ namespace Valkey.Glide;
 // but NOT by StackExchange.Redis databases. Methods implemented by both should be added to the corresponding
 // Commands interface instead.
 
+// TODO #743: Inherit IClusterCommands instead of the per-group command interfaces.
+
 /// <summary>
 /// Interface for Valkey GLIDE cluster client.
 /// </summary>
