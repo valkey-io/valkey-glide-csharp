@@ -4,11 +4,6 @@ using Valkey.Glide.Commands;
 
 namespace Valkey.Glide;
 
-// ATTENTION: Methods should only be added to this interface if they are implemented
-// by StackExchange.Redis databases but NOT by Valkey GLIDE clients. Methods implemented
-// by both should be added to ISetBaseCommands instead.
-// See docs/api.md for details.
-
 /// <summary>
 /// Set commands for StackExchange.Redis databases.
 /// </summary>

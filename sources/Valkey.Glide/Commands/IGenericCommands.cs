@@ -7,9 +7,6 @@ using static Valkey.Glide.Pipeline.Options;
 
 namespace Valkey.Glide.Commands;
 
-// ATTENTION: Methods should only be added to this interface if they are implemented
-// by both Valkey GLIDE clients and StackExchange.Redis databases. See docs/api.md for details.
-
 // TODO #745: Move all methods to IGlideClient and delete.
 
 /// <summary>
