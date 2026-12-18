@@ -167,7 +167,7 @@ public class SharedBatchTests
             await client.WatchAsync(keys);
             await client.SetAsync(key, "value");
 
-            Assert.Null(await ExecSetTransaction(client, key, "modified"));
+            Assert.Null(await ExecSetBatch(client, key, "modified"));
             Assert.Equal("value", await client.GetAsync(key));
         }
 
@@ -191,7 +191,7 @@ public class SharedBatchTests
 
         foreach (var key in keys)
         {
-            Assert.NotNull(await ExecSetTransaction(client, key, "modified"));
+            Assert.NotNull(await ExecSetBatch(client, key, "modified"));
             Assert.Equal("modified", await client.GetAsync(key));
         }
     }
@@ -200,10 +200,10 @@ public class SharedBatchTests
     #region Helpers
 
     /// <summary>
-    /// Executes a transaction that sets <paramref name="key"/> to <paramref name="value"/>.
+    /// Executes a batch that sets <paramref name="key"/> to <paramref name="value"/>.
     /// Returns <see langword="null"/> if the transaction was aborted because a watched key was modified.
     /// </summary>
-    private static async Task<object?[]?> ExecSetTransaction(BaseClient client, ValkeyKey key, ValkeyValue value)
+    private static async Task<object?[]?> ExecSetBatch(BaseClient client, ValkeyKey key, ValkeyValue value)
         => client is GlideClusterClient clusterClient
             ? await clusterClient.Exec(new ClusterBatch(true).SetAsync(key, value), true)
             : await ((GlideClient)client).Exec(new Batch(true).SetAsync(key, value), true);
