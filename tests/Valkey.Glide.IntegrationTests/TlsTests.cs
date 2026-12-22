@@ -1,5 +1,6 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 using Valkey.Glide.TestUtils;
@@ -314,6 +315,23 @@ public class TlsTests(ServerFixture serverFixture, TlsServerFixture tlsServerFix
 
         await using var client = await GlideClient.CreateClient(config);
         await Assert.ConnectedAsync(client);
+    }
+
+    #endregion
+    #region ConnectionMultiplexer Tests
+
+    [Theory]
+    [MemberData(nameof(ClusterMode), MemberType = typeof(Data))]
+    public async Task ConnectionMultiplexer_TrustIssuerWithCertificate_Succeeds(bool useCluster)
+    {
+        Server server = useCluster ? tlsServerFixture.ClusterServer : tlsServerFixture.StandaloneServer;
+
+        var config = new ConfigurationOptions { Ssl = true };
+        config.EndPoints.Add(server.Address.Host, server.Address.Port);
+        config.TrustIssuer(X509Certificate2.CreateFromPem(Encoding.ASCII.GetString(server.CertificateData!)));
+
+        await using var conn = await ConnectionMultiplexer.ConnectAsync(config);
+        await Assert.ConnectedAsync(conn.GetDatabase());
     }
 
     #endregion
