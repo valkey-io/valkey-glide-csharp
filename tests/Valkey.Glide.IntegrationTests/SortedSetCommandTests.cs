@@ -1267,28 +1267,25 @@ public class SortedSetCommandTests(TestConfiguration config)
         Assert.Empty(await client.SortedSetRandomMembersAsync(key, 2));
 
         // Add test data
-        _ = await client.SortedSetAddAsync(
-            key,
-            new Dictionary<ValkeyValue, double>
-            {
-                ["member1"] = 10.5,
-                ["member2"] = 8.2,
-                ["member3"] = 15.0,
-            });
+        var entries = new Dictionary<ValkeyValue, double>()
+        {
+            ["member1"] = 10.5,
+            ["member2"] = 8.2,
+            ["member3"] = 15.0,
+        };
+        _ = await client.SortedSetAddAsync(key, entries);
 
         // Test single random member
-        ValkeyValue? result = await client.SortedSetRandomMemberAsync(key);
-        _ = Assert.NotNull(result);
-        Assert.Contains(result.Value.ToString(), new[] { "member1", "member2", "member3" });
+        Assert.Contains(await client.SortedSetRandomMemberAsync(key), entries.Keys);
 
         // Test multiple random members
-        ValkeyValue[] multiResult = await client.SortedSetRandomMembersAsync(key, 2);
-        Assert.Equal(2, multiResult.Length);
+        var members = await client.SortedSetRandomMembersAsync(key, 2);
+        Assert.Equal(2, members.Length);
+        Assert.Subset(entries.Keys.ToHashSet(), members.ToHashSet());
 
         // Test random member with score
-        SortedSetEntry scoreResult = Assert.NotNull(await client.SortedSetRandomMemberWithScoreAsync(key));
-        Assert.Contains(scoreResult.Element.ToString(), new[] { "member1", "member2", "member3" });
-        Assert.True(scoreResult.Score > 0);
+        var entry = Assert.NotNull(await client.SortedSetRandomMemberWithScoreAsync(key));
+        Assert.Equal(entries[entry.Element], entry.Score);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]
