@@ -80,9 +80,9 @@ classDiagram
 
 <!-- TODO #743: Remove this note once the command interfaces are merged. -->
 > [!NOTE]
-> `IDatabaseAsync` does not inherit any `I{Group}ClusterCommands` interface, so in practice those
-> interfaces are implemented by Valkey GLIDE cluster clients only
-> ([#743](https://github.com/valkey-io/valkey-glide-csharp/issues/743)).
+> `IDatabaseAsync` does not inherit `ITransactionBaseCommands`, `IPubSubBaseCommands`, or any
+> `I{Group}ClusterCommands` interface, so in practice those interfaces are implemented by Valkey
+> GLIDE clients only ([#743](https://github.com/valkey-io/valkey-glide-csharp/issues/743)).
 
 <!-- TODO #742: Remove this note once IServerManagementStandaloneCommands is renamed. -->
 > [!NOTE]
