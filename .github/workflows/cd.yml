@@ -162,8 +162,11 @@ jobs:
                   dotnet build Valkey.Glide.csproj \
                     --configuration Release \
                     "/property:Version=$RELEASE_VERSION"
+                  # `dotnet pack` builds again. Pass the version here too, or that build
+                  # recompiles the DLL with the 255.255.255 placeholder from the csproj.
                   dotnet pack Valkey.Glide.csproj \
                     --configuration Release \
+                    "/property:Version=$RELEASE_VERSION" \
                     "-p:NuspecProperties=version=$RELEASE_VERSION;commit=${{ github.sha }}"
                   tree -h bin/Release
                   unzip -l "bin/Release/Valkey.Glide.$RELEASE_VERSION.nupkg"
