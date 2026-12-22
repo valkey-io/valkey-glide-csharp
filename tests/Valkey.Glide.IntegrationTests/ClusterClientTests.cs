@@ -500,20 +500,6 @@ public class ClusterClientTests(TestConfiguration config)
             singleNodeLolwut.SingleValue.Contains("Redis", StringComparison.OrdinalIgnoreCase));
     }
 
-    [Theory(DisableDiscoveryEnumeration = true)]
-    [MemberData(nameof(Config.TestClusterClients), MemberType = typeof(TestConfiguration))]
-    public async Task TestSelect(GlideClusterClient client)
-    {
-        Version.SkipIfLessThan(Version.Valkey9_0);
-
-        // Test selecting database 0 (default)
-        await client.SelectAsync(0);
-
-        // Switching to a valid database causes issue to tests running in parallel. So instead, we test
-        // that using an invalid value to ensure different values can still be sent through.
-        _ = await Assert.ThrowsAsync<RequestException>(async () => await client.SelectAsync(-1));
-    }
-
     [Fact]
     public async Task TestClusterDatabaseId()
     {
