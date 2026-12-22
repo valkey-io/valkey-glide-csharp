@@ -8,6 +8,10 @@ namespace Valkey.Glide.Commands;
 /// <seealso href="https://valkey.io/commands/#transactions">Valkey – Transaction Commands</seealso>
 public interface ITransactionClusterCommands : ITransactionBaseCommands
 {
+    // TODO #755: Remove this redeclaration, which preserves binary compatibility with 1.x.
+    /// <inheritdoc cref="ITransactionBaseCommands.UnwatchAsync"/>
+    new Task UnwatchAsync();
+
     /// <summary>
     /// Flushes all the previously watched keys for a transaction.
     /// </summary>

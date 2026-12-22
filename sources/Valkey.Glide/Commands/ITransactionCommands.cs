@@ -5,9 +5,10 @@ namespace Valkey.Glide.Commands;
 /// <summary>
 /// Transaction commands for standalone clients.
 /// </summary>
-/// <remarks>
-/// Intentionally empty — no standalone-only transaction commands.
-/// Shared methods are on <see cref="ITransactionBaseCommands"/>.
-/// </remarks>
 /// <seealso href="https://valkey.io/commands/#transactions">Valkey – Transaction Commands</seealso>
-public interface ITransactionCommands : ITransactionBaseCommands;
+public interface ITransactionCommands : ITransactionBaseCommands
+{
+    // TODO #755: Remove this redeclaration, which preserves binary compatibility with 1.x.
+    /// <inheritdoc cref="ITransactionBaseCommands.UnwatchAsync"/>
+    new Task UnwatchAsync();
+}
