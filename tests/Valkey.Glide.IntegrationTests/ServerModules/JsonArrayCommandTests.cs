@@ -190,6 +190,7 @@ public class JsonArrayCommandTests(TestConfiguration config)
         string jsonValue = /*lang=json,strict*/ "{\"arr\":[1,2,3]}";
 
         await GlideJson.SetAsync(client, key, "$", jsonValue);
+        // TODO #756: Update once ArrPopAsync returns ValkeyValue[].
         ValkeyValue?[]? result = await GlideJson.ArrPopAsync(client, key, "$.arr");
 
         Assert.NotNull(result);
@@ -207,6 +208,7 @@ public class JsonArrayCommandTests(TestConfiguration config)
         string jsonValue = /*lang=json,strict*/ "{\"arr\":[1,2,3]}";
 
         await GlideJson.SetAsync(client, key, "$", jsonValue);
+        // TODO #756: Update once ArrPopAsync returns ValkeyValue[].
         ValkeyValue?[]? result = await GlideJson.ArrPopAsync(client, key, "$.arr", 0);
 
         Assert.NotNull(result);
