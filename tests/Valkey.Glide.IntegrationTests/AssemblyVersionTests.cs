@@ -23,7 +23,8 @@ public class AssemblyVersionTests
 
         var assembly = typeof(ConnectionMultiplexer).Assembly;
         var informationalVersion = assembly
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+            .InformationalVersion;
 
         // The SDK appends "+<commit>" to the version.
         Assert.NotNull(informationalVersion);
