@@ -157,7 +157,7 @@ public class SharedBatchTests
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
-    public async Task Transaction_WatchedKeysModified_Fails(BaseClient client)
+    public async Task Transaction_WatchedKeysModified_Fails(IBaseClient client)
     {
         var keys = BuildKeysOnAllPrimaries();
 
@@ -176,7 +176,7 @@ public class SharedBatchTests
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
-    public async Task Transaction_WatchedKeysModifiedThenUnwatched_Succeeds(BaseClient client)
+    public async Task Transaction_WatchedKeysModifiedThenUnwatched_Succeeds(IBaseClient client)
     {
         var keys = BuildKeysOnAllPrimaries();
 
@@ -203,10 +203,10 @@ public class SharedBatchTests
     /// Executes a batch that sets <paramref name="key"/> to <paramref name="value"/>.
     /// Returns <see langword="null"/> if the transaction was aborted because a watched key was modified.
     /// </summary>
-    private static async Task<object?[]?> ExecSetBatch(BaseClient client, ValkeyKey key, ValkeyValue value)
-        => client is GlideClusterClient clusterClient
+    private static async Task<object?[]?> ExecSetBatch(IBaseClient client, ValkeyKey key, ValkeyValue value)
+        => client is IGlideClusterClient clusterClient
             ? await clusterClient.Exec(new ClusterBatch(true).SetAsync(key, value), true)
-            : await ((GlideClient)client).Exec(new Batch(true).SetAsync(key, value), true);
+            : await ((IGlideClient)client).Exec(new Batch(true).SetAsync(key, value), true);
 
     #endregion
 }
