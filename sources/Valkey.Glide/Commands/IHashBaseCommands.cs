@@ -2,9 +2,6 @@
 
 namespace Valkey.Glide.Commands;
 
-// ATTENTION: Methods should only be added to this interface if they are implemented
-// by both Valkey GLIDE clients and StackExchange.Redis databases.
-
 /// <summary>
 /// Hash commands for clients.
 /// </summary>
@@ -72,6 +69,7 @@ public interface IHashBaseCommands
     /// </example>
     Task<long> HashSetAsync(ValkeyKey key, IEnumerable<KeyValuePair<ValkeyValue, ValkeyValue>> hashFieldsAndValues);
 
+    // TODO #745: Move to IBaseClient.HashCommands.cs.
     /// <summary>
     /// Sets a field to a value in a hash, only if the field does not yet exist.
     /// Creates the hash if it does not exist.
@@ -135,6 +133,7 @@ public interface IHashBaseCommands
     /// </example>
     Task<bool> HashExistsAsync(ValkeyKey key, ValkeyValue hashField);
 
+    // TODO #745: Move to IBaseClient.HashCommands.cs.
     /// <summary>
     /// Increments the integer value of a hash field by the given amount.
     /// If the key does not exist, a new hash is created. If the field does not exist, it is set to <c>0</c> before incrementing.
@@ -151,6 +150,7 @@ public interface IHashBaseCommands
     /// </example>
     Task<long> HashIncrementByAsync(ValkeyKey key, ValkeyValue hashField, long value = 1);
 
+    // TODO #745: Move to IBaseClient.HashCommands.cs.
     /// <summary>
     /// Increments the floating-point value of a hash field by the given amount.
     /// If the key does not exist, a new hash is created.

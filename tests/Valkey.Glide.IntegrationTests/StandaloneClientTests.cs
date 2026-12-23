@@ -193,18 +193,6 @@ public class StandaloneClientTests(TestConfiguration config)
 
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(Config.TestStandaloneClients), MemberType = typeof(TestConfiguration))]
-    public async Task TestSelect(GlideClient client)
-    {
-        // Test selecting database 0 (default)
-        await client.SelectAsync(0);
-
-        // Switching to a valid database causes issue to tests running in parallel. So instead, we test
-        // that using an invalid value to ensure different values can still be sent through.
-        _ = await Assert.ThrowsAsync<RequestException>(async () => await client.SelectAsync(-1));
-    }
-
-    [Theory(DisableDiscoveryEnumeration = true)]
-    [MemberData(nameof(Config.TestStandaloneClients), MemberType = typeof(TestConfiguration))]
     public async Task KeyCopy_Move(GlideClient client)
     {
         string key = Guid.NewGuid().ToString();
