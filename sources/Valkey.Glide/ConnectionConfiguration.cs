@@ -721,7 +721,7 @@ public abstract class ConnectionConfiguration
         /// <summary>
         /// Adds an additional trusted certificate for TLS connections.
         /// </summary>
-        /// <param name="certificatePath">Trusted certificate file path</param>
+        /// <param name="certificatePath">Path to a PEM-encoded trusted certificate file</param>
         /// <returns>This builder for method chaining</returns>
         /// <exception cref="ArgumentException">If the certificate is null, empty, or too large.</exception>
         /// <exception cref="FileNotFoundException">If the certificate file does not exist</exception>
@@ -736,7 +736,7 @@ public abstract class ConnectionConfiguration
         /// <summary>
         /// Adds an additional trusted certificate for TLS connections.
         /// </summary>
-        /// <param name="certificateData">Trusted certificate data</param>
+        /// <param name="certificateData">PEM-encoded trusted certificate data</param>
         /// <returns>This builder for method chaining</returns>
         /// <exception cref="ArgumentException">If the certificate is empty or too large.</exception>
         /// <seealso href="https://glide.valkey.io/tutorials/tls/">Valkey GLIDE – Setting up TLS</seealso>

@@ -236,7 +236,7 @@ public sealed class ConfigurationOptions : ICloneable
     /// <summary>
     /// Adds an additional trusted certificate for TLS connections.
     /// </summary>
-    /// <param name="certificatePath">Trusted certificate file path</param>
+    /// <param name="certificatePath">Path to a PEM-encoded trusted certificate file</param>
     /// <exception cref="ArgumentNullException">If the certificate path is null.</exception>
     /// <exception cref="FileNotFoundException">If the certificate file does not exist.</exception>
     /// <exception cref="ArgumentException">If the certificate file is empty or is too large.</exception>
