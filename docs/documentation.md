@@ -11,9 +11,18 @@ This document defines guidelines for documentation in the Valkey GLIDE C# client
 
 ### Language and Tone
 
-- Use clear, concise, simple language to escribe the member's purpose or action.
-- Avoid duplicating information that is already available elsewhere.
+- Use clear, concise, simple language to describe the member's purpose or action.
 - Avoid unnecessarily verbose, technical, or complex language.
+- Use third-person present tense (e.g. "Returns", "Sets", "Removes").
+
+### Content
+
+- Do not duplicate information that is available elsewhere, such as in the signature, in other tags or in
+  linked references.
+- Describe default values that are not obvious from the type or the signature.
+- Describe special values whose meaning is not obvious (e.g. `null`, `ValkeyValue.Null` or an empty collection).
+- State units and ranges that the type does not show (e.g. seconds or milliseconds for a `long`).
+- Describe the behavior that callers can see, not implementation details.
 
 ### Formatting Conventions
 
@@ -23,9 +32,40 @@ This document defines guidelines for documentation in the Valkey GLIDE C# client
 - Use `<br/>` for line breaks within an XML element.
 - Prefer reasonable line lengths (less than 120 characters).
 
+### Inheritance
+
+Use [`<inheritdoc>`](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/xmldoc/recommended-tags#inheritdoc)
+to avoid duplicating documentation across related members:
+
+- Always prefer explicit `<inheritdoc cref="..."/>` over bare `<inheritdoc/>`.
+- Use path filter syntax to choose the tags that `<inheritdoc>` inherits:
+  - Inherit a single tag: `path="/summary"` inherits only `<summary>`.
+  - Inherit everything except one or more tags: `path="/*[not(self::returns)]"` inherits every tag except `<returns>`.
+    Extend the predicate with `and` to exclude more tags, e.g. `path="/*[not(self::returns) and not(self::remarks)]"`.
+
+### Tags
+
+- `<summary>`
+  - Describe what the member does or represents in one or two sentences.
+  - Describe a default value in a second sentence. Format: `Defaults to <see cref="..."/>.`
+- `<seealso>`
+  - Link to related documentation.
+    Format: `<seealso href="...">{Source} – {Title}</seealso>` (e.g. `Valkey – Stream Commands` or `Valkey GLIDE – Data Compression`).
+  - For commands, use `<seealso href="https://valkey.io/commands/{command}/">Valkey commands – {COMMAND}</seealso>`.
+- `<typeparam>` and `<param>`
+  - Document every type parameter and every parameter, including those with default values.
+  - For extension blocks, document the receiver once, on the `extension` block.
+- `<returns>`
+  - Describe the return value and its type.
+- `<exception>`
+  - Document exceptions that callers should be aware of, such as for invalid caller input.
+  - Use `<exception cref="...">`, and start the description with "Thrown if".
+- `<remarks>`
+  - Use `<para>` blocks to separate remarks.
+
 ## Command Methods
 
-This section covers documentation specific to methods that implement Valkey commands.
+This section covers documentation specific to [command methods](commands.md).
 It applies to the shared (`I*Commands`), Valkey GLIDE (`IBaseClient.*`) and the
 StackExchange.Redis compatibility (`IDatabaseAsync.*`, `IServer`) interfaces.
 
@@ -50,112 +90,60 @@ Command method documentation template:
 
 ### Content
 
-Guidelines for command method documentation content:
+Guidelines for command method documentation content, in addition to [Tags](#tags):
 
-1. `<summary>` — Required. Single occurrence.
-   - Describe what the command does in one or two sentences.
-   - Keep it concise — do not duplicate information already covered by other tags or
-     the linked Valkey command reference.
-   - For commands that map to multiple Valkey commands, describe the unified behavior.
-   - Use third-person present tense (e.g. "Returns", "Sets", "Removes").
+- **Required tags**: `<summary>`, `<seealso>`, `<example>`, a `<param>` for each parameter, a `<typeparam>`
+  for each type parameter, and `<returns>` unless the command method returns `void` or `Task`.
+  `<exception>` and `<remarks>` are optional.
+- **Commands**:
+  - Add a `<seealso>` for each command that the command method sends.
+  - If the command method sends multiple commands, describe their combined behavior in the summary.
+  - Do not duplicate information from the linked Valkey command reference.
+- **Parameters and return values**:
+  - Describe what each parameter represents in the context of the command.
+  - Describe what the command method returns when the key does not exist (e.g. `ValkeyValue.Null`),
+    and other special values (e.g. an empty array if no member matches).
+- **Examples**:
+  - Make each example self-contained. Include the setup that the reader needs to know the return value,
+    such as the keys that the example reads (e.g. call `SetAsync` before `GetAsync`).
+  - Follow the code format and style conventions of this project.
+  - For command methods with notable edge cases, include multiple `<example>` blocks.
+  - Use descriptive variable names, not generic names like `result`.
+  - Annotate the return value with an inline comment:
+    - strings: `// "value"`
+    - numbers: `// 0`
+    - lists/arrays: `// ["value1", "value2"]`
+    - dictionaries: `// {key1: "value1", key2: "value2"}`
+    - sets: `// {"value1", "value2"}`
+  - If the return value is unknown (e.g. latency or server time) or difficult to set up, use
+    `Console.WriteLine` to show how to use it. For example,
+    `Console.WriteLine($"Received response after {latency.TotalSeconds} seconds")`.
+  - Keep examples short. Use `var`, collection expressions (`["a", "b"]`) and other modern C# features.
+- **Remarks**: common cases are:
+  - Version requirements: the minimum Valkey version (e.g. `Since Valkey 6.2.0.`).
+  - Cluster mode behavior: when a multi-key command is not atomic across hash slots.
+  - Slot constraints: when keys must be in the same hash slot
+    (e.g. `When in cluster mode, both key and newKey must map to the same hash slot.`).
+  - Compression incompatibility: when a command method is not supported with compression, include this block:
 
-2. `<seealso>` — Required. One or more occurrences.
-   - Link to the corresponding Valkey command documentation.
-   - Format: `<seealso href="https://valkey.io/commands/{command}/">Valkey commands – {COMMAND}</seealso>`
-   - If a method maps to multiple Valkey commands, include a `<seealso>` for each.
-
-3. `<typeparam>` — Required for each type parameter. Zero or more occurrences.
-   - Document every type parameter of a generic method.
-   - Describe what the type parameter represents.
-
-4. `<param>` — Required for each parameter. One occurrence per parameter.
-   - Document every parameter, including those with default values.
-   - Do not restate default values already visible in the method signature.
-   - Be specific about what the parameter represents in the context of the Valkey command.
-
-5. `<returns>` — Required unless the method returns `void` or `Task`. Zero or one occurrences.
-   - Clearly describe the return value and its type.
-   - Document the behavior when the key does not exist (e.g., returns `ValkeyValue.Null`).
-
-6. `<exception>` — Optional. Zero or more occurrences.
-   - Document exceptions that callers should be aware of.
-   - Use `<exception cref="...">` with a description of when the exception is thrown.
-   - Start the description with "Thrown if".
-
-7. `<example>` / `<code>` — Required. One or more occurrences.
-   - Examples should be **self-contained**: they should include any setup needed to determine the
-     expected return value from the example alone; this should include populating any relevant keys
-     first (e.g., call `SetAsync` before `GetAsync`).
-   - Examples should follow code format and style conventions from this project.
-   - For methods with notable edge cases, include multiple `<example>` blocks.
-   - Use descriptive variable names; avoid generic names like `result`.
-   - **Expected return**: annotate the returned value with an inline comment:
-     - strings: `// "value"`
-     - numbers: `// 0`
-     - lists/arrays: `// ["value1", "value2"]`
-     - dictionaries: `// {key1: "value1", key2: "value2"}`
-     - sets: `// {"value1", "value2"}`
-   - **When the return value cannot be determined** (e.g., latency, server time) or is
-     impractical to set up, use `Console.WriteLine` to show how it would be consumed —
-     for example, `Console.WriteLine($"Received response after {latency.TotalSeconds} seconds")`.
-   - **Be concise**: use `var`, collection expressions (`["a", "b"]`), and other modern
-     C# features to keep examples short without sacrificing clarity.
-
-8. `<remarks>` — Optional. Zero or one occurrences.
-   - Use `<para>` blocks to separate remarks.
-   - Common cases:
-     - Version requirements: minimum Valkey version (e.g., `Since Valkey 6.2.0.`).
-     - Cluster mode behavior: when a multi-key command has non-atomic behavior across hash slots.
-     - Slot constraints: when keys must reside in the same hash slot
-       (e.g., `When in cluster mode, both key and newKey must map to the same hash slot.`).
-     - Compression incompatibility: when a command is not supported with compression, include this block:
-
-       ```xml
-       <para>
-       Not supported when compression is enabled.
-       See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
-       </para>
-       ```
-
-### Inheritdoc
-
-`<inheritdoc>` should be used to avoid duplicating documentation across related methods.
-
-#### Prefer Explicit References
-
-Always prefer explicit `<inheritdoc cref="..."/>` over bare `<inheritdoc/>`:
-
-```csharp
-/// <inheritdoc cref="IHashBaseCommands.HashGetAsync(ValkeyKey, ValkeyValue)"/>
-public async Task<ValkeyValue> HashGetAsync(ValkeyKey key, ValkeyValue hashField) { ... }
-```
-
-Explicit `cref` improves resolution and makes the inheritance target unambiguous when a type
-implements multiple interfaces with similarly-named members.
-
-#### Use Path Filter Syntax
-
-A `path` attribute can be used to restricts which tags are inherited. Its value is an XPath expression
-evaluated against the referenced method's XML doc. To avoid complex path expressions, the codebase
-tends to use the following two patterns:
-
-- **Inherit a single tag**: `path="/summary"` inherits only `<summary>`; every other tag is
-  redocumented inline.
-- **Inherit everything except one or more tags**: `path="/*[not(self::returns)]"` inherits
-  every top-level tag except `<returns>`. Extend the predicate with `and` to exclude more
-  tags, e.g. `path="/*[not(self::returns) and not(self::remarks)]"`.
+    ```xml
+    <para>
+    Not supported when compression is enabled.
+    See <see href="https://glide.valkey.io/concepts/client-features/compression/">Valkey GLIDE – Data Compression</see>.
+    </para>
+    ```
 
 ### StackExchange.Redis Compatibility
 
-Whenever a StackExchange.Redis compatibility-layer method accepts a `CommandFlags` parameter,
+Whenever a StackExchange.Redis command method accepts a `CommandFlags` parameter,
 the following tags are **always** present inline:
 
 - `<param name="flags">Command flags (currently not supported by GLIDE).</param>`
 - `<exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>`
 
-## Examples
+### Examples
 
-### Valkey GLIDE Command Methods
+#### Valkey GLIDE Command Methods
 
 Basic command method:
 
@@ -177,7 +165,7 @@ Basic command method:
 Task<ValkeyValue[]> GetAsync(IEnumerable<ValkeyKey> keys);
 ```
 
-Command method overload with `inheritdoc`
+Command method overload with `inheritdoc`:
 
 ```csharp
 /// <inheritdoc cref="StreamReadGroupAsync(StreamPosition, ValkeyValue, ValkeyValue)" path="/*[not(self::returns)]"/>
@@ -186,18 +174,10 @@ Command method overload with `inheritdoc`
 Task<StreamEntry[]> StreamReadGroupAsync(StreamPosition position, ValkeyValue groupName, ValkeyValue consumerName, StreamReadGroupOptions options);
 ```
 
-### StackExchange.Redis Command Methods
+#### StackExchange.Redis Command Methods
 
-Where possible, use `<inheritdoc>` to avoid duplication:
-
-```csharp
-/// <inheritdoc cref="IBaseClient.GetAsync(ValkeyKey)"/>
-/// <param name="flags">Command flags (currently not supported by GLIDE).</param>
-/// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
-Task<ValkeyValue> StringGetAsync(ValkeyKey key, CommandFlags flags = CommandFlags.None);
-```
-
-When the StackExchange.Redis method has some elements that differ from the shared method, use `path` filtering to exclude inherited params and redocument them:
+When the StackExchange.Redis command method has some elements that differ from the shared command method,
+use `path` filtering to exclude inherited params and redocument them:
 
 ```csharp
 /// <inheritdoc cref="IBaseClient.SetAsync(ValkeyKey, ValkeyValue, SetOptions)" path="/summary"/>
@@ -226,3 +206,97 @@ type substitutions:
 /// <exception cref="NotImplementedException">Thrown if <paramref name="flags"/> is not <see cref="CommandFlags.None"/>.</exception>
 Task<ValkeyValue> StringGetAsync(ValkeyKey key, CommandFlags flags = CommandFlags.None);
 ```
+
+## Options
+
+This section covers documentation specific to [options](options.md) and their members.
+
+### Template
+
+Option documentation template:
+
+```xml
+/// <summary>...</summary>
+/// <seealso href="https://valkey.io/commands/{command}/">Valkey commands – {COMMAND}</seealso>
+```
+
+Option member documentation template:
+
+```xml
+/// <summary>... (<c>{KEYWORD} {arguments}</c>).</summary>
+/// <param name="...">...</param>
+/// <exception cref="...">Thrown if...</exception>
+```
+
+Option `ToArgs` method template (for other types, use `Converts this {type} to command arguments.`):
+
+```csharp
+/// <summary>
+/// Converts these options to command arguments.
+/// </summary>
+internal GlideString[] ToArgs()
+```
+
+Enum extension members template:
+
+```csharp
+/// <param name="{name}">The {description} to convert.</param>
+extension({Enum} {name})
+{
+    /// <summary>
+    /// Converts the given server response to the corresponding <see cref="{Enum}"/>.
+    /// </summary>
+    /// <param name="value">The value to parse.</param>
+    /// <exception cref="RequestException">Thrown if <paramref name="value"/> is not a valid <see cref="{Enum}"/>.</exception>
+    internal static {Enum} Parse(string value)
+
+    /// <summary>
+    /// Converts the given <see cref="{Enum}"/> to the corresponding command arguments.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="{name}"/> is not a supported <see cref="{Enum}"/> value.</exception>
+    internal GlideString[] ToArgs()
+}
+```
+
+### Content
+
+Guidelines for option documentation content, in addition to [Tags](#tags):
+
+- **Required tags**: a `<summary>` for the option and each member, a `<seealso>` for the option, and a
+  `<param>` for each parameter of constructors, operators and methods. `<exception>` is optional.
+- **Commands**: add a `<seealso>` to the option for each command that uses it. Do not add `<seealso>` to
+  members of the option.
+- **Members**: in the summary of each property and enum member, include the command keyword and command
+  arguments that the value sets.
+- **Special values**: describe special values, such as `Ft.LoadNone` (empty) and `Ft.LoadAll` (`null`).
+
+### Examples
+
+Option (from `Ft.SearchSortBy`):
+
+```csharp
+/// <summary>
+/// Sort options for results from a search operation.
+/// </summary>
+/// <seealso href="https://valkey.io/commands/ft.search/">Valkey commands – FT.SEARCH</seealso>
+public sealed class SearchSortBy
+{
+    /// <summary>
+    /// The field name to sort by (<c>field</c>).
+    /// </summary>
+    public required ValkeyValue Field { get; init; }
+
+    /// <summary>
+    /// The sort direction (<c>ASC</c>/<c>DESC</c>).
+    /// Defaults to <see cref="SortOrder.Default"/>.
+    /// </summary>
+    public SortOrder Order { get; init; } = SortOrder.Default;
+
+    /// <summary>
+    /// Whether to include the sort key value in each result (<c>WITHSORTKEYS</c>).
+    /// </summary>
+    public bool WithSortKeys { get; init; }
+}
+```
+
+For an example of enum extension members, see [Enum Extensions](options.md#enum-extensions).

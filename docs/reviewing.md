@@ -7,16 +7,16 @@
 
 When a maintainer picks up your pull request for review, they evaluate it against several criteria:
 
-| Area                                     | What's checked                                                                                             | Reference                                                               |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **Code quality**                         | Readability, structure, naming conventions, and adherence to the project's coding style                    |                                                                         |
-| **Test coverage**                        | New or changed functionality has corresponding tests that pass                                             | [coverage.md](coverage.md)                                              |
-| **Documentation**                        | All public and protected members have XML doc comments (`CS1591` produces zero warnings)                   | [documentation.md](documentation.md)                                    |
-| **API compatibility**                    | Public API surface maintains compatibility with StackExchange.Redis (target version 2.8.58) where possible |                                                                         |
-| **Guidelines**                           | Changes follow the developer guidelines, e.g. for structure and option types                               | [guidelines.md](guidelines.md)                                          |
-| **Contributor and developer guidelines** | Adherence to developer and contributor guidelines                                                          | [DEVELOPER.md](../DEVELOPER.md) / [CONTRIBUTING.md](../CONTRIBUTING.md) |
-| **Pull request title**                   | The type and any `!` match the change, since the title becomes the release notes entry                     |                                                                         |
-| **CI status**                            | All automated checks (build, lint, tests) are passing                                                      |                                                                         |
+| Area                                     | What's checked                                                                                             | Reference                                                         |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **Code quality**                         | Readability, structure, naming conventions, and adherence to the project's coding style                    |                                                                   |
+| **Test coverage**                        | New or changed functionality has corresponding tests that pass                                             | [coverage.md](coverage.md)                                        |
+| **Documentation**                        | All public and protected members have XML doc comments (`CS1591` produces zero warnings)                   | [documentation.md](documentation.md)                              |
+| **API compatibility**                    | Public API surface maintains compatibility with StackExchange.Redis (target version 2.8.58) where possible |                                                                   |
+| **Guidelines**                           | Changes follow the developer guidelines, e.g. for structure and options                                    | [developer.md](developer.md#guidelines)                           |
+| **Contributor and developer guidelines** | Adherence to developer and contributor guidelines                                                          | [developer.md](developer.md) / [contributing.md](contributing.md) |
+| **Pull request title**                   | The type and any `!` match the change, since the title becomes the release notes entry                     |                                                                   |
+| **CI status**                            | All automated checks (build, lint, tests) are passing                                                      |                                                                   |
 
 Maintainers may request changes, ask clarifying questions, or suggest alternative approaches. This is a normal part of the process — it's collaborative, not adversarial.
 
@@ -73,5 +73,5 @@ Release notes are drafted from pull request titles by a workflow shared with val
 ## Related Resources
 
 - [Pull Request Template](../.github/pull_request_template.md)
-- [Contributing Guide](../CONTRIBUTING.md)
-- [Developer Guide](../DEVELOPER.md)
+- [Contributing Guide](contributing.md)
+- [Developer Guide](developer.md)

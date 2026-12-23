@@ -5,4 +5,5 @@
 
 dev/conf/check-todos-ignore
 dev/scripts/check_todos.py
-DEVELOPER.md
+docs/developer.md
+docs/todos.md

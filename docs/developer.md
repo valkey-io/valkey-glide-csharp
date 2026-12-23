@@ -1,6 +1,6 @@
 # Developer Guide
 
-This document describes how to set up your development environment to build and test the Valkey GLIDE C# wrapper.
+This document is the central guide for developers who work on the Valkey GLIDE C# client. It describes how to set up your development environment, build and test the client, and find the process documents and engineering guidelines.
 
 ## Development Overview
 
@@ -8,7 +8,7 @@ The Valkey GLIDE C# client is released and available for use. Contributions and 
 
 The C# client contains the following parts:
 
-1. Rust part of the C# client located in `rust/src`; it communicates with [GLIDE core rust library](./valkey-glide/glide-core/README.md).
+1. Rust part of the C# client located in `rust/src`; it communicates with [GLIDE core rust library](../valkey-glide/glide-core/README.md).
 2. C# part of the client located in `sources`; it translates Rust async API into .NET async API.
 3. Tests for the C# client located in `tests` directory.
 
@@ -26,7 +26,7 @@ Valkey GLIDE C# dependencies:
 - [Valkey](https://valkey.io/)
 - [WSL](https://learn.microsoft.com/en-us/windows/wsl/install) (Windows only)
 
-Dependencies for building the [GLIDE core](./valkey-glide/glide-core/README.md):
+Dependencies for building the [GLIDE core](../valkey-glide/glide-core/README.md):
 
 - [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild) (GNU Linux only)
 - [cmake](https://cmake.org/)
@@ -232,7 +232,7 @@ task lint:rust      # Run Rust linter
 task lint:yaml      # Run YAML linter
 ```
 
-C# style and analysis rules are defined in the repository [`.editorconfig`](.editorconfig).
+C# style and analysis rules are defined in the repository [`.editorconfig`](../.editorconfig).
 
 ### Tests
 
@@ -298,7 +298,7 @@ check by design.
 
 This project includes support for measuring line and branch coverage,
 including a coverage baseline and checks to ensure coverage does not decrease.
-See [docs/coverage.md](docs/coverage.md) for more details.
+See [docs/coverage.md](coverage.md) for more details.
 
 ```bash
 # Run tests with coverage.
@@ -316,7 +316,7 @@ task coverage:clean   # Remove coverage results and reports
 
 #### IAM Authentication Tests
 
-To run [IAM authentication tests](tests/Valkey.Glide.IntegrationTests/IamAuthTests.cs) locally, set the following environment variables:
+To run [IAM authentication tests](../tests/Valkey.Glide.IntegrationTests/IamAuthTests.cs) locally, set the following environment variables:
 
 ```bash
 export AWS_ACCESS_KEY_ID=test_access_key
@@ -332,7 +332,7 @@ IAM auth requires TLS, so these tests run against the TLS-enabled fixture (`TlsS
 
 #### DNS Tests
 
-To run [DNS tests](tests/Valkey.Glide.IntegrationTests/DnsTests.cs) locally:
+To run [DNS tests](../tests/Valkey.Glide.IntegrationTests/DnsTests.cs) locally:
 
 1. Add the following entries to your hosts file:
    - Linux/macOS: `/etc/hosts`
@@ -356,7 +356,31 @@ If the environment variable is not set, DNS tests will be skipped.
 ## Documentation
 
 - [Valkey GLIDE](<https://glide.valkey.io/getting-started/quickstart/?lang=c%23>) – Official Valkey GLIDE documentation for users, including quick start guides, tutorials, and how-to guides.
-- [Guidelines](docs/guidelines.md) – Guidelines for developers, including documentation, structure, and option types.
+- [Contributing](contributing.md) – How to report issues and contribute changes.
+
+## Guidelines
+
+Process:
+
+- [Commits](commits.md) – Requirements for commit messages, signoffs, and pull request titles.
+- [GitHub Labels](github-labels.md) – Label scheme for issues and pull requests.
+- [Reviewing and Merging Pull Requests](reviewing.md) – How pull requests are reviewed, merged, or
+  closed.
+
+Engineering:
+
+- [API](api.md) – General principles for designing the public API.
+- [Architecture](architecture.md) – How command methods send commands through the client to glide-core and back.
+- [CI/CD Test Matrices](ci-cd.md) – How CI/CD test matrices and profiles are configured.
+- [Code Coverage](coverage.md) – How to collect, report, and update test coverage baselines.
+- [Commands](commands.md) – Guidelines for adding or updating supported commands.
+- [Documentation](documentation.md) – Guidelines for writing and editing documentation.
+- [Glossary](glossary.md) – Definitions of terms to use throughout the codebase.
+- [Options](options.md) – Guidelines for adding or updating options.
+- [StackExchange.Redis Compatibility](stack-exchange.md) – Known differences from StackExchange.Redis.
+- [Structure](structure.md) – Guidelines for organizing code.
+- [Time](time.md) – Guidelines for durations and points in time.
+- [TODOs](todos.md) – Format and checks for TODO comments.
 
 ## Benchmarking
 
@@ -367,11 +391,3 @@ Refer to the [resp-bench README](https://github.com/ikolomi/resp-bench/blob/main
 ## Community and Feedback
 
 We encourage you to join our community to support, share feedback, and ask questions. You can approach us for anything on our Valkey Slack: [Join Valkey Slack](https://valkey.io/slack/).
-
-## References
-
-Quick links to important project documentation:
-
-- [Reviewing Pull Requests](docs/reviewing.md) – How pull requests are reviewed and merged.
-- [Guidelines](docs/guidelines.md) – Guidelines for coverage, documentation, option types, StackExchange.Redis compatibility, and structure.
-- [Contributing Guidelines](CONTRIBUTING.md) – Introduction to the contribution process.

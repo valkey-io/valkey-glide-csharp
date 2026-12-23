@@ -1,0 +1,193 @@
+# Command Methods
+
+A command method is a public method that sends a command to the server, or adds it to a
+batch. Command methods include the methods of Valkey GLIDE clients, StackExchange.Redis compatibility interfaces,
+batches and server modules.
+
+This document gives guidelines for developers who add or change command methods. See
+[Architecture](architecture.md) for how a command method flows to the server and back, and
+[Documentation](documentation.md#command-methods) for how to document command methods.
+
+Some existing command methods do not follow these guidelines (see [Known Exceptions](#known-exceptions)).
+Follow these guidelines in new command methods. Do not copy the exceptions.
+
+## Signatures
+
+### Variants Instead of Optional Parameters
+
+Declare one command method for each set of parameters (a variant), rather than one command method with optional parameters.
+Each variant contains only the parameters that it uses.
+
+- Do not give parameters default values. Optional parameters make it difficult to add parameters later
+  without making calls ambiguous, and they hide which command arguments the client sends.
+- Declare the variant with the fewest parameters first.
+- Each variant adds parameters to the end of a shorter variant. For example:
+
+  ```csharp
+  Task<StreamEntry[]> StreamRangeAsync(ValkeyKey key);
+  Task<StreamEntry[]> StreamRangeAsync(ValkeyKey key, StreamRangeOptions options);
+  ```
+
+- If a command needs an argument, the parameter for that argument is in every variant. For
+  example, `StreamTrimAsync(ValkeyKey key, StreamTrimOptions options)` has no variant without options.
+- If a modifier changes the return type, declare a command method with a different name, not a variant. For
+  example, `SetIsMemberIfExistsAsync` returns `bool?`, and `SortedSetRangeWithScoresAsync` returns
+  scores.
+
+Exceptions:
+
+- `CancellationToken cancellationToken = default` is the last parameter, by .NET convention.
+- StackExchange.Redis compatibility command methods keep the default values of StackExchange.Redis (see
+  [StackExchange.Redis Compatibility](#stackexchangeredis-compatibility)).
+
+[`IBaseClient.StreamCommands.cs`](../sources/Valkey.Glide/Client/IBaseClient.StreamCommands.cs) is a
+good reference for variants.
+
+### Options
+
+Use an [option](options.md) to contain the variability of a command method.
+
+- Use a parameter for each required (positional) command argument, such as a key or a value.
+- Use an option for optional modifiers of the command, such as conditions, expiry or limits.
+- An option parameter is not nullable. To let callers omit the option, declare a variant without it.
+- Put the option after the other parameters. If a command method takes more than one option, put the main option
+  first. For example, `Ft.AggregateAsync(..., AggregateOptions options, CursorOptions cursorOptions)`.
+- If callers often use only one part of an option, you can add a shortcut variant that takes that part.
+  The shortcut creates the full option and calls the full variant. For example:
+
+  ```csharp
+  Task<bool> SetAsync(ValkeyKey key, ValkeyValue value, SetCondition condition);   // new SetOptions { Condition = condition }
+  Task<bool> SetAsync(ValkeyKey key, ValkeyValue value, SetOptions options);
+  ```
+
+### Single and Multiple Values
+
+When a command accepts one or more keys, fields or values, declare a variant for one value and a
+variant for many values.
+
+- Use `T` for one value and `IEnumerable<T>` for many values. Do not use arrays or `params`.
+- Use a singular parameter name for one value and a plural name for many values (`key` and `keys`,
+  `hashField` and `hashFields`).
+- Declare the variant for one value first.
+- Use `IEnumerable<KeyValuePair<K, V>>` for pairs, and `IDictionary<K, V>` for maps such as members with
+  scores.
+- The return type can be different for each variant. For example, `DeleteAsync(ValkeyKey key)` returns
+  `Task<bool>` and `DeleteAsync(IEnumerable<ValkeyKey> keys)` returns the key count as
+  `Task<long>`.
+
+### Cluster Routing
+
+- Declare a separate variant with a `Route route` parameter. Do not use `Route? route = null`.
+- `Route` is the last parameter, after any option.
+- A variant with `Route` returns `ClusterValue<T>`.
+
+## Naming
+
+- Command methods for clients and server modules end in `Async`. Command methods for batches do not end in `Async`.
+- Use the name of the existing command group as a prefix (`Hash`, `List`, `Set`, `SortedSet`, `Stream`,
+  `Geo`). For example, `HashGetDeleteAsync`.
+- Use complete words, not command abbreviations. For example, `BackgroundSaveAsync` for `BGSAVE`.
+- Server module command methods use the name of the command, without the module prefix. For example,
+  `Ft.SearchAsync` for `FT.SEARCH`, and `GlideJson.ArrAppendAsync` for `JSON.ARRAPPEND`.
+- Name the parameters as the [Valkey command reference](https://valkey.io/commands/) names the
+  arguments, where possible.
+
+## Return Types
+
+- If the command replies `OK` and cannot fail a condition, return `Task`.
+- If a condition can stop the command, return `Task<bool>`. For example,
+  `SetAsync(ValkeyKey key, ValkeyValue value, SetCondition condition)`.
+- Use a nullable type when the reply can be empty. For example, `Task<ValkeyKey?>` for `RandomKeyAsync`.
+- Use a public result type for structured replies, rather than an `object[]` or a map. For example,
+  `HashExpireResult` and `Ft.SearchResult`.
+- Use arrays (`T[]`) for lists of values.
+
+## StackExchange.Redis Compatibility
+
+StackExchange.Redis compatibility command methods are on `IDatabaseAsync`, `IServer` and the related interfaces in
+[`Abstract/`](../sources/Valkey.Glide/Abstract/). Their signatures must match
+[StackExchange.Redis](https://github.com/StackExchange/StackExchange.Redis) v2.8.58. The API compatibility
+workflow compares the public API with StackExchange.Redis for each pull request.
+
+- Keep the names, parameter order, default values and return types of StackExchange.Redis.
+- Replace `Redis*` types with the equivalent `Valkey*` types. For example, use `ValkeyKey` for `RedisKey`.
+- Use `IEnumerable<T>` for collections, where StackExchange.Redis uses arrays.
+- Put command methods that only StackExchange.Redis has in the `IDatabaseAsync.{Group}Commands.cs` partial.
+  Put command methods that have the same signature in both APIs in the shared `I{Group}BaseCommands` interface.
+  Put Valkey GLIDE command methods in `IBaseClient`.
+- Implement a compatibility command method by calling the Valkey GLIDE command method and converting the result. Do not
+  call a command builder directly. For example, `HashGetAllAsync` calls `HashGetAsync(key)` and converts
+  the dictionary to `HashEntry[]`.
+- Each compatibility command method sends exactly one command. Batches inherit the compatibility command methods,
+  so convert the result only after the command completes.
+- Put conversions from StackExchange.Redis types to options next to the StackExchange.Redis type, as
+  extension members. For example, `ExpireWhen.ToExpireCondition()`. Do not write a second conversion.
+- If Valkey GLIDE does not support a value or feature, throw `NotImplementedException`.
+- Document each difference from StackExchange.Redis in a `<remarks>` tag, and in
+  [StackExchange.Redis Compatibility](stack-exchange.md).
+
+### Command Flags
+
+Valkey GLIDE does not support command flags.
+
+- `CommandFlags flags` is the last parameter of every compatibility command method that has it in
+  StackExchange.Redis.
+- Use `CommandFlags flags = CommandFlags.None` by default. If a shared interface already declares the
+  command method without `flags`, `flags` has no default value, so that calls without flags are not ambiguous.
+  For example:
+
+  ```csharp
+  Task<ValkeyValue> HashGetAsync(ValkeyKey key, ValkeyValue hashField);                       // IHashBaseCommands
+  Task<ValkeyValue> HashGetAsync(ValkeyKey key, ValkeyValue hashField, CommandFlags flags);   // IDatabaseAsync
+  ```
+
+- Call `GuardClauses.ThrowIfCommandFlags(flags)` first in the implementation. It throws
+  `NotImplementedException` for any value other than `CommandFlags.None`.
+- Document `flags` and the exception as [Documentation](documentation.md#stackexchangeredis-compatibility)
+  describes.
+- Add a test for each command method to
+  [`CommandFlagsTests.cs`](../tests/Valkey.Glide.IntegrationTests/StackExchange/CommandFlagsTests.cs).
+
+## Batches
+
+Each client command method has a batch command method with the same parameters and variants.
+
+- Declare the batch command method in the internal `IBatch{Group}Commands` interface. Its name is the name of the
+  client command method without `Async`, and it returns `IBatch`.
+- Implement the command method in `BaseBatch<T>` as a public method that returns `T`, so that callers can chain
+  command methods. Implement the interface method explicitly.
+- Use the same options as the client command method.
+
+## Known Exceptions
+
+These existing command methods do not follow the guidelines. Fix them only in a pull request for that purpose.
+
+- Optional parameters, instead of variants, in older command groups: sorted set (`Aggregate`, `Order`,
+  `timeout`), geospatial, bitmap, `ExpireAsync`, `HashExpireAsync`, `CopyAsync` and `IncrementAsync`.
+- Nullable options with default values: `RestoreAsync`, `ScanAsync`, `SetScanAsync` and `SortedSetScanAsync`.
+- `GlideJson.ArrPopAsync(..., long index = -1)` has an optional parameter.
+- `ConfigGetAsync(ValkeyValue pattern = default)` on cluster clients has an optional parameter.
+- `SortAsync(ValkeyKey key, SortOptions? options)` has a nullable option, to prevent ambiguity with the
+  shared `SortAsync`.
+- The blocking list pop command methods declare the variant for many keys first.
+- Some `BaseBatch` command methods end in `Async` (see issue #538).
+- Some command methods return `ISet<T>`, `ICollection<T>` or `IDictionary<K, V>`, rather than arrays.
+- Cluster command methods without `Route` return either `Dictionary<string, T>` or `ClusterValue<T>`.
+
+## Adding a New Command Method
+
+When adding or changing a command method, check that the pull request:
+
+- Follows the command method flow in [Architecture](architecture.md): a command builder in `Request.*.cs`, options
+  that convert themselves to command arguments, and a response converter.
+- Follows the [Options](options.md) guidelines for converting arguments, parsing responses, and validation.
+- Reuses existing argument builders, converters and enum extensions (e.g. in `Request.cs`), rather than adding new ones.
+- Documents all public members (see [Documentation](documentation.md)).
+- Adds unit tests for the command arguments and response conversion, and integration tests for the command method,
+  including any server module tests.
+- Removes code that is no longer used, such as helpers replaced by shared ones.
+- References an open GitHub issue in every new TODO. `task check:todos` checks this.
+- Keeps unrelated changes out of the pull request (see [Keep Pull Requests Focused](reviewing.md#keep-pull-requests-focused)).
+- Describes any behavior changes in the pull request description. This includes refactoring or cleanup changes
+  that should not change behavior. For example, changes to the order of command arguments, or to the exceptions
+  that a response converter throws.

@@ -3,10 +3,8 @@
 This document contains information and instructions that are specific for agentic tools.
 Generic information for developers and contributors can be found in the corresponding guides:
 
-- [`DEVELOPER.md`](DEVELOPER.md) provides instructions for development work,
-including setup, building, testing, formatting, linting, and checks.
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) provides instruction for contributing to this project,
-including commit requirements like DCO signoff and conventional commits.
+- [`developer.md`](docs/developer.md) provides instructions for development work.
+- [`contributing.md`](docs/contributing.md) provides instruction for contributing to this project.
 
 ## Repository Overview
 
@@ -34,8 +32,9 @@ including commit requirements like DCO signoff and conventional commits.
   in the public API surface whenever possible.
 - Documentation: all public and protected members need XML doc comments (`CS1591` should
   produce zero warnings). Follow [`docs/documentation.md`](docs/documentation.md).
-- Guidelines: follow the developer guidelines in [`docs/guidelines.md`](docs/guidelines.md)
-  (coverage, documentation, option types, StackExchange.Redis compatibility, and structure).
+- Guidelines: follow the engineering guidelines in [`docs/developer.md`](docs/developer.md#guidelines)
+  (API, architecture, CI/CD, commands, coverage, documentation, glossary, options,
+  StackExchange.Redis compatibility, structure, time, and TODOs).
 
 ## Project Structure (Essential)
 
@@ -56,15 +55,15 @@ including commit requirements like DCO signoff and conventional commits.
 
 ## Quality Gates (Agent Checklist)
 
-Run each via `task` (see [DEVELOPER.md](DEVELOPER.md) for the commands):
+Run each via `task` (see [`docs/developer.md`](docs/developer.md) for the commands):
 
-- [ ] [Build](DEVELOPER.md#build)
-- [ ] [Format](DEVELOPER.md#format)
-- [ ] [Lint](DEVELOPER.md#lint)
-- [ ] [Checks](DEVELOPER.md#checks) pass.
-- [ ] [Unit and integration tests](DEVELOPER.md#tests) pass. Use filters to scope to relevant tests only.
+- [ ] [Build](docs/developer.md#build)
+- [ ] [Format](docs/developer.md#format)
+- [ ] [Lint](docs/developer.md#lint)
+- [ ] [Checks](docs/developer.md#checks) pass.
+- [ ] [Unit and integration tests](docs/developer.md#tests) pass. Use filters to scope to relevant tests only.
 - [ ] Public API changes respect StackExchange.Redis compatibility.
-- [ ] All commits include DCO signoff (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+- [ ] All commits include DCO signoff (see [`docs/commits.md`](docs/commits.md)).
 
 ## Quick Facts for Reasoners
 
