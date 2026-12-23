@@ -368,14 +368,22 @@ public class ClientSideCacheTests(ServerFixture fixture) : IClassFixture<ServerF
         Assert.Equal(0, await cacheClient.GetCacheEntryCountAsync());
 
         // Verify that key is cached on get.
-        _ = await cacheClient.GetAsync(key);
-        Assert.Equal(1, await cacheClient.GetCacheEntryCountAsync());
+        // In cluster mode, the key's replica sends its own, later invalidation of
+        // the client's write, which cancels or evicts a fill that started before it.
+        // See `fast_path_connection` in valkey-glide/glide-core/redis-rs/redis/src/cluster_async/mod.rs.
+        await Polling.WaitForAsync(
+            async () =>
+            {
+                _ = await cacheClient.GetAsync(key);
+                return await cacheClient.GetCacheEntryCountAsync() == 1;
+            },
+            "Cache entry should be added");
 
         // Verify that key is uncached on update.
         await noCacheClient.SetAsync(key, "updated");
         await Polling.WaitForAsync(
             async () => await cacheClient.GetCacheEntryCountAsync() == 0,
-            "Cache entry should be invalidated by server notification");
+            "Cache entry should be invalidated");
     }
 
     #endregion
