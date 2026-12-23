@@ -4,10 +4,21 @@ This document defines guidelines for documentation in the Valkey GLIDE C# client
 
 ## General
 
-### XML Documentation Requirements
+### Requirements
 
-- All public and protected members must have XML documentation comments.
-- The compiler must produce zero XML documentation warnings (`CS1591`).
+The following rules are enforced as errors by the compiler and analyzers configured in
+[`.editorconfig`](../.editorconfig). Test projects are exempt from some documentation requirements:
+
+- [CS1591](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/cs1591): All publicly visible types and members must be documented.
+- [RCS1139](https://josefpihrt.github.io/docs/roslynator/analyzers/RCS1139): All documentation comments must have a `<summary>` element.
+- [RCS1140](https://josefpihrt.github.io/docs/roslynator/analyzers/RCS1140): All exceptions thrown by a member must be documented with `<exception>`.
+- [RCS1141](https://josefpihrt.github.io/docs/roslynator/analyzers/RCS1141): All parameters must have a `<param>` element.
+- [RCS1142](https://josefpihrt.github.io/docs/roslynator/analyzers/RCS1142): All type parameters must have a `<typeparam>` element.
+- [RCS1228](https://josefpihrt.github.io/docs/roslynator/analyzers/RCS1228): Documentation comments must not contain empty elements.
+- [RCS1232](https://josefpihrt.github.io/docs/roslynator/analyzers/RCS1232): `<param>` and `<typeparam>` elements must be in the same order as the parameters.
+- [RCS1247](https://josefpihrt.github.io/docs/roslynator/analyzers/RCS1247): Documentation comment tags must be valid.
+- [RCS1263](https://josefpihrt.github.io/docs/roslynator/analyzers/RCS1263): Parameter and type parameter names in documentation comments must exist.
+- [SA1611](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1611.md): All parameters must be documented.
 
 ### Language and Tone
 

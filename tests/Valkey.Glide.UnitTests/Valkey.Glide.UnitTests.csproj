@@ -35,7 +35,7 @@
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!--Disable AD0001: see https://github.com/xunit/xunit/issues/3474-->
-    <NoWarn>$(NoWarn);CS1591;CS1573;CS1587;AD0001</NoWarn>
+    <NoWarn>$(NoWarn);CS1591;AD0001</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

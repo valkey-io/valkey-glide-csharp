@@ -237,4 +237,3 @@ public sealed class LuaScript
         return extractor(parameters, keyPrefix);
     }
 }
-///
