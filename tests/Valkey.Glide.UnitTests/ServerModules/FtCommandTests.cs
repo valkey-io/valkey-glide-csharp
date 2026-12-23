@@ -648,7 +648,7 @@ public class FtCommandTests
                 [(GlideString)"flag"] = true,
                 [(GlideString)"missing"] = null,
             }
-                .ToDictionary(kvp => kvp.Key, kvp => kvp.Value!),
+                .ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
         ];
 
         var row = Request.FtAggregate("idx", "*").Converter(rows)[0];

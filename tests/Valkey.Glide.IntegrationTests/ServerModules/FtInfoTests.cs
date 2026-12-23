@@ -91,9 +91,9 @@ public class FtInfoTests(TestConfiguration config)
         Assert.True(info.RecentMutationsQueueDelay >= TimeSpan.Zero);
         _ = Assert.IsType<Ft.InfoState>(info.State);
 
-        Assert.Equal((ValkeyValue)",.<>{}[]\"':;!@#$%^&*()-+=~/\\|?", info.Punctuation);
-        Assert.Equal(new ValkeyValue[] { "the", "a" }, info.StopWords);
-        Assert.True(info.WithOffsets!);
+        Assert.Equal(",.<>{}[]\"':;!@#$%^&*()-+=~/\\|?", info.Punctuation);
+        Assert.Equal(["the", "a"], info.StopWords!);
+        Assert.True(info.WithOffsets);
         Assert.Equal(4L, info.MinStemSize);
     }
 

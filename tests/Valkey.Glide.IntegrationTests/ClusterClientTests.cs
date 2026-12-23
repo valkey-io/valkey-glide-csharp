@@ -257,11 +257,9 @@ public class ClusterClientTests(TestConfiguration config)
         ClusterValue<ValkeyValue> result = await client.EchoAsync(binaryData, AllNodes);
 
         Assert.True(result.HasMultiData);
-        foreach (ValkeyValue ev in result.MultiValue.Values)
+        foreach (var ev in result.MultiValue.Values)
         {
-            string echo = ev!.ToString();
-            byte[] bytes = Encoding.ASCII.GetBytes(echo);
-            Assert.Equal(binaryData, bytes);
+            Assert.Equal(binaryData, Encoding.ASCII.GetBytes(ev.ToString()));
         }
     }
 
