@@ -603,7 +603,7 @@ public readonly struct ValkeyValue : IEquatable<ValkeyValue>, IComparable<Valkey
 
                 try
                 {
-                    return Format.GetString(span);
+                    return Encoding.UTF8.GetString(span);
                 }
                 catch
                 {
@@ -1130,77 +1130,14 @@ public readonly struct ValkeyValue : IEquatable<ValkeyValue>, IComparable<Valkey
     #endregion
     #region Internal Methods
 
-    internal static unsafe bool Equals(byte[]? x, byte[]? y)
-    {
-        if (x == y)
-        {
-            return true; // ref equals
-        }
-
-        if (x == null || y == null)
-        {
-            return false;
-        }
-
-        int len = x.Length;
-        if (len != y.Length)
-        {
-            return false;
-        }
-
-        int octets = len / 8, spare = len % 8;
-        fixed (byte* x8 = x, y8 = y)
-        {
-            long* x64 = (long*)x8, y64 = (long*)y8;
-            for (int i = 0; i < octets; i++)
-            {
-                if (x64[i] != y64[i])
-                {
-                    return false;
-                }
-            }
-
-            int offset = len - spare;
-            while (spare-- != 0)
-            {
-                if (x8[offset] != y8[offset++])
-                {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
+    internal static bool Equals(byte[]? x, byte[]? y)
+        => x is null ? y is null : y is not null && x.AsSpan().SequenceEqual(y);
 
     internal static int GetHashCode(ReadOnlySpan<byte> span)
     {
-        unchecked
-        {
-            int len = span.Length;
-            if (len == 0)
-            {
-                return 0;
-            }
-
-            int acc = 728271210;
-
-            var span64 = MemoryMarshal.Cast<byte, long>(span);
-            for (int i = 0; i < span64.Length; i++)
-            {
-                var val = span64[i];
-                int valHash = ((int)val) ^ ((int)(val >> 32));
-                acc = ((acc << 5) + acc) ^ valHash;
-            }
-
-            int spare = len % 8, offset = len - spare;
-            while (spare-- != 0)
-            {
-                acc = ((acc << 5) + acc) ^ span[offset++];
-            }
-
-            return acc;
-        }
+        var hash = new HashCode();
+        hash.AddBytes(span);
+        return hash.ToHashCode();
     }
 
     internal static ValkeyValue TryParse(object? obj, out bool valid)

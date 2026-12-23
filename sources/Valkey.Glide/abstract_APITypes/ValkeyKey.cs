@@ -459,20 +459,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
             case string s:
                 if (s.Length != 0)
                 {
-#if NETCOREAPP
                     written += Encoding.UTF8.GetBytes(s, destination);
-#else
-                    unsafe
-                    {
-                        fixed (byte* bPtr = destination)
-                        {
-                            fixed (char* cPtr = s)
-                            {
-                                written += Encoding.UTF8.GetBytes(cPtr, s.Length, bPtr, destination.Length);
-                            }
-                        }
-                    }
-#endif
                 }
 
                 break;

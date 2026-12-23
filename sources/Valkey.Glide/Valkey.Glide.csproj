@@ -42,6 +42,7 @@
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1573;CS1587</NoWarn>
+    <!-- Required by LibraryImport source-generated marshalling (SYSLIB1062); the library itself has no unsafe code. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
