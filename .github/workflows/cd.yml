@@ -159,11 +159,7 @@ jobs:
             - name: Pack the client
               working-directory: sources/Valkey.Glide
               run: |
-                  dotnet build Valkey.Glide.csproj \
-                    --configuration Release \
-                    "/property:Version=$RELEASE_VERSION"
-                  # `dotnet pack` builds again. Pass the version here too, or that build
-                  # recompiles the DLL with the 255.255.255 placeholder from the csproj.
+                  # `dotnet pack` builds the project, so the version is passed to it directly.
                   dotnet pack Valkey.Glide.csproj \
                     --configuration Release \
                     "/property:Version=$RELEASE_VERSION" \
@@ -171,6 +167,12 @@ jobs:
                   tree -h bin/Release
                   unzip -l "bin/Release/Valkey.Glide.$RELEASE_VERSION.nupkg"
                   unzip -l "bin/Release/Valkey.Glide.$RELEASE_VERSION.snupkg"
+
+                  # The DLL in the package must report the release version, not the
+                  # 255.255.255 placeholder from the csproj.
+                  unzip -q -o "bin/Release/Valkey.Glide.$RELEASE_VERSION.nupkg" 'lib/*/Valkey.Glide.dll' -d "$RUNNER_TEMP/pkg"
+                  grep -aqF "$RELEASE_VERSION+" "$RUNNER_TEMP"/pkg/lib/*/Valkey.Glide.dll \
+                    || { echo "::error::Valkey.Glide.dll does not report version $RELEASE_VERSION"; exit 1; }
               env:
                   SkipCargo: true
 
