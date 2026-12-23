@@ -103,7 +103,7 @@ internal static partial class Request
         return new Ft.InfoLocalResult
         {
             IndexName = GetString(map, "index_name"),
-            KeyType = Parse.DataType(GetString(indexDefinition, "key_type")),
+            KeyType = Ft.DataType.Parse(GetString(indexDefinition, "key_type")),
             Prefixes = GetValkeyValues(indexDefinition, "prefixes"),
             Attributes = ParseInfoFields(map),
             NumDocs = GetLong(map, "num_docs"),
@@ -115,7 +115,7 @@ internal static partial class Request
             BackfillCompletePercent = GetDouble(map, "backfill_complete_percent"),
             MutationQueueSize = GetLong(map, "mutation_queue_size"),
             RecentMutationsQueueDelay = GetTimeSpan(map, "recent_mutations_queue_delay"),
-            State = Parse.InfoState(GetString(map, "state")),
+            State = Ft.InfoState.Parse(GetString(map, "state")),
             Punctuation = TryGetValkeyValue(map, "punctuation"),
             StopWords = TryGetValkeyValues(map, "stop_words"),
             WithOffsets = TryGetBool(map, "with_offsets"),
@@ -130,7 +130,7 @@ internal static partial class Request
 
             Filter = TryGetValkeyValue(indexDefinition, "filter"),
             FilterRejectedKeys = TryGetLong(map, "filter_rejected_keys"),
-            Language = map.ContainsKey("language") ? Parse.Language(GetString(map, "language")) : null,
+            Language = map.ContainsKey("language") ? Ft.Language.Parse(GetString(map, "language")) : null,
         };
     }
 
@@ -261,8 +261,8 @@ internal static partial class Request
 
         var capacity = GetLong(indexMap, "capacity");
         var dimensions = GetLong(indexMap, "dimensions");
-        var distanceMetric = Parse.DistanceMetric(GetString(indexMap, "distance_metric"));
-        var type = Parse.VectorType(GetString(indexMap, "data_type"));
+        var distanceMetric = Ft.DistanceMetric.Parse(GetString(indexMap, "distance_metric"));
+        var type = Ft.VectorType.Parse(GetString(indexMap, "data_type"));
         var size = GetLong(indexMap, "size");
 
         return GetString(algorithmMap, "name") switch

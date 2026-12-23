@@ -6,31 +6,6 @@ namespace Valkey.Glide.ServerModules;
 
 public static partial class Ft
 {
-    #region Nested Enums
-
-    /// <summary>
-    /// The state of a search index.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/ft.info/">Valkey commands – FT.INFO</seealso>
-    public enum InfoState
-    {
-        /// <summary>
-        /// The index is ready (<c>ready</c>).
-        /// </summary>
-        Ready,
-
-        /// <summary>
-        /// The index is backfilling existing data (<c>backfill_in_progress</c>).
-        /// </summary>
-        BackfillInProgress,
-
-        /// <summary>
-        /// The index backfill has been paused due to an out-of-memory condition (<c>backfill_paused_by_oom</c>).
-        /// </summary>
-        BackfillPausedByOom,
-    }
-
-    #endregion
     #region Public Methods
 
     /// <summary>
