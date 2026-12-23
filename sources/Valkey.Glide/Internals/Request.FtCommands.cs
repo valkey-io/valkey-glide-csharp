@@ -103,7 +103,7 @@ internal static partial class Request
         return new Ft.InfoLocalResult
         {
             IndexName = GetString(map, "index_name"),
-            KeyType = ParseDataType(GetString(indexDefinition, "key_type")),
+            KeyType = Parse.DataType(GetString(indexDefinition, "key_type")),
             Prefixes = GetValkeyValues(indexDefinition, "prefixes"),
             Attributes = ParseInfoFields(map),
             NumDocs = GetLong(map, "num_docs"),
@@ -115,7 +115,7 @@ internal static partial class Request
             BackfillCompletePercent = GetDouble(map, "backfill_complete_percent"),
             MutationQueueSize = GetLong(map, "mutation_queue_size"),
             RecentMutationsQueueDelay = GetTimeSpan(map, "recent_mutations_queue_delay"),
-            State = ParseInfoState(GetString(map, "state")),
+            State = Parse.InfoState(GetString(map, "state")),
             Punctuation = TryGetValkeyValue(map, "punctuation"),
             StopWords = TryGetValkeyValues(map, "stop_words"),
             WithOffsets = TryGetBool(map, "with_offsets"),
@@ -130,7 +130,7 @@ internal static partial class Request
 
             Filter = TryGetValkeyValue(indexDefinition, "filter"),
             FilterRejectedKeys = TryGetLong(map, "filter_rejected_keys"),
-            Language = map.ContainsKey("language") ? ParseLanguage(GetString(map, "language")) : null,
+            Language = map.ContainsKey("language") ? Parse.Language(GetString(map, "language")) : null,
         };
     }
 
@@ -168,82 +168,6 @@ internal static partial class Request
         Ft.SearchDocument[] docs = [.. documents.Select(kvp => ParseFtSearchDocument(ToValkeyKey(kvp.Key), kvp.Value, withScores, withSortKeys))];
         return new Ft.SearchResult(count, docs);
     }
-
-    #endregion
-    #region Enum Parsers
-
-    /// <summary>
-    /// Parses an FT.INFO <c>key_type</c> value as a <see cref="Ft.DataType"/>.
-    /// </summary>
-    /// <param name="value">The value to parse.</param>
-    /// <exception cref="RequestException">Thrown if <paramref name="value"/> is not a known key type.</exception>
-    internal static Ft.DataType ParseDataType(string value) => value switch
-    {
-        "HASH" => Ft.DataType.Hash,
-        "JSON" => Ft.DataType.Json,
-        _ => throw new RequestException($"Unknown FT.INFO key_type: '{value}'"),
-    };
-
-    /// <summary>
-    /// Parses an FT.INFO <c>distance_metric</c> value as a <see cref="Ft.DistanceMetric"/>.
-    /// </summary>
-    /// <param name="value">The value to parse.</param>
-    /// <exception cref="RequestException">Thrown if <paramref name="value"/> is not a known distance metric.</exception>
-    internal static Ft.DistanceMetric ParseDistanceMetric(string value) => value switch
-    {
-        "COSINE" => Ft.DistanceMetric.Cosine,
-        "IP" => Ft.DistanceMetric.InnerProduct,
-        "L2" => Ft.DistanceMetric.Euclidean,
-        _ => throw new RequestException($"Unknown FT.INFO distance_metric: '{value}'"),
-    };
-
-    /// <summary>
-    /// Parses an FT.INFO <c>state</c> value as a <see cref="Ft.InfoState"/>.
-    /// </summary>
-    /// <param name="value">The value to parse.</param>
-    /// <exception cref="RequestException">Thrown if <paramref name="value"/> is not a known state.</exception>
-    internal static Ft.InfoState ParseInfoState(string value) => value switch
-    {
-        "ready" => Ft.InfoState.Ready,
-        "backfill_in_progress" => Ft.InfoState.BackfillInProgress,
-        "backfill_paused_by_oom" => Ft.InfoState.BackfillPausedByOom,
-        _ => throw new RequestException($"Unknown FT.INFO state: '{value}'"),
-    };
-
-    /// <summary>
-    /// Parses an FT.INFO <c>language</c> value as a <see cref="Ft.Language"/>. valkey-search reports languages in lowercase.
-    /// </summary>
-    /// <param name="value">The value to parse.</param>
-    /// <exception cref="RequestException">Thrown if <paramref name="value"/> is not a known language.</exception>
-    internal static Ft.Language ParseLanguage(string value) => value switch
-    {
-        "arabic" => Ft.Language.Arabic,
-        "dutch" => Ft.Language.Dutch,
-        "english" => Ft.Language.English,
-        "french" => Ft.Language.French,
-        "german" => Ft.Language.German,
-        "indonesian" => Ft.Language.Indonesian,
-        "italian" => Ft.Language.Italian,
-        "portuguese" => Ft.Language.Portuguese,
-        "russian" => Ft.Language.Russian,
-        "spanish" => Ft.Language.Spanish,
-        "swedish" => Ft.Language.Swedish,
-        "turkish" => Ft.Language.Turkish,
-        _ => throw new RequestException($"Unknown FT.INFO language: '{value}'"),
-    };
-
-    /// <summary>
-    /// Parses an FT.INFO <c>data_type</c> value as a <see cref="Ft.VectorType"/>.
-    /// </summary>
-    /// <param name="value">The value to parse.</param>
-    /// <exception cref="RequestException">Thrown if <paramref name="value"/> is not a known vector type.</exception>
-    internal static Ft.VectorType ParseVectorType(string value) => value switch
-    {
-        "BFLOAT16" => Ft.VectorType.BFloat16,
-        "FLOAT16" => Ft.VectorType.Float16,
-        "FLOAT32" => Ft.VectorType.Float32,
-        _ => throw new RequestException($"Unknown FT.INFO data_type: '{value}'"),
-    };
 
     #endregion
     #region Converter Helpers
@@ -337,8 +261,8 @@ internal static partial class Request
 
         var capacity = GetLong(indexMap, "capacity");
         var dimensions = GetLong(indexMap, "dimensions");
-        var distanceMetric = ParseDistanceMetric(GetString(indexMap, "distance_metric"));
-        var type = ParseVectorType(GetString(indexMap, "data_type"));
+        var distanceMetric = Parse.DistanceMetric(GetString(indexMap, "distance_metric"));
+        var type = Parse.VectorType(GetString(indexMap, "data_type"));
         var size = GetLong(indexMap, "size");
 
         return GetString(algorithmMap, "name") switch
