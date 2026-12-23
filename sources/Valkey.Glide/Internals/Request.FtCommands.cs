@@ -1,6 +1,5 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
-using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Unicode;
@@ -139,10 +138,8 @@ internal static partial class Request
     /// Converts FT.HYBRID and cursor rows.
     /// </summary>
     /// <param name="response">The rows to convert.</param>
-    /// <exception cref="RequestException">Thrown if a row is not a map.</exception>
     internal static Ft.AggregateRow[] FtRowsConverter(object[] response)
-        => [.. response.Select(row => new Ft.AggregateRow((row as Dictionary<GlideString, object>
-            ?? throw new RequestException($"Unexpected FT row type: {row?.GetType()}, expected a map"))
+        => [.. response.Select(row => new Ft.AggregateRow(((Dictionary<GlideString, object>)row)
             .ToDictionary(
                 kvp => (ValkeyValue)kvp.Key,
                 kvp => ValkeyResult.Create(kvp.Value))))];
@@ -174,21 +171,21 @@ internal static partial class Request
 
     // TODO #704: Remove, in favor of FtRowsConverter.
     private static ValkeyValue ParseFtAggregateValue(object? value)
-        => value switch
+    {
+        if (value is not object[] array)
         {
-            null => ValkeyValue.Null,
-            GlideString gs => (ValkeyValue)gs,
-            long l => (ValkeyValue)l,
-            double d => (ValkeyValue)d,
-            bool b => (ValkeyValue)b,
-            object[] arr => (ValkeyValue)ToJsonArrayLiteral(arr),
-            _ => throw new RequestException($"Unexpected FT.AGGREGATE value type: {value.GetType()}"),
-        };
+            return ValkeyValue.Unbox(value);
+        }
 
-    private static double ParseFtScore(ValkeyKey key, object value)
-        => value is GlideString gs && double.TryParse(gs.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var score)
-            ? score
-            : throw new RequestException($"Unparseable FT.SEARCH score '{value}' for key '{key}'");
+        // TODO #704: Return arrays as arrays, not as JSON array literals.
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+        {
+            WriteJsonValue(writer, array);
+        }
+
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
 
     private static Ft.SearchDocument ParseFtSearchDocument(ValkeyKey key, object value, bool withScores, bool withSortKeys)
     {
@@ -202,7 +199,7 @@ internal static partial class Request
         var tuple = (object[])value;
 
         var index = 0;
-        double? score = withScores ? ParseFtScore(key, tuple[index++]) : null;
+        double? score = withScores ? ToDouble(tuple[index++]) : null;
         var sortKey = withSortKeys ? ToValkeyValue(tuple[index++]) : ValkeyValue.Null;
         var fields = ToValkeyValueMap((Dictionary<GlideString, object>)tuple[index]);
 
@@ -298,18 +295,6 @@ internal static partial class Request
     }
 
     // TODO #704: Remove once FT.AGGREGATE array values are returned as arrays.
-    private static string ToJsonArrayLiteral(object[] arr)
-    {
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
-        {
-            WriteJsonValue(writer, arr);
-        }
-
-        return Encoding.UTF8.GetString(stream.ToArray());
-    }
-
-    // TODO #704: Remove once FT.AGGREGATE array values are returned as arrays.
     private static void WriteJsonValue(Utf8JsonWriter writer, object? value)
     {
         switch (value)
@@ -329,19 +314,15 @@ internal static partial class Request
             case long l:
                 writer.WriteNumberValue(l);
                 break;
-            case double d when double.IsFinite(d):
-                writer.WriteNumberValue(d);
-                break;
-            case bool b:
-                writer.WriteBooleanValue(b);
-                break;
-            case GlideString gs when Utf8.IsValid(gs.Bytes):
-                writer.WriteStringValue(gs.Bytes);
-                break;
-            case GlideString:
-                throw new RequestException("FT.AGGREGATE array value is not valid UTF-8 and cannot be written as JSON");
             default:
-                throw new RequestException($"Unexpected FT.AGGREGATE array value type: {value.GetType()}");
+                var bytes = ((GlideString)value).Bytes;
+                if (!Utf8.IsValid(bytes))
+                {
+                    throw new RequestException("FT.AGGREGATE array value is not valid UTF-8 and cannot be written as JSON");
+                }
+
+                writer.WriteStringValue(bytes);
+                break;
         }
     }
 

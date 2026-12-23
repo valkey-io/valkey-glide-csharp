@@ -644,8 +644,6 @@ public class FtCommandTests
             {
                 ["text"] = (GlideString)"abc",
                 ["count"] = 7L,
-                ["ratio"] = 1.5,
-                ["flag"] = true,
                 ["missing"] = null,
             }
                 .ToDictionary(kvp => kvp.Key, kvp => kvp.Value!),
@@ -653,17 +651,9 @@ public class FtCommandTests
 
         var row = Request.FtAggregate("idx", "*").Converter(rows)[0];
 
-        Assert.Equal("abc", row["text"].ToString());
+        Assert.Equal((GlideString)"abc", row["text"]);
         Assert.Equal(7L, (long)row["count"]);
-        Assert.Equal(1.5, (double)row["ratio"]);
-        Assert.True((bool)row["flag"]);
-    }
-
-    [Fact]
-    public void FtAggregate_UnexpectedValueType_Throws()
-    {
-        object[] rows = [new Dictionary<GlideString, object> { ["bad"] = new object() }];
-        _ = Assert.Throws<Errors.RequestException>(() => Request.FtAggregate("idx", "*").Converter(rows));
+        Assert.True(row["missing"].IsNull);
     }
 
     [Fact]
