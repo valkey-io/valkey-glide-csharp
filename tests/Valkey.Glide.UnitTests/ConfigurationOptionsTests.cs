@@ -92,7 +92,7 @@ public class ConfigurationOptionsTests
         var options = new ConfigurationOptions();
         options.TrustIssuer(Certificate);
 
-        Assert.Equal(new[] { Encoding.ASCII.GetBytes(Certificate.ExportCertificatePem()) }, options.TrustedIssuers);
+        Assert.Equal(new[] { Encoding.ASCII.GetBytes(Certificate.ExportCertificatePem() + '\n') }, options.TrustedIssuers);
     }
 
     #endregion

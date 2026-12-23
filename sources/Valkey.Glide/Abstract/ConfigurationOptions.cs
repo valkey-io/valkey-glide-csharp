@@ -255,7 +255,9 @@ public sealed class ConfigurationOptions : ICloneable
     {
         ArgumentNullException.ThrowIfNull(certificate, nameof(certificate));
         // glide-core reads trusted certificates as PEM only, so DER bytes would trust no CA.
-        TrustedIssuers.Add(Encoding.ASCII.GetBytes(certificate.ExportCertificatePem()));
+        // It also joins them without a separator, so end with a newline to keep the next certificate's
+        // BEGIN line off this one's END line.
+        TrustedIssuers.Add(Encoding.ASCII.GetBytes(certificate.ExportCertificatePem() + '\n'));
     }
 
     /// <summary>
