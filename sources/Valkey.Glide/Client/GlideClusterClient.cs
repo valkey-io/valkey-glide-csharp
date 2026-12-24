@@ -118,7 +118,7 @@ public sealed partial class GlideClusterClient :
             }
 
             // Submit request to Rust and wait for response.
-            RequestClusterScanFfi(ClientPointer, (ulong)message.Index, cursorPtr, (ulong)args.Length, argsPtr, argLengthsPtr);
+            RequestClusterScanFfi(ClientHandle, (ulong)message.Index, cursorPtr, (ulong)args.Length, argsPtr, argLengthsPtr);
             IntPtr response = await message;
 
             try

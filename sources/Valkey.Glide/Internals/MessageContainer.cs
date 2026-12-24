@@ -11,6 +11,7 @@ internal class MessageContainer(BaseClient client) : IDisposable
     private readonly List<Message> _messages = [];
     private readonly ConcurrentQueue<Message> _availableMessages = new();
     private readonly BaseClient _client = client;
+    private volatile bool _disposed;
 
     #endregion
     #region Public Methods
@@ -20,6 +21,11 @@ internal class MessageContainer(BaseClient client) : IDisposable
     {
         lock (_messages)
         {
+            _disposed = true;
+
+            // Pairs with the barrier in GetMessageForCall (see there).
+            Interlocked.MemoryBarrier();
+
             // Complete all pending messages with TaskCanceledException so awaiting callers unblock.
             List<Message> incompleteMessages = [.. _messages.Where(message => !message.IsCompleted)];
 
@@ -49,13 +55,33 @@ internal class MessageContainer(BaseClient client) : IDisposable
 
     internal Message GetMessageForCall()
     {
+        // Throw before taking a message, so that calls after Dispose leave the messages alone.
+        ObjectDisposedException.ThrowIf(_disposed, _client);
         Message message = GetFreeMessage();
         message.SetupTask(_client);
+
+        // Dispose may have run since the check above, and its sweep skips a message that was not
+        // set up yet. With the barriers, either the sweep sees this message as pending and cancels
+        // it, or this read sees that the container is disposed.
+        Interlocked.MemoryBarrier();
+        if (_disposed)
+        {
+            message.SetException(new TaskCanceledException($"Client {_client} closed"));
+            ObjectDisposedException.ThrowIf(true, _client);
+        }
+
         return message;
     }
 
     internal void ReturnFreeMessage(Message message)
-        => _availableMessages.Enqueue(message);
+    {
+        // Once disposed, drop the message instead of reusing it: native code may still answer a
+        // message that Dispose cancelled.
+        if (!_disposed)
+        {
+            _availableMessages.Enqueue(message);
+        }
+    }
 
     #endregion
     #region Private Methods

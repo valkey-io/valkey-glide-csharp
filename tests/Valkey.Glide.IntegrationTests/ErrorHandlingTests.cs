@@ -1,5 +1,7 @@
 ﻿// Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
+using Valkey.Glide.TestUtils;
+
 using static Valkey.Glide.ConnectionConfiguration;
 using static Valkey.Glide.Errors;
 
@@ -22,5 +24,16 @@ public class ErrorHandlingTests
         _ = await Assert.ThrowsAsync<RequestException>(()
             => client.CustomCommand(["ping", "pong", "pang"])
         );
+    }
+
+    [Theory]
+    [MemberData(nameof(Data.ClusterMode), MemberType = typeof(Data))]
+    public async Task ErrorIfClientDisposed(bool clusterMode)
+    {
+        BaseClient client = clusterMode ? TestConfiguration.DefaultClusterClient() : TestConfiguration.DefaultStandaloneClient();
+        client.Dispose();
+
+        var e = await Assert.ThrowsAsync<ObjectDisposedException>(() => client.GetAsync("key"));
+        Assert.Equal(client.GetType().FullName, e.ObjectName);
     }
 }
