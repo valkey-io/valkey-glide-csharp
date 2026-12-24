@@ -26,11 +26,12 @@ Visit the official Valkey GLIDE [documentation site](https://glide.valkey.io).
 
 - **GitHub Issues**: [Report bugs or request features](https://github.com/valkey-io/valkey-glide-csharp/issues)
 - **Valkey Slack**: [Join our community](https://valkey.io/slack/)
-- **Documentation**: [Official documentation](https://glide.valkey.io)
+- **Documentation**: Official [Valkey](https://valkey.io/docs/) and [Valkey GLIDE](https://glide.valkey.io) documentation.
 
 ## Contributing
 
-We welcome contributions! Please see our [Contributing Guidelines](./CONTRIBUTING.md) for details. Development instructions for local building and testing are in [DEVELOPER.md](DEVELOPER.md).
+We welcome contributions! See the [contributing guide](docs/contributing.md) to get started, and the
+[developer guide](docs/developer.md) for setup, build and test instructions.
 
 ## License
 

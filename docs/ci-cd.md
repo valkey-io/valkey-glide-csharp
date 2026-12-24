@@ -1,30 +1,34 @@
 # CI/CD Test Matrices
 
-The `.github/json_matrices/` directory contains our CI/CD matrix configurations. Our test runs are based on profiles,
-where each profile defines a set of platforms, versions, and tests to be run. The JSON files list our available
-configurations and options. `load_matrices.py` is used to process the profile and load the appropriate configs onto
-GitHub workflow environments.
+The [test workflow](../.github/workflows/test.yml) runs the tests on many combinations of operating
+system, server version, and .NET version. This set of combinations is the _test matrix_. The files
+in [`.github/json_matrices/`](../.github/json_matrices/) define the test matrix.
+
+Each test run uses a _profile_. The profile selects which combinations the run tests.
 
 ## Files
 
-| File                  | Purpose                                                      |
-| --------------------- | ------------------------------------------------------------ |
-| `os-matrix.json`      | OS/runner platforms (VMs and containers)                     |
-| `server-matrix.json`  | Valkey and Redis server versions                             |
-| `version-matrix.json` | .NET SDK versions                                            |
-| `profiles.json`       | Profiles and their settings (e.g., test filters)             |
-| `load_matrices.py`    | Filters all matrices by profile, outputs to `$GITHUB_OUTPUT` |
+| File                                                                  | Contents                                                                 |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [`os-matrix.json`](../.github/json_matrices/os-matrix.json)           | Operating systems and the GitHub machines (runners) that run the tests.  |
+| [`server-matrix.json`](../.github/json_matrices/server-matrix.json)   | Valkey and Redis server versions.                                        |
+| [`version-matrix.json`](../.github/json_matrices/version-matrix.json) | .NET SDK versions.                                                       |
+| [`profiles.json`](../.github/json_matrices/profiles.json)             | The names of the valid profiles.                                         |
+| [`load_matrices.py`](../.github/json_matrices/load_matrices.py)       | Selects the entries for one profile and gives them to the test workflow. |
 
 ## Profiles
 
-Each entry in the JSON files has a `profiles` array that declares which test profiles include it:
+Each entry in a matrix file has a `profiles` list. The list names the profiles that include the
+entry.
 
-| Profile    | When used                                           |
-| ---------- | --------------------------------------------------- |
-| `standard` | Standard tests run on common platform               |
-| `full`     | Nightly / manual run on all platforms and all tests |
+| Profile    | Tests                                      | Used by                                                                                                                                                            |
+| ---------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `standard` | All tests on the most common combinations. | The [CI workflow](../.github/workflows/ci.yml), for each pull request and each push to a `main`, `release-*`, or `v*` branch.                                      |
+| `full`     | All tests on all combinations.             | The [nightly workflow](../.github/workflows/nightly.yml), each day or when started manually, and the [CD workflow](../.github/workflows/cd.yml), before a release. |
 
-### Example
+## Example
+
+This entry in `os-matrix.json` adds Ubuntu 24.04 on x86-64 to both profiles:
 
 ```json
 {
@@ -35,4 +39,6 @@ Each entry in the JSON files has a `profiles` array that declares which test pro
 }
 ```
 
-This host runs in both profiles. A host with `"profiles": ["full"]` only runs in the full suite.
+An entry with `"profiles": ["full"]` runs only in the `full` profile.
+
+To add or change a test combination, edit the entry in the matrix file and set its `profiles` list.

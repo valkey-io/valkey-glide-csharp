@@ -1,13 +1,18 @@
 # API
 
-This document gives guidelines for organizing the public API of the
-Valkey GLIDE C# client. The goal is a consistent, predictable API.
+General principles for designing the public API of the Valkey GLIDE C# client.
+
+- Where possible, design the API so that **invalid states are impossible**. For example, use a
+  separate factory method for each of a set of mutually exclusive choices, rather than properties
+  that the caller can set together.
+- Where it is not possible or not desirable to prevent an invalid state, **fail fast**.
+  Validate inputs when the client first receives them, and throw an exception with a clear message.
 
 ## Command Interfaces
 
 <!-- TODO #743: Update this section once the command interfaces are merged and the client interfaces are renamed. -->
 
-Command interfaces are organized by (a) whether the method is supported by Valkey GLIDE
+Command interfaces are organized by (a) whether the command method is supported by Valkey GLIDE
 clients and/or StackExchange.Redis databases, and (b) whether the command is supported
 for standalone clients and/or cluster clients. StackExchange.Redis databases have the same
 interface for both standalone and cluster databases.
@@ -22,7 +27,7 @@ interface for both standalone and cluster databases.
   - Cluster only: `IGlideClusterClient`
 - StackExchange.Redis databases: `IDatabaseAsync`
 
-Commands are separated into [Valkey command groups](https://valkey.io/commands/). The shared
+Command methods are separated into [command groups](https://valkey.io/commands/). The shared
 command interfaces in `sources/Valkey.Glide/Commands/` have one interface per group (e.g.
 `IGenericBaseCommands`), and the client and database interfaces have one partial file per
 group (e.g. `IBaseClient.GenericCommands.cs`) in order to keep files to a manageable length.
@@ -88,3 +93,5 @@ classDiagram
 > [!NOTE]
 > `IServerManagementStandaloneCommands` does not follow this convention. It will be renamed to
 > `IServerManagementCommands` ([#742](https://github.com/valkey-io/valkey-glide-csharp/issues/742)).
+
+_🚨 This is a work in progress. Additional documentation will be added soon._

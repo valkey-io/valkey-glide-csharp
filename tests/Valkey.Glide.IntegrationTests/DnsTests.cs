@@ -12,7 +12,7 @@ namespace Valkey.Glide.IntegrationTests;
 
 /// <summary>
 /// DNS resolution tests.
-/// See <see href="../../DEVELOPER.md#dns-tests">DEVELOPER.md</see> for setup instructions.
+/// See <see href="../../docs/developer.md#dns-tests">docs/developer.md</see> for setup instructions.
 /// </summary>
 public class DnsTests(DnsTestsFixture fixture) : IClassFixture<DnsTestsFixture>
 {
@@ -20,7 +20,7 @@ public class DnsTests(DnsTestsFixture fixture) : IClassFixture<DnsTestsFixture>
 
     /// <summary>
     /// Environment variable for enabling DNS tests.
-    /// See <see href="../../DEVELOPER.md#dns-tests">DEVELOPER.md</see> for more details.
+    /// See <see href="../../docs/developer.md#dns-tests">docs/developer.md</see> for more details.
     /// </summary>
     internal const string DnsEnabledEnvVar = "VALKEY_GLIDE_DNS_TESTS_ENABLED";
 
@@ -31,7 +31,7 @@ public class DnsTests(DnsTestsFixture fixture) : IClassFixture<DnsTestsFixture>
     {
         Assert.SkipWhen(
             string.IsNullOrEmpty(Environment.GetEnvironmentVariable(DnsEnabledEnvVar)),
-            "DNS tests are disabled. See DEVELOPER.md for setup instructions.");
+            "DNS tests are disabled. See docs/developer.md for setup instructions.");
     }
 
     #endregion
