@@ -1,6 +1,6 @@
 # Options
 
-An option is a public enum, struct, or class that represents one or more
+An [option](glossary.md#option) is a public enum, struct or class that represents one or more
 command arguments. Callers pass options to command methods.
 
 Examples:
@@ -10,7 +10,7 @@ Examples:
 - [`SetExpiryOptions`](../sources/Valkey.Glide/Commands/Options/SetExpiryOptions.cs) class
 
 This document gives guidelines for developers who work on options. The
-goals are a public API that is consistent, documented, and easy to use, and code
+goals are a public API that is consistent, documented and easy to use, and code
 that is easy to understand and change.
 
 See [Architecture](architecture.md) for how options fit into the flow of a command method,

@@ -26,7 +26,7 @@ This document defines guidelines for documentation in the Valkey GLIDE C# client
 
 ### Formatting Conventions
 
-- Use `<see cref="..."/>` for all type, member references, and constants.
+- Use `<see cref="..."/>` for all references to types, members and constants.
 - Use `<see langword="..." />` for language keywords (`true`, `false`, `null`).
 - Use `<paramref name="..." />` when referring to parameters within descriptions.
 - Use `<br/>` for line breaks within an XML element.
@@ -56,7 +56,7 @@ to avoid duplicating documentation across related members:
   - Document every type parameter and every parameter, including those with default values.
   - For extension blocks, document the receiver once, on the `extension` block.
 - `<returns>`
-  - Describe the return value and its type.
+  - Describe the meaning of the return value, including special values. Do not restate its type.
 - `<exception>`
   - Document exceptions that callers should be aware of, such as for invalid caller input.
   - Use `<exception cref="...">`, and start the description with "Thrown if".
@@ -172,7 +172,7 @@ Command method overload with `inheritdoc`:
 
 ```csharp
 /// <inheritdoc cref="StreamReadGroupAsync(StreamPosition, ValkeyValue, ValkeyValue)" path="/*[not(self::returns)]"/>
-/// <param name="options">Options including count, block timeout, and noAck.</param>
+/// <param name="options">The options for reading from the stream as a consumer group.</param>
 /// <returns>An array of <see cref="StreamEntry"/> values read from the stream.</returns>
 Task<StreamEntry[]> StreamReadGroupAsync(StreamPosition position, ValkeyValue groupName, ValkeyValue consumerName, StreamReadGroupOptions options);
 ```
@@ -196,7 +196,8 @@ Task<bool> StringSetAsync(ValkeyKey key, ValkeyValue value, TimeSpan? expiry = n
 ```
 
 When `<inheritdoc>` is not suitable, write the documentation inline using StackExchange.Redis wording with
-type substitutions:
+type substitutions. This is the only exception to the [third-person present tense](#language-and-tone) rule.
+StackExchange.Redis compatibility command methods do not need `<seealso>` or `<example>` tags:
 
 ```csharp
 /// <summary>

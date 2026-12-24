@@ -15,9 +15,8 @@ requests are checked for proper signoffs, and commits without them are rejected.
 
 - How to add signoffs:
   - Automatic (recommended): `git commit -s -m "<message>"`
-  - Configure Git to always sign off: `git config --global format.signOff true`
   - Amend last commit to add signoff: `git commit --amend --signoff --no-edit`
-  - Multiple commits missing signoffs: `git rebase -i HEAD~n --signoff`
+  - Multiple commits missing signoffs: `git rebase --signoff HEAD~n`
 
 ## Conventional Commit Format
 

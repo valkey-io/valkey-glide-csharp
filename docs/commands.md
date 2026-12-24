@@ -1,8 +1,7 @@
 # Command Methods
 
-A command method is a public method that sends a command to the server, or adds it to a
-batch. Command methods include the methods of Valkey GLIDE clients, StackExchange.Redis compatibility interfaces,
-batches and server modules.
+A [command method](glossary.md#command-method) is a public method that sends a command to the server, or adds
+it to a batch.
 
 This document gives guidelines for developers who add or change command methods. See
 [Architecture](architecture.md) for how a command method flows to the server and back, and
@@ -32,7 +31,7 @@ Each variant contains only the parameters that it uses.
 
 - If a command needs an argument, the parameter for that argument is in every variant. For
   example, `StreamTrimAsync(ValkeyKey key, StreamTrimOptions options)` has no variant without options.
-- If a modifier changes the return type, declare a command method with a different name, not a variant. For
+- If an optional command argument changes the return type, declare a command method with a different name, not a variant. For
   example, `SetIsMemberIfExistsAsync` returns `bool?`, and `SortedSetRangeWithScoresAsync` returns
   scores.
 
@@ -50,7 +49,7 @@ good reference for variants.
 Use an [option](options.md) to contain the variability of a command method.
 
 - Use a parameter for each required (positional) command argument, such as a key or a value.
-- Use an option for optional modifiers of the command, such as conditions, expiry or limits.
+- Use an option for optional command arguments, such as conditions, expiry or limits.
 - An option parameter is not nullable. To let callers omit the option, declare a variant without it.
 - Put the option after the other parameters. If a command method takes more than one option, put the main option
   first. For example, `Ft.AggregateAsync(..., AggregateOptions options, CursorOptions cursorOptions)`.
@@ -87,8 +86,9 @@ variant for many values.
 ## Naming
 
 - Command methods for clients and server modules end in `Async`. Command methods for batches do not end in `Async`.
-- Use the name of the existing command group as a prefix (`Hash`, `List`, `Set`, `SortedSet`, `Stream`,
-  `Geo`). For example, `HashGetDeleteAsync`.
+- For data type [command groups](glossary.md#command-group), use the group name as a prefix (`Hash`, `List`,
+  `Set`, `SortedSet`, `Stream`, `Geo`). For example, `HashGetDeleteAsync`. String and generic command methods
+  have no prefix (e.g. `GetAsync` and `DeleteAsync`).
 - Use complete words, not command abbreviations. For example, `BackgroundSaveAsync` for `BGSAVE`.
 - Server module command methods use the name of the command, without the module prefix. For example,
   `Ft.SearchAsync` for `FT.SEARCH`, and `GlideJson.ArrAppendAsync` for `JSON.ARRAPPEND`.

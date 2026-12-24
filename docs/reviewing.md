@@ -48,10 +48,10 @@ Before requesting a review, make sure you've worked through the [pull request te
 
 The repository uses two merge strategies depending on the branch context:
 
-| Scenario                | Strategy               | Why                                                       |
-| ----------------------- | ---------------------- | --------------------------------------------------------- |
-| Feature branch → `main` | **Squash and merge**   | Combines all commits into one clean commit on `main`      |
-| Release branch → `main` | **Merge commit**       | Preserves the full commit history from the release branch |
+| Scenario                 | Strategy             | Why                                                       |
+| ------------------------ | -------------------- | --------------------------------------------------------- |
+| Feature branch to `main` | **Squash and merge** | Combines all commits into one clean commit on `main`      |
+| Release branch to `main` | **Merge commit**     | Preserves the full commit history from the release branch |
 
 Most contributor pull requests target `main` from a feature branch, so squash and merge is the typical path. The maintainer merging the pull request will select the appropriate strategy.
 

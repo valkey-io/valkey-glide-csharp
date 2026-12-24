@@ -35,6 +35,6 @@ Examples:
 - **Workflow**: the [check-todos](../.github/workflows/check-todos.yml) workflow runs the same check on each pull request. It also fails if the pull request
 closes an issue that a TODO still references. Before you close an issue, resolve each TODO that references it, or point the TODO to a new issue for the remaining work.
 
-## See also
+## See Also
 
 - [`dev/scripts/check_todos.py`](../dev/scripts/check_todos.py).

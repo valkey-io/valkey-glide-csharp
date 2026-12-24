@@ -8,7 +8,7 @@ The Valkey GLIDE C# client is released and available for use. Contributions and 
 
 The C# client contains the following parts:
 
-1. Rust part of the C# client located in `rust/src`; it communicates with [GLIDE core rust library](../valkey-glide/glide-core/README.md).
+1. Rust part of the C# client located in `rust/src`; it communicates with [glide-core](../valkey-glide/glide-core/README.md).
 2. C# part of the client located in `sources`; it translates Rust async API into .NET async API.
 3. Tests for the C# client located in `tests` directory.
 
@@ -26,7 +26,7 @@ Valkey GLIDE C# dependencies:
 - [Valkey](https://valkey.io/)
 - [WSL](https://learn.microsoft.com/en-us/windows/wsl/install) (Windows only)
 
-Dependencies for building the [GLIDE core](../valkey-glide/glide-core/README.md):
+Dependencies for building [glide-core](../valkey-glide/glide-core/README.md):
 
 - [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild) (GNU Linux only)
 - [cmake](https://cmake.org/)
@@ -125,7 +125,7 @@ sudo apt install task
 
 #### GNU Linux
 
-To build the Rust core on GNU Linux, additionally install [ziglang](https://ziglang.org/)
+To build the Rust code on GNU Linux, additionally install [ziglang](https://ziglang.org/)
 (via pip) and [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild):
 
 ```bash
@@ -257,7 +257,7 @@ existing servers instead, set the endpoint environment variables:
 - `tls=true` — connect over TLS.
 
 Each endpoint variable takes one or more comma-separated `host:port` values. If only
-standalone or cluster endpoint are specified, the other suite is skipped.
+standalone or cluster endpoints are specified, the other suite is skipped.
 
 ```bash
 # Standalone integration tests only.
@@ -308,7 +308,8 @@ If any of these environment variables are not set, IAM authentication tests will
 
 IAM auth requires TLS, so these tests run against the TLS-enabled fixture (`TlsServerFixture`), which starts the TLS test servers and trusts the harness CA automatically. No extra setup or `tls=true` flag is needed.
 
-**Note:** The credential values shown above (`test_access_key`, etc.) are arbitrary placeholder strings. The AWS SDK uses them to generate an authentication token, but the local test server doesn't validate the token. These tests verify that the IAM authentication flow works correctly (token generation, connection establishment, and token refresh), not that the credentials are valid.
+> [!NOTE]
+> The credential values shown above (`test_access_key`, etc.) are arbitrary placeholder strings. The AWS SDK uses them to generate an authentication token, but the local test server doesn't validate the token. These tests verify that the IAM authentication flow works correctly (token generation, connection establishment, and token refresh), not that the credentials are valid.
 
 ### DNS Tests
 
