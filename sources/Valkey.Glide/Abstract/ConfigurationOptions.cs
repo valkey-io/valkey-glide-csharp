@@ -236,7 +236,7 @@ public sealed class ConfigurationOptions : ICloneable
     /// <summary>
     /// Adds an additional trusted certificate for TLS connections.
     /// </summary>
-    /// <param name="certificatePath">Trusted certificate file path</param>
+    /// <param name="certificatePath">Path to a PEM-encoded trusted certificate file</param>
     /// <exception cref="ArgumentNullException">If the certificate path is null.</exception>
     /// <exception cref="FileNotFoundException">If the certificate file does not exist.</exception>
     /// <exception cref="ArgumentException">If the certificate file is empty or is too large.</exception>
@@ -254,7 +254,10 @@ public sealed class ConfigurationOptions : ICloneable
     public void TrustIssuer(X509Certificate2 certificate)
     {
         ArgumentNullException.ThrowIfNull(certificate, nameof(certificate));
-        TrustedIssuers.Add(certificate.Export(X509ContentType.Cert));
+        // glide-core reads trusted certificates as PEM only, so DER bytes would trust no CA.
+        // It also joins them without a separator, so end with a newline to keep the next certificate's
+        // BEGIN line off this one's END line.
+        TrustedIssuers.Add(Encoding.ASCII.GetBytes(certificate.ExportCertificatePem() + '\n'));
     }
 
     /// <summary>

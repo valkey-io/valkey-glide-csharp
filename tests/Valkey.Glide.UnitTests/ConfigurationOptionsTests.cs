@@ -1,6 +1,7 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 
 using Valkey.Glide.TestUtils;
 
@@ -91,7 +92,7 @@ public class ConfigurationOptionsTests
         var options = new ConfigurationOptions();
         options.TrustIssuer(Certificate);
 
-        Assert.Equal(new[] { CertificateData }, options.TrustedIssuers);
+        Assert.Equal(new[] { Encoding.ASCII.GetBytes(Certificate.ExportCertificatePem() + '\n') }, options.TrustedIssuers);
     }
 
     #endregion
