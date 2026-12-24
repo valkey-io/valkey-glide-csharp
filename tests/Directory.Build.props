@@ -1,3 +1,55 @@
 <Project>
 
+  <!-- Shared settings for all test projects. Imports the repository-level settings. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- Build -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!--
+    Generate XML docs only so that IDE0005 (unnecessary usings) is reported on build.
+    See https://github.com/dotnet/roslyn/issues/41640 for more details on why this is needed.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Lint'">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!-- Global usings -->
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="Valkey.Glide" />
+  </ItemGroup>
+
+  <!-- Test framework -->
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <!--
+    Library under test: the Valkey.Glide project by default, or the published NuGet package when
+    `ValkeyGlidePackageVersion` is set (see test.yml).
+  -->
+  <ItemGroup Condition="'$(ValkeyGlidePackageVersion)' == ''">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../sources/Valkey.Glide/Valkey.Glide.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(ValkeyGlidePackageVersion)' != ''">
+    <PackageReference Include="Valkey.Glide" Version="$(ValkeyGlidePackageVersion)" />
+  </ItemGroup>
+
+  <!-- Test projects (all except TestUtils) -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Valkey.Glide.TestUtils'">
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Valkey.Glide.TestUtils/Valkey.Glide.TestUtils.csproj" />
+    <Content Include="$(MSBuildThisFileDirectory)xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
