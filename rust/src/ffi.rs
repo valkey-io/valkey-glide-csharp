@@ -371,6 +371,8 @@ pub(crate) unsafe fn create_connection_request(
             }
         }),
         lazy_connect: config.lazy_connect,
+        // TODO #747: Expose connect-in-background in the C# connection configuration.
+        connect_in_background: false,
         refresh_topology_from_initial_nodes: config.refresh_topology_from_initial_nodes,
         search_coordinator: config.search_coordinator,
         pubsub_subscriptions: Some(unsafe { convert_pubsub_config(&config.pubsub_config) }),

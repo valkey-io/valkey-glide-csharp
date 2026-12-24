@@ -563,6 +563,16 @@ dotnet_diagnostic.xUnit3001.severity = error
 dotnet_diagnostic.xUnit3002.severity = error
 
 # =================================================================================================
+# Compiler Diagnostics
+# =================================================================================================
+
+# CS1573: Parameter has no matching param tag in the XML comment.
+# Disabled because the compiler does not expand <inheritdoc>, so it reports false positives
+# when inherited parameter documentation is combined with inline <param> tags.
+# Missing parameter documentation is enforced by RCS1141 instead.
+dotnet_diagnostic.CS1573.severity = none
+
+# =================================================================================================
 # Roslynator Analyzers
 # =================================================================================================
 
