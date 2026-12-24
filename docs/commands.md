@@ -11,6 +11,8 @@ This document gives guidelines for developers who add or change command methods.
 Some existing command methods do not follow these guidelines (see [Known Exceptions](#known-exceptions)).
 Follow these guidelines in new command methods. Do not copy the exceptions.
 
+To add a command method, follow the steps in [Adding a New Command Method](#adding-a-new-command-method).
+
 ## Signatures
 
 ### Variants Instead of Optional Parameters
@@ -176,18 +178,34 @@ These existing command methods do not follow the guidelines. Fix them only in a 
 
 ## Adding a New Command Method
 
-When adding or changing a command method, check that the pull request:
+To add or change a command method:
 
-- Follows the command method flow in [Architecture](architecture.md): a command builder in `Request.*.cs`, options
-  that convert themselves to command arguments, and a response converter.
-- Follows the [Options](options.md) guidelines for converting arguments, parsing responses, and validation.
-- Reuses existing argument builders, converters and enum extensions (e.g. in `Request.cs`), rather than adding new ones.
-- Documents all public members (see [Documentation](documentation.md)).
-- Adds unit tests for the command arguments and response conversion, and integration tests for the command method,
-  including any server module tests.
+1. Declare the command method on the interface that [API – Command Interfaces](api.md#command-interfaces)
+   specifies, following the [Signatures](#signatures), [Naming](#naming) and [Return Types](#return-types)
+   guidelines.
+1. Add or reuse [options](options.md) for the optional command arguments.
+1. Add a command builder in `Internals/Request.{Group}Commands.cs`, following the command method flow in
+   [Architecture](architecture.md). Reuse the existing argument builders and response converters in the
+   `Request` partials, and the existing enum extensions, rather than adding new ones.
+1. Implement the command method in `Client/BaseClient.{Group}Commands.cs`. For cluster clients, add a `Route`
+   variant if needed (see [Cluster Routing](#cluster-routing)).
+1. Add the batch command method (see [Batches](#batches)).
+1. If StackExchange.Redis has the command method, add the compatibility command method, its `CommandFlags`
+   test, and any differences to [StackExchange.Redis Compatibility](stack-exchange.md) (see
+   [StackExchange.Redis Compatibility](#stackexchangeredis-compatibility)).
+1. Document all public members (see [Documentation](documentation.md#command-methods)).
+1. Add unit tests for the options, command builder and response converter (see [Testing](testing.md)).
+1. Add integration tests for the command method in `{Group}CommandTests.cs`, for standalone and cluster clients,
+   and for the batch command method in `BatchTestUtils.cs`. Skip tests on server versions that do not
+   support the command with `Version.SkipIfLessThan(...)`. Add server module tests if needed.
+1. Run the [quality gates](developer.md#commands) and the relevant tests.
+
+Before opening the pull request, check that it:
+
 - Removes code that is no longer used, such as helpers replaced by shared ones.
-- References an open GitHub issue in every new TODO. `task check:todos` checks this.
+- References an open GitHub issue in every new TODO comment. `task check:todos` checks this.
 - Keeps unrelated changes out of the pull request (see [Keep Pull Requests Focused](reviewing.md#keep-pull-requests-focused)).
+- Has a [Conventional Commit](commits.md#conventional-commit-format) title.
 - Describes any behavior changes in the pull request description. This includes refactoring or cleanup changes
   that should not change behavior. For example, changes to the order of command arguments, or to the exceptions
   that a response converter throws.

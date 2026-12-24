@@ -236,7 +236,7 @@ C# style and analysis rules are defined in the repository [`.editorconfig`](../.
 
 ### Tests
 
-Run unit and integration tests to verify expected behaviour.
+Run unit and integration tests to verify expected behavior. See [Testing](testing.md) for how to write tests.
 
 ```bash
 # Run tests
@@ -289,32 +289,12 @@ Docker and `valkey-cli` must be on `PATH`. On macOS, enable host networking in D
 Network > Enable host networking), or the containers start but their ports stay unreachable.
 
 Before the first module test runs, the suite reads `MODULE LIST` and `CONFIG GET search.emulate-release` from every
-server (each cluster node included). If the search module is absent, its tests skip as before. If the module is
+server (each cluster node included). If the search module is absent, its tests are skipped. If the module is
 present but older than Search 1.3, or `search.emulate-release` is below 1.3.0, every module test fails with a message
 naming the server and the unmet value. The `valkey/valkey-bundle:9.1.3` image ships an older Search, so it fails this
 check by design.
 
-### Test Coverage
-
-This project includes support for measuring line and branch coverage,
-including a coverage baseline and checks to ensure coverage does not decrease.
-See [docs/coverage.md](coverage.md) for more details.
-
-```bash
-# Run tests with coverage.
-task test coverage=true              # Run all tests with coverage
-task test:unit coverage=true         # Unit tests with coverage
-task test:integration coverage=true  # Integration tests with coverage
-
-# Coverage commands
-task coverage:install # Install coverage reporting tools
-task coverage:report  # Generate HTML + JSON coverage reports
-task coverage:check   # Compare measured coverage against baseline
-task coverage:update  # Update the coverage baseline
-task coverage:clean   # Remove coverage results and reports
-```
-
-#### IAM Authentication Tests
+### IAM Authentication Tests
 
 To run [IAM authentication tests](../tests/Valkey.Glide.IntegrationTests/IamAuthTests.cs) locally, set the following environment variables:
 
@@ -330,7 +310,7 @@ IAM auth requires TLS, so these tests run against the TLS-enabled fixture (`TlsS
 
 **Note:** The credential values shown above (`test_access_key`, etc.) are arbitrary placeholder strings. The AWS SDK uses them to generate an authentication token, but the local test server doesn't validate the token. These tests verify that the IAM authentication flow works correctly (token generation, connection establishment, and token refresh), not that the credentials are valid.
 
-#### DNS Tests
+### DNS Tests
 
 To run [DNS tests](../tests/Valkey.Glide.IntegrationTests/DnsTests.cs) locally:
 
@@ -353,6 +333,26 @@ To run [DNS tests](../tests/Valkey.Glide.IntegrationTests/DnsTests.cs) locally:
 
 If the environment variable is not set, DNS tests will be skipped.
 
+### Test Coverage
+
+This project includes support for measuring line and branch coverage,
+including a coverage baseline and checks to ensure coverage does not decrease.
+See [docs/coverage.md](coverage.md) for more details.
+
+```bash
+# Run tests with coverage.
+task test coverage=true              # Run all tests with coverage
+task test:unit coverage=true         # Unit tests with coverage
+task test:integration coverage=true  # Integration tests with coverage
+
+# Coverage commands
+task coverage:install # Install coverage reporting tools
+task coverage:report  # Generate HTML + JSON coverage reports
+task coverage:check   # Compare measured coverage against baseline
+task coverage:update  # Update the coverage baseline
+task coverage:clean   # Remove coverage results and reports
+```
+
 ## Documentation
 
 - [Valkey GLIDE](<https://glide.valkey.io/getting-started/quickstart/?lang=c%23>) – Official Valkey GLIDE documentation for users, including quick start guides, tutorials, and how-to guides.
@@ -373,12 +373,13 @@ Engineering:
 - [Architecture](architecture.md) – How command methods send commands through the client to glide-core and back.
 - [CI/CD Test Matrices](ci-cd.md) – How CI/CD test matrices and profiles are configured.
 - [Code Coverage](coverage.md) – How to collect, report, and update test coverage baselines.
-- [Commands](commands.md) – Guidelines for adding or updating supported commands.
+- [Command Methods](commands.md) – Guidelines for adding or changing command methods.
 - [Documentation](documentation.md) – Guidelines for writing and editing documentation.
 - [Glossary](glossary.md) – Definitions of terms to use throughout the codebase.
 - [Options](options.md) – Guidelines for adding or updating options.
 - [StackExchange.Redis Compatibility](stack-exchange.md) – Known differences from StackExchange.Redis.
 - [Structure](structure.md) – Guidelines for organizing code.
+- [Testing](testing.md) – Guidelines for unit tests of options, command builders and response converters.
 - [Time](time.md) – Guidelines for durations and points in time.
 - [TODOs](todos.md) – Format and checks for TODO comments.
 

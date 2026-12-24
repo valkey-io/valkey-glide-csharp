@@ -12,6 +12,8 @@ information to effectively respond to your bug report or contribution.
 2. Install the prerequisites and build the project as described in the
    [developer guide](developer.md).
 3. Create a branch for your change.
+4. To add or change a command method, follow
+   [Adding a New Command Method](commands.md#adding-a-new-command-method).
 
 ## Testing your changes
 
@@ -55,7 +57,8 @@ Link any related issues and respond to review feedback constructively.
 
 Code is only one way to help. You can improve documentation, reproduce an issue, suggest clearer
 wording, or help someone get started on the [Valkey Slack](https://valkey.io/slack/). Issues with
-the [`help wanted`](https://github.com/valkey-io/valkey-glide-csharp/labels/help%20wanted) label are
+the [`good first issue`](https://github.com/valkey-io/valkey-glide-csharp/labels/good%20first%20issue) or
+[`help wanted`](https://github.com/valkey-io/valkey-glide-csharp/labels/help%20wanted) labels are
 a good place to start.
 
 ## Code of conduct
