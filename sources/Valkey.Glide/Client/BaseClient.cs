@@ -25,9 +25,9 @@ public abstract partial class BaseClient : IBaseClient
     #region Internal Fields
 
     /// <summary>
-    /// Raw pointer to the underlying native client.
+    /// Handle to the underlying native client. Invalid until the client is created.
     /// </summary>
-    internal IntPtr ClientPointer;
+    internal ClientHandle ClientHandle = new();
     internal readonly MessageContainer MessageContainer;
 
     #endregion
@@ -178,6 +178,14 @@ public abstract partial class BaseClient : IBaseClient
     }
 
     #endregion
+    #region Private Properties
+
+    /// <summary>
+    /// Raw pointer to the native client, or zero if the client is not created or disposed.
+    /// </summary>
+    private IntPtr ClientPointer => ClientHandle.IsClosed ? IntPtr.Zero : ClientHandle.DangerousGetHandle();
+
+    #endregion
     #region Public Methods
 
     /// <summary>
@@ -206,7 +214,7 @@ public abstract partial class BaseClient : IBaseClient
         GC.SuppressFinalize(this);
         lock (_lock)
         {
-            if (ClientPointer == IntPtr.Zero)
+            if (ClientHandle.IsInvalid || ClientHandle.IsClosed)
             {
                 return;
             }
@@ -215,8 +223,7 @@ public abstract partial class BaseClient : IBaseClient
             CleanupPubSubResources();
 
             MessageContainer.Dispose();
-            CloseClientFfi(ClientPointer);
-            ClientPointer = IntPtr.Zero;
+            ClientHandle.Dispose();
         }
     }
 
@@ -237,7 +244,7 @@ public abstract partial class BaseClient : IBaseClient
     public async Task RefreshIamTokenAsync()
     {
         Message message = MessageContainer.GetMessageForCall();
-        RefreshIamTokenFfi(ClientPointer, (ulong)message.Index);
+        RefreshIamTokenFfi(ClientHandle, (ulong)message.Index);
         IntPtr response = await message;
         try
         {
@@ -272,7 +279,7 @@ public abstract partial class BaseClient : IBaseClient
         IntPtr passwordPtr = Marshal.StringToCoTaskMemUTF8(password);
         try
         {
-            UpdateConnectionPasswordFfi(ClientPointer, (ulong)message.Index, passwordPtr, immediateAuth);
+            UpdateConnectionPasswordFfi(ClientHandle, (ulong)message.Index, passwordPtr, immediateAuth);
             IntPtr response = await message;
             try
             {
@@ -298,7 +305,7 @@ public abstract partial class BaseClient : IBaseClient
     {
         Message message = MessageContainer.GetMessageForCall();
 
-        UpdateConnectionPasswordFfi(ClientPointer, (ulong)message.Index, IntPtr.Zero, immediateAuth);
+        UpdateConnectionPasswordFfi(ClientHandle, (ulong)message.Index, IntPtr.Zero, immediateAuth);
         IntPtr response = await message;
         try
         {
@@ -341,7 +348,7 @@ public abstract partial class BaseClient : IBaseClient
         {
             // 4. Submit request to the rust part
             Message message = MessageContainer.GetMessageForCall();
-            CommandFfi(ClientPointer, (ulong)message.Index, cmd.ToPtr(), ffiRoute?.ToPtr() ?? IntPtr.Zero);
+            CommandFfi(ClientHandle, (ulong)message.Index, cmd.ToPtr(), ffiRoute?.ToPtr() ?? IntPtr.Zero);
 
             // 5. Get a response and Handle it
             response = await message;
@@ -385,7 +392,7 @@ public abstract partial class BaseClient : IBaseClient
         {
             // 4. Submit request to the rust part
             Message message = MessageContainer.GetMessageForCall();
-            BatchFfi(ClientPointer, (ulong)message.Index, ffiBatch.ToPtr(), raiseOnError, ffiOptions?.ToPtr() ?? IntPtr.Zero);
+            BatchFfi(ClientHandle, (ulong)message.Index, ffiBatch.ToPtr(), raiseOnError, ffiOptions?.ToPtr() ?? IntPtr.Zero);
 
             // 5. Get a response and Handle it
             response = await message;
@@ -522,12 +529,14 @@ public abstract partial class BaseClient : IBaseClient
         }
 
         CreateClientFfi(request.ToPtr(), successCallbackPointer, failureCallbackPointer, pubsubCallbackPointer, addressResolverPointer);
-        client.ClientPointer = await message; // This will throw an error thru failure callback if any
+        IntPtr clientPointer = await message; // This will throw an error thru failure callback if any
 
-        if (client.ClientPointer == IntPtr.Zero)
+        if (clientPointer == IntPtr.Zero)
         {
             throw new ConnectionException("Failed creating a client");
         }
+
+        client.ClientHandle = new(clientPointer);
 
         client.InitializePubSubHandler(config.Request.PubSubSubscriptions);
 

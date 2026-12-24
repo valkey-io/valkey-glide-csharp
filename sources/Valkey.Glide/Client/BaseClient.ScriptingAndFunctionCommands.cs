@@ -422,7 +422,7 @@ public abstract partial class BaseClient
             // Call FFI
             Message message = MessageContainer.GetMessageForCall();
             FFI.ScriptInvokeFfi(
-                ClientPointer,
+                ClientHandle,
                 (ulong)message.Index,
                 hashPtr,
                 keysCount,

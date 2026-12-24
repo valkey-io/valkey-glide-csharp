@@ -53,11 +53,11 @@ internal partial class FFI
 
     [LibraryImport("libglide_rs", EntryPoint = "command")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void CommandFfi(IntPtr client, ulong index, IntPtr cmdInfo, IntPtr routeInfo);
+    public static partial void CommandFfi(ClientHandle client, ulong index, IntPtr cmdInfo, IntPtr routeInfo);
 
     [LibraryImport("libglide_rs", EntryPoint = "batch")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void BatchFfi(IntPtr client, ulong index, IntPtr batch, [MarshalAs(UnmanagedType.U1)] bool raiseOnError, IntPtr opts);
+    public static partial void BatchFfi(ClientHandle client, ulong index, IntPtr batch, [MarshalAs(UnmanagedType.U1)] bool raiseOnError, IntPtr opts);
 
     [LibraryImport("libglide_rs", EntryPoint = "free_response")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -90,7 +90,7 @@ internal partial class FFI
     [LibraryImport("libglide_rs", EntryPoint = "invoke_script")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void ScriptInvokeFfi(
-        IntPtr client,
+        ClientHandle client,
         ulong index,
         IntPtr hash,
         ulong keysCount,
@@ -104,7 +104,7 @@ internal partial class FFI
 
     [LibraryImport("libglide_rs", EntryPoint = "request_cluster_scan")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void RequestClusterScanFfi(IntPtr client, ulong index, IntPtr cursor, ulong argCount, IntPtr args, IntPtr argLengths);
+    public static partial void RequestClusterScanFfi(ClientHandle client, ulong index, IntPtr cursor, ulong argCount, IntPtr args, IntPtr argLengths);
 
     [LibraryImport("libglide_rs", EntryPoint = "remove_cluster_scan_cursor")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -112,11 +112,11 @@ internal partial class FFI
 
     [LibraryImport("libglide_rs", EntryPoint = "update_connection_password")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void UpdateConnectionPasswordFfi(IntPtr client, ulong index, IntPtr password, [MarshalAs(UnmanagedType.U1)] bool immediateAuth);
+    public static partial void UpdateConnectionPasswordFfi(ClientHandle client, ulong index, IntPtr password, [MarshalAs(UnmanagedType.U1)] bool immediateAuth);
 
     [LibraryImport("libglide_rs", EntryPoint = "refresh_iam_token")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void RefreshIamTokenFfi(IntPtr client, ulong index);
+    public static partial void RefreshIamTokenFfi(ClientHandle client, ulong index);
 
     [LibraryImport("libglide_rs", EntryPoint = "get_statistics")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -124,7 +124,7 @@ internal partial class FFI
 
     [LibraryImport("libglide_rs", EntryPoint = "get_cache_metrics")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial void GetCacheMetricsFfi(IntPtr client, ulong index, uint metricsType);
+    public static partial void GetCacheMetricsFfi(ClientHandle client, ulong index, uint metricsType);
 
     #region OpenTelemetry
 

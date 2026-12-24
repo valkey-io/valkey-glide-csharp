@@ -11,6 +11,7 @@ internal class MessageContainer(BaseClient client) : IDisposable
     private readonly List<Message> _messages = [];
     private readonly ConcurrentQueue<Message> _availableMessages = new();
     private readonly BaseClient _client = client;
+    private volatile bool _disposed;
 
     #endregion
     #region Public Methods
@@ -20,6 +21,8 @@ internal class MessageContainer(BaseClient client) : IDisposable
     {
         lock (_messages)
         {
+            _disposed = true;
+
             // Complete all pending messages with TaskCanceledException so awaiting callers unblock.
             List<Message> incompleteMessages = [.. _messages.Where(message => !message.IsCompleted)];
 
@@ -49,13 +52,24 @@ internal class MessageContainer(BaseClient client) : IDisposable
 
     internal Message GetMessageForCall()
     {
+        // Throw before taking a message. After Dispose, a free message can be one that Dispose
+        // cancelled while native code may still answer it, and a message that is never answered
+        // keeps the client alive.
+        ObjectDisposedException.ThrowIf(_disposed, _client);
         Message message = GetFreeMessage();
         message.SetupTask(_client);
         return message;
     }
 
     internal void ReturnFreeMessage(Message message)
-        => _availableMessages.Enqueue(message);
+    {
+        // Once disposed, drop the message instead of reusing it: native code may still answer a
+        // message that Dispose cancelled.
+        if (!_disposed)
+        {
+            _availableMessages.Enqueue(message);
+        }
+    }
 
     #endregion
     #region Private Methods

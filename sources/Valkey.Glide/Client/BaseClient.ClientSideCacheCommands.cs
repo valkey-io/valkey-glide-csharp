@@ -36,7 +36,7 @@ public abstract partial class BaseClient
     private async Task<T> GetCacheMetricAsync<T>(CacheMetricsType type, Func<object?, T> convert)
     {
         Message message = MessageContainer.GetMessageForCall();
-        GetCacheMetricsFfi(ClientPointer, (ulong)message.Index, (uint)type);
+        GetCacheMetricsFfi(ClientHandle, (ulong)message.Index, (uint)type);
         IntPtr response = await message;
         try
         {
