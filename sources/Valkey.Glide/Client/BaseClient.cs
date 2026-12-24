@@ -521,15 +521,25 @@ public abstract partial class BaseClient : IBaseClient
             addressResolverPointer = Marshal.GetFunctionPointerForDelegate(client._addressResolverDelegate);
         }
 
-        CreateClientFfi(request.ToPtr(), successCallbackPointer, failureCallbackPointer, pubsubCallbackPointer, addressResolverPointer);
-        client.ClientPointer = await message; // This will throw an error thru failure callback if any
-
-        if (client.ClientPointer == IntPtr.Zero)
-        {
-            throw new ConnectionException("Failed creating a client");
-        }
-
+        // The native client subscribes and starts delivering messages before CreateClientFfi returns,
+        // so the handler must exist first or those messages are dropped.
         client.InitializePubSubHandler(config.Request.PubSubSubscriptions);
+
+        try
+        {
+            CreateClientFfi(request.ToPtr(), successCallbackPointer, failureCallbackPointer, pubsubCallbackPointer, addressResolverPointer);
+            client.ClientPointer = await message; // This will throw an error thru failure callback if any
+
+            if (client.ClientPointer == IntPtr.Zero)
+            {
+                throw new ConnectionException("Failed creating a client");
+            }
+        }
+        catch
+        {
+            client.CleanupPubSubResources();
+            throw;
+        }
 
         return client;
     }
