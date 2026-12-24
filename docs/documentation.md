@@ -18,7 +18,6 @@ The following rules are enforced as errors by the compiler and analyzers configu
 - [RCS1232](https://josefpihrt.github.io/docs/roslynator/analyzers/RCS1232): `<param>` and `<typeparam>` elements must be in the same order as the parameters.
 - [RCS1247](https://josefpihrt.github.io/docs/roslynator/analyzers/RCS1247): Documentation comment tags must be valid.
 - [RCS1263](https://josefpihrt.github.io/docs/roslynator/analyzers/RCS1263): Parameter and type parameter names in documentation comments must exist.
-- [SA1611](https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/documentation/SA1611.md): All parameters must be documented.
 
 ### Language and Tone
 

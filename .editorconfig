@@ -569,7 +569,7 @@ dotnet_diagnostic.xUnit3002.severity = error
 # CS1573: Parameter has no matching param tag in the XML comment.
 # Disabled because the compiler does not expand <inheritdoc>, so it reports false positives
 # when inherited parameter documentation is combined with inline <param> tags.
-# Missing parameter documentation is enforced by SA1611 and RCS1141 instead.
+# Missing parameter documentation is enforced by RCS1141 instead.
 dotnet_diagnostic.CS1573.severity = none
 
 # =================================================================================================
@@ -834,9 +834,6 @@ dotnet_diagnostic.SA1204.severity = error
 
 # Maintainability Rules (SA14)
 dotnet_diagnostic.SA1402.severity = error
-
-# Documentation Rules (SA16)
-dotnet_diagnostic.SA1611.severity = error
 
 # =================================================================================================
 # Meziantou Analyzers
@@ -1112,7 +1109,6 @@ dotnet_diagnostic.IDE0130.severity = none
 dotnet_diagnostic.RCS1140.severity = none
 dotnet_diagnostic.RCS1141.severity = none
 dotnet_diagnostic.RCS1142.severity = none
-dotnet_diagnostic.SA1611.severity = none
 
 # Allow multiple types per file in tests
 # (e.g. test classes with their fixtures).
