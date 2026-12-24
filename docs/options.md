@@ -25,17 +25,19 @@ option is next to the code that converts it.
 - Enums define an `internal GlideString[] ToArgs()` extension member in an
   `internal static class {Enum}Extensions` (see [Enum Extensions](#enum-extensions)).
 - If the option adds no command arguments, `ToArgs` returns an empty array. Command builders
-  can then spread the result directly: `[key, .. options?.ToArgs() ?? []]`.
+  can then spread the result directly: `[key, .. options.ToArgs()]`.
 - When an option has subtypes, each subtype overrides an `internal virtual` (or
   `internal abstract`) `ToArgs` method, rather than having one method that switches on the
-  subtype. For example, see `Ft.CreateField` and its subtypes in
-  [`Ft.Create.cs`](../sources/Valkey.Glide/ServerModules/Ft.Create.cs).
+  subtype. For example, see [`Range`](../sources/Valkey.Glide/abstract_APITypes/Range.cs) and
+  [`GeoSearchShape`](../sources/Valkey.Glide/abstract_APITypes/GeoSearchShape.cs). `Ft.CreateField`
+  does not follow this guideline yet: `Request.FtCommands.cs` switches on its subtypes.
 - Emit command arguments in the order given by the syntax of the command in the
   [Valkey command reference](https://valkey.io/commands/). This makes `ToArgs` easy to compare
   with the reference.
-- Use the shared argument builders in [`Request.cs`](../sources/Valkey.Glide/Internals/Request.cs)
-  before writing new ones. For example, use `Request.ToKeywordCountArgs` for counted arguments
-  (`KEYWORD count item1 item2 ...`).
+- In command builders, use the shared argument builders in
+  [`Request.cs`](../sources/Valkey.Glide/Internals/Request.cs) before writing new ones. For example,
+  use `ToArgs(keyword, items)` for counted arguments (`KEYWORD count item1 item2 ...`). These helpers
+  are private to the `Request` partials.
 - The client must convert some property values before it sends them (e.g. a `TimeSpan` that the
   client sends in milliseconds). Store these values in a private backing field, and set the field
   in the property's `init` accessor. Document the field with
@@ -52,11 +54,11 @@ Response converters convert the values that glide-core returns to public API typ
 builder in `Request.*.cs` passes a converter to the `Cmd` that it creates.
 
 - glide-core returns `null`, `long`, `double`, `bool`, `GlideString`, `object[]`,
-  `Dictionary<GlideString, object>` or `HashSet<object>` values. The first type parameter of
+  `Dictionary<GlideString, object?>` or `HashSet<object>` values, or the string `"OK"`. The first type parameter of
   `Cmd<R, T>` is the type glide-core returns, and the second is the public API type.
 - Use the shared converters and response map helpers in
   [`Request.cs`](../sources/Valkey.Glide/Internals/Request.cs) before writing new ones. For
-  example, use `ToValkeyValueMap` to convert a map, and `GetLong` or `TryGetLong` to read a
+  example, use `ToValkeyValues` to convert an array, and `GetLong` or `TryGetLong` to read a
   required or optional map field.
 - Parse server strings that represent an enum value with a static `Parse(string value)`
   extension member, as the reverse of the enum's `ToArgs` method (see
@@ -108,9 +110,11 @@ internal static class FtDataTypeExtensions
 ```
 
 > [!NOTE]
-> Older enums define `ToArgs` as a classic `internal static GlideString[] ToArgs(this TEnum value)`
-> extension method. Callers use both forms in the same way. Convert an older enum to an extension
-> block the next time that you change it.
+> No enum uses an extension block yet. Existing enums define `ToArgs` as a classic
+> `internal static GlideString[] ToArgs(this TEnum value)` extension method (e.g. in
+> [`Ft.cs`](../sources/Valkey.Glide/ServerModules/Ft.cs) for the `Ft` enums), and parse server strings
+> with private `Parse*` helpers in `Request.*.cs`. Callers use both forms of `ToArgs` in the same way.
+> Use an extension block for new enums, and convert an existing enum the next time that you change it.
 
 Define the extensions class in the same file as the enum:
 

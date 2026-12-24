@@ -55,7 +55,7 @@ Some common patterns:
 - **Instance types**: regions correspond to the kind and access level groups in [Members](#members).
   For example, `Private Constants` and `Public Properties` in [`CircuitBreakerConfig`](../sources/Valkey.Glide/CircuitBreakerConfig.cs).
 - **Static types**: regions group related methods with a similar purpose.
-  For example, `Command Builders`, `Argument Builders`, `Response Converters` and `Converter Helpers` in [`Request.FtCommands`](../sources/Valkey.Glide/Internals/Request.FtCommands.cs).
+  For example, `Command Builders`, `Argument Builders` and `Response Converters` in [`Request.FtCommands`](../sources/Valkey.Glide/Internals/Request.FtCommands.cs).
 - **Tests**: regions separate the test methods from the code that supports them.
   For example, `Constants`, `Test Data`, `Tests` and `Helpers` in [`DnsTests`](../tests/Valkey.Glide.IntegrationTests/DnsTests.cs).
 

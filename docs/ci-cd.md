@@ -8,23 +8,23 @@ Each test run uses a _profile_. The profile selects which combinations the run t
 
 ## Files
 
-| File                                                                     | Contents                                                                 |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| [`os-matrix.json`](../.github/json_matrices/os-matrix.json)              | Operating systems and the GitHub machines (runners) that run the tests.  |
-| [`server-matrix.json`](../.github/json_matrices/server-matrix.json)      | Valkey and Redis server versions.                                        |
-| [`version-matrix.json`](../.github/json_matrices/version-matrix.json)    | .NET SDK versions.                                                       |
-| [`profiles.json`](../.github/json_matrices/profiles.json)                | The profiles and their settings (for example, test filters).             |
-| [`load_matrices.py`](../.github/json_matrices/load_matrices.py)          | Selects the entries for one profile and gives them to the test workflow. |
+| File                                                                  | Contents                                                                 |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [`os-matrix.json`](../.github/json_matrices/os-matrix.json)           | Operating systems and the GitHub machines (runners) that run the tests.  |
+| [`server-matrix.json`](../.github/json_matrices/server-matrix.json)   | Valkey and Redis server versions.                                        |
+| [`version-matrix.json`](../.github/json_matrices/version-matrix.json) | .NET SDK versions.                                                       |
+| [`profiles.json`](../.github/json_matrices/profiles.json)             | The names of the valid profiles.                                         |
+| [`load_matrices.py`](../.github/json_matrices/load_matrices.py)       | Selects the entries for one profile and gives them to the test workflow. |
 
 ## Profiles
 
 Each entry in a matrix file has a `profiles` list. The list names the profiles that include the
 entry.
 
-| Profile    | Tests                                         | Used by                                                                                                                                                            |
-| ---------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `standard` | All tests on the most common combinations.    | The [CI workflow](../.github/workflows/ci.yml), for each pull request and each push to a `main`, `release-*`, or `v*` branch.                                      |
-| `full`     | All tests on all combinations.                | The [nightly workflow](../.github/workflows/nightly.yml), each day or when started manually, and the [CD workflow](../.github/workflows/cd.yml), before a release. |
+| Profile    | Tests                                      | Used by                                                                                                                                                            |
+| ---------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `standard` | All tests on the most common combinations. | The [CI workflow](../.github/workflows/ci.yml), for each pull request and each push to a `main`, `release-*`, or `v*` branch.                                      |
+| `full`     | All tests on all combinations.             | The [nightly workflow](../.github/workflows/nightly.yml), each day or when started manually, and the [CD workflow](../.github/workflows/cd.yml), before a release. |
 
 ## Example
 

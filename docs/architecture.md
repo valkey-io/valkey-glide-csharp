@@ -1,7 +1,7 @@
 # Architecture
 
 This document describes how a [command method](commands.md) sends a command through the Valkey GLIDE C# client.
-The command goes from the command method, through glide-core, to the server, and back. It covers client, transaction and
+The command goes from the command method, through glide-core, to the server, and back. It covers client, batch and
 server module command methods, which share most of the same path.
 
 [Structure](structure.md) describes how to organize the code. [Options](options.md) describes how options
@@ -11,15 +11,15 @@ convert to command arguments, and how response converters parse responses.
 
 Each command method passes through the same layers:
 
-| Layer               | Location                                                    | Responsibility                                                            |
-| ------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Public API          | `Client/`, `Abstract/`, `Pipeline/`, `ServerModules/`       | Accepts caller input and returns public API types.                        |
-| Options             | `Commands/Options/`, `abstract_APITypes/`, `ServerModules/` | Validate caller input and convert it to command arguments.                |
-| Command builders    | `Internals/Request.*.cs`                                    | Create the `Cmd<R, T>` for a command method.                              |
-| Execution           | `Client/BaseClient.cs`                                      | Sends a `Cmd<R, T>` or batch over FFI and awaits the response.            |
-| FFI                 | `Internals/FFI.*.cs`, `rust/src/`                           | Passes requests to glide-core and responses back to C#.                   |
-| glide-core          | `valkey-glide/glide-core/` (submodule)                      | Manages connections, routes commands, and implements the protocol.        |
-| Response conversion | `Internals/ResponseHandler.cs`, `Internals/Request.*.cs`    | Converts the glide-core response to managed values, then to `T`.          |
+| Layer               | Location                                                                                    | Responsibility                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Public API          | `Client/`, `Commands/`, `Abstract/`, `Pipeline/`, `ServerModules/`                          | Accepts caller input and returns public API types.                 |
+| Options             | `Commands/Options/`, `abstract_APITypes/`, `abstract_Enums/`, `ServerModules/`              | Validate caller input and convert it to command arguments.         |
+| Command builders    | `Internals/Request.*.cs`                                                                    | Create the `Cmd<R, T>` for a command method.                       |
+| Execution           | `Client/BaseClient.cs`                                                                      | Sends a `Cmd<R, T>` or batch over FFI and awaits the response.     |
+| FFI                 | `Internals/FFI.*.cs`, `rust/src/`                                                           | Passes requests to glide-core and responses back to C#.            |
+| glide-core          | `valkey-glide/glide-core/` (submodule)                                                      | Manages connections, routes commands, and implements the protocol. |
+| Response conversion | `Internals/ResponseHandler.cs`, `Internals/ResponseConverters.cs`, `Internals/Request.*.cs` | Converts the glide-core response to managed values, then to `T`.   |
 
 A `Cmd<R, T>` contains all the data that the client needs to send a command and convert its response:
 
@@ -29,6 +29,8 @@ A `Cmd<R, T>` contains all the data that the client needs to send a command and 
 - `Converter`: a function that converts the value that glide-core returns (`R`) to the public API
   type (`T`).
 - `IsNullable`: whether `null` is a valid response.
+- `AllowConverterToHandleNull`: whether the converter is called for a `null` response, rather than
+  returning `null` directly.
 
 ## Client Command Methods
 
@@ -70,19 +72,21 @@ sequenceDiagram
    the `ToArgs` methods of the options) and returns a `Cmd<R, T>`.
 1. `BaseClient.Command` converts the `Cmd` to an FFI struct and calls `CommandFfi`, with an optional
    `Route` for cluster clients.
-1. glide-core sends the command to the server, and calls `SuccessCallback` (or `FailureCallback`)
-   when it receives the reply. The callback completes the `Message` that `BaseClient.Command` awaits.
+1. glide-core sends the command to the server. When it receives the reply, the Rust FFI layer calls
+   `SuccessCallback` (or `FailureCallback`). The callback completes the `Message` that `BaseClient.Command` awaits.
 1. `ResponseHandler.HandleResponse` converts the glide-core response to managed values: `null`,
-   `long`, `double`, `bool`, `GlideString`, `object[]`, `Dictionary<GlideString, object>` or
-   `HashSet<object>`.
-1. The `Cmd` converter converts the managed value to the public API type.
+   `long`, `double`, `bool`, `GlideString`, `object[]`, `Dictionary<GlideString, object?>`,
+   `HashSet<object>`, the string `"OK"`, or a `RequestException` for an error inside a batch.
+1. `ResponseConverters.HandleServerValue` checks for `null` and calls the `Cmd` converter, which converts
+   the managed value to the public API type.
 
 If glide-core or the server returns an error, `BaseClient.Command` throws it as a typed exception
 (see `Errors.cs`).
 
-## Transaction Command Methods
+## Batch Command Methods
 
-A transaction is an atomic batch (`new Batch(true)` or `new ClusterBatch(true)`). Batch methods use
+A batch is either atomic (a transaction, `new Batch(true)` or `new ClusterBatch(true)`) or non-atomic
+(a pipeline, `new Batch(false)` or `new ClusterBatch(false)`). This section describes a transaction. Batch methods use
 the same command builders as client command methods, but add each `Cmd` to the batch instead of executing it:
 
 ```csharp
@@ -98,7 +102,7 @@ sequenceDiagram
     participant Core as glide-core
     participant Server as Valkey server
 
-    Caller->>Batch: SetAsync(key, value), HashGet(key), ...
+    Caller->>Batch: HashGet(key), ...
     Batch->>Batch: AddCmd(Request.*(...))
     Caller->>Client: Exec(batch, raiseOnError)
     Client->>FFI: BatchFfi(batch, raiseOnError, options)
@@ -120,14 +124,14 @@ sequenceDiagram
    position. If `raiseOnError` is `false`, `Exec` does not throw an error for a single
    command. Instead, the result array contains a `RequestException` value at the position of that command.
 
-Non-atomic batches (pipelines) follow the same path, without `MULTI`/`EXEC`. `WatchAsync` and
+Pipelines follow the same path, without `MULTI`/`EXEC`. `WatchAsync` and
 `UnwatchAsync` are client command methods. The StackExchange.Redis compatibility transaction
 (`ITransaction`) also uses the batch path.
 
 ## Server Module Command Methods
 
 Each [server module](structure.md#server-modules) is a static class whose methods take the client as
-their first parameter. Module command methods use the same command builders and execution path as client
+their first parameter. `Ft` command methods use the same command builders and execution path as client
 command methods:
 
 ```csharp
@@ -142,13 +146,14 @@ flowchart LR
     Cmd --> Command["BaseClient.Command"]
     Command --> Core["glide-core"]
     Core --> Command
-    Command --> Converter["FtSearchConverter"]
+    Command --> Converter["ParseFtSearchResponse"]
     Converter --> Result["Ft.SearchResult"]
 ```
 
-glide-core has no request types for some modules (e.g. `GlideJson`). The command methods for these modules send
-their commands as custom commands (`RequestType.CustomCommand`, or `batch.CustomCommand` in a batch).
-The first command argument is the name of the command.
+glide-core has no request types for some modules (e.g. `GlideJson`). The command methods for these modules
+do not use the `Request.*` command builders. They build their own command arguments, send them with the
+public `CustomCommand` method of the client (or `batch.CustomCommand` in a batch), and convert the result
+themselves. The first command argument is the name of the command.
 
 ## Summary
 
@@ -158,7 +163,7 @@ All three kinds of command methods share the same pieces:
 flowchart TB
     subgraph API["Public API"]
         Client["Client command methods<br/>BaseClient.*, Database.*"]
-        Batch["Transaction command methods<br/>Batch, ClusterBatch"]
+        Batch["Batch command methods<br/>Batch, ClusterBatch"]
         Module["Server module command methods<br/>Ft, GlideJson"]
     end
 

@@ -161,7 +161,10 @@ Basic command method:
 /// var values = await client.GetAsync(["key", "nonexistent"]);  // ["hello", ValkeyValue.Null]
 /// </code>
 /// </example>
-/// <remarks>Since Valkey 6.2.0.</remarks>
+/// <remarks>
+/// <para>In cluster mode, if keys in <paramref name="keys"/> map to different hash slots, the command
+/// is split across these slots and is atomic only at the slot level.</para>
+/// </remarks>
 Task<ValkeyValue[]> GetAsync(IEnumerable<ValkeyKey> keys);
 ```
 

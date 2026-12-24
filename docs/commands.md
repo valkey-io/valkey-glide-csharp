@@ -81,7 +81,8 @@ variant for many values.
 
 - Declare a separate variant with a `Route route` parameter. Do not use `Route? route = null`.
 - `Route` is the last parameter, after any option.
-- A variant with `Route` returns `ClusterValue<T>`.
+- A variant with `Route` returns `ClusterValue<T>` if the reply can differ between nodes, and `Task` if the
+  command replies `OK`.
 
 ## Naming
 
@@ -165,16 +166,21 @@ Each client command method has a batch command method with the same parameters a
 These existing command methods do not follow the guidelines. Fix them only in a pull request for that purpose.
 
 - Optional parameters, instead of variants, in older command groups: sorted set (`Aggregate`, `Order`,
-  `timeout`), geospatial, bitmap, `ExpireAsync`, `HashExpireAsync`, `CopyAsync` and `IncrementAsync`.
+  `timeout`), geospatial, bitmap, `ExpireAsync`, `HashExpireAsync`, `CopyAsync`, `IncrementAsync`,
+  `DecrementAsync`, `SetInterCardAsync` and `SortReadOnlyAsync`.
 - Nullable options with default values: `RestoreAsync`, `ScanAsync`, `SetScanAsync` and `SortedSetScanAsync`.
 - `GlideJson.ArrPopAsync(..., long index = -1)` has an optional parameter.
-- `ConfigGetAsync(ValkeyValue pattern = default)` on cluster clients has an optional parameter.
+- `ConfigGetAsync(ValkeyValue pattern = default)` has an optional parameter.
 - `SortAsync(ValkeyKey key, SortOptions? options)` has a nullable option, to prevent ambiguity with the
   shared `SortAsync`.
 - The blocking list pop command methods declare the variant for many keys first.
 - Some `BaseBatch` command methods end in `Async` (see issue #538).
 - Some command methods return `ISet<T>`, `ICollection<T>` or `IDictionary<K, V>`, rather than arrays.
 - Cluster command methods without `Route` return either `Dictionary<string, T>` or `ClusterValue<T>`.
+- Some `Route` variants return a single value rather than `ClusterValue<T>`, e.g. `PingAsync`,
+  `DatabaseSizeAsync`, `LatencyResetAsync` and `WaitAofAsync`.
+- `Database.HashCommands.cs` has a private `ToExpireCondition(ExpireWhen)` that duplicates
+  `ExpireWhen.ToExpireCondition()`.
 
 ## Adding a New Command Method
 
