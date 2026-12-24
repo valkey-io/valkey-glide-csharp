@@ -16,6 +16,8 @@
     <NuspecFile>Valkey.Glide.nuspec</NuspecFile>
     <IncludeBuildOutput>true</IncludeBuildOutput>
     <Version>255.255.255</Version>
+    <AssemblyVersion>255.255.255.0</AssemblyVersion>
+    <FileVersion>$(Version.Split('-')[0])</FileVersion>
     <GenerateAssemblyFileVersionAttribute>true</GenerateAssemblyFileVersionAttribute>
     <Deterministic>true</Deterministic>
     <BuildInParallel>false</BuildInParallel>

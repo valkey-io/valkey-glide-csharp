@@ -159,11 +159,10 @@ jobs:
             - name: Pack the client
               working-directory: sources/Valkey.Glide
               run: |
-                  # `dotnet pack` builds the project, so the version is passed to it directly.
                   dotnet pack Valkey.Glide.csproj \
                     --configuration Release \
-                    "/property:Version=$RELEASE_VERSION" \
-                    "-p:NuspecProperties=version=$RELEASE_VERSION;commit=${{ github.sha }}"
+                    "--property:Version=$RELEASE_VERSION" \
+                    "--property:NuspecProperties=\"version=$RELEASE_VERSION;commit=${{ github.sha }}\""
                   tree -h bin/Release
                   unzip -l "bin/Release/Valkey.Glide.$RELEASE_VERSION.nupkg"
                   unzip -l "bin/Release/Valkey.Glide.$RELEASE_VERSION.snupkg"
