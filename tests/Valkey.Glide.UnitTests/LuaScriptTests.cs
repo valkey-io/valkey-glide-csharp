@@ -2,6 +2,10 @@
 
 namespace Valkey.Glide.UnitTests;
 
+// These tests assert on the static script cache, which LoadedLuaScriptTests also uses,
+// so both classes share one collection that never runs in parallel with other tests.
+[Collection(typeof(LuaScriptTests))]
+[CollectionDefinition(DisableParallelization = true)]
 public class LuaScriptTests
 {
     [Fact]
