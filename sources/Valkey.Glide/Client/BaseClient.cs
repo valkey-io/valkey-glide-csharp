@@ -156,7 +156,7 @@ public abstract partial class BaseClient : IBaseClient
         ushort port,
         IntPtr resolvedHostBuf,
         UIntPtr resolvedHostBufLen,
-        UIntPtr resolvedHostLen);
+        IntPtr resolvedHostLen);
 
     #endregion
     #region Public Properties
@@ -507,7 +507,7 @@ public abstract partial class BaseClient : IBaseClient
                     }
 
                     Marshal.Copy(bytes, 0, bufPtr, bytes.Length);
-                    unsafe { *(UIntPtr*)outLen = (UIntPtr)bytes.Length; }
+                    Marshal.WriteIntPtr(outLen, bytes.Length);
 
                     return resolvedPort;
                 }

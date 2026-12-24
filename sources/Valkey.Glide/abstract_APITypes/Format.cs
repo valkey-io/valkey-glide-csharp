@@ -414,31 +414,15 @@ internal static class Format
     {
         if (buffer.IsSingleSegment)
         {
-            return GetString(buffer.First.Span);
+            return Encoding.UTF8.GetString(buffer.First.Span);
         }
 
         var arr = ArrayPool<byte>.Shared.Rent(checked((int)buffer.Length));
         var span = new Span<byte>(arr, 0, (int)buffer.Length);
         buffer.CopyTo(span);
-        string s = GetString(span);
+        string s = Encoding.UTF8.GetString(span);
         ArrayPool<byte>.Shared.Return(arr);
         return s;
-    }
-
-    internal static string GetString(ReadOnlySpan<byte> span)
-    {
-        if (span.IsEmpty)
-        {
-            return "";
-        }
-#if NETCOREAPP3_1_OR_GREATER
-        return Encoding.UTF8.GetString(span);
-#else
-        fixed (byte* ptr = span)
-        {
-            return Encoding.UTF8.GetString(ptr, span.Length);
-        }
-#endif
     }
 
     internal static int MeasureDouble(double value)
@@ -530,7 +514,6 @@ internal static class Format
 
     internal static bool TryParseVersion(ReadOnlySpan<char> input, [NotNullWhen(true)] out Version? version)
     {
-#if NETCOREAPP3_1_OR_GREATER
         if (Version.TryParse(input, out version))
         {
             return true;
@@ -545,21 +528,6 @@ internal static class Format
 
         version = null;
         return false;
-#else
-        if (input.IsEmpty)
-        {
-            version = null;
-            return false;
-        }
-        unsafe
-        {
-            fixed (char* ptr = input)
-            {
-                string s = new(ptr, 0, input.Length);
-                return TryParseVersion(s, out version);
-            }
-        }
-#endif
     }
 
     internal static bool TryParseVersion(string? input, [NotNullWhen(true)] out Version? version)
