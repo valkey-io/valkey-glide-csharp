@@ -23,6 +23,9 @@ internal class MessageContainer(BaseClient client) : IDisposable
         {
             _disposed = true;
 
+            // Pairs with the barrier in GetMessageForCall (see there).
+            Interlocked.MemoryBarrier();
+
             // Complete all pending messages with TaskCanceledException so awaiting callers unblock.
             List<Message> incompleteMessages = [.. _messages.Where(message => !message.IsCompleted)];
 
@@ -52,12 +55,21 @@ internal class MessageContainer(BaseClient client) : IDisposable
 
     internal Message GetMessageForCall()
     {
-        // Throw before taking a message. After Dispose, a free message can be one that Dispose
-        // cancelled while native code may still answer it, and a message that is never answered
-        // keeps the client alive.
+        // Throw before taking a message, so that calls after Dispose leave the messages alone.
         ObjectDisposedException.ThrowIf(_disposed, _client);
         Message message = GetFreeMessage();
         message.SetupTask(_client);
+
+        // Dispose may have run since the check above, and its sweep skips a message that was not
+        // set up yet. With the barriers, either the sweep sees this message as pending and cancels
+        // it, or this read sees that the container is disposed.
+        Interlocked.MemoryBarrier();
+        if (_disposed)
+        {
+            message.SetException(new TaskCanceledException($"Client {_client} closed"));
+            ObjectDisposedException.ThrowIf(true, _client);
+        }
+
         return message;
     }
 

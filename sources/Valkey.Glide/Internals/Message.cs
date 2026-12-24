@@ -22,6 +22,13 @@ internal class Message(int index, MessageContainer container) : INotifyCompletio
     private Action? _continuation = () => { };
 
     private int _completionState;
+
+    /// <summary>
+    /// Set to 1 by the first <see cref="SetResult(IntPtr)"/> or <see cref="SetException(Exception)"/>
+    /// call for the current operation. Later calls are ignored: when the client is disposed, pending
+    /// messages are cancelled while native code may still answer them.
+    /// </summary>
+    private int _isSet;
     private IntPtr _result = default;
     private Exception? _exception;
 
@@ -54,6 +61,7 @@ internal class Message(int index, MessageContainer container) : INotifyCompletio
         _completionState = COMPLETION_STAGE_STARTED;
         _result = default;
         _exception = null;
+        _isSet = 0;
         _clientHandle = GCHandle.ToIntPtr(GCHandle.Alloc(client));
     }
 
@@ -64,6 +72,11 @@ internal class Message(int index, MessageContainer container) : INotifyCompletio
     /// <param name="result">The result to complete the operation with.</param>
     public void SetResult(IntPtr result)
     {
+        if (Interlocked.Exchange(ref _isSet, 1) != 0)
+        {
+            return;
+        }
+
         _result = result;
         FinishSet();
     }
@@ -75,6 +88,11 @@ internal class Message(int index, MessageContainer container) : INotifyCompletio
     /// <param name="exc">The exception to complete the operation with.</param>
     public void SetException(Exception exc)
     {
+        if (Interlocked.Exchange(ref _isSet, 1) != 0)
+        {
+            return;
+        }
+
         _exception = exc;
         FinishSet();
     }
