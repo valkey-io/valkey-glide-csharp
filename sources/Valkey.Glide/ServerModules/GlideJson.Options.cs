@@ -38,6 +38,19 @@ public static partial class GlideJson
     }
 
     /// <summary>
+    /// Converts the given <see cref="SetCondition"/> to the corresponding command arguments.
+    /// </summary>
+    /// <param name="condition">The set condition to convert.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="condition"/> is not a supported <see cref="SetCondition"/> value.</exception>
+    internal static GlideString[] ToArgs(this SetCondition condition) => condition switch
+    {
+        SetCondition.None => [],
+        SetCondition.OnlyIfNotExists => [ValkeyLiterals.NX],
+        SetCondition.OnlyIfExists => [ValkeyLiterals.XX],
+        _ => throw new ArgumentOutOfRangeException(nameof(condition)),
+    };
+
+    /// <summary>
     /// Options for formatting JSON.GET command output.
     /// </summary>
     /// <example>

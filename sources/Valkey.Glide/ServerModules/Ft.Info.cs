@@ -6,31 +6,6 @@ namespace Valkey.Glide.ServerModules;
 
 public static partial class Ft
 {
-    #region Nested Enums
-
-    /// <summary>
-    /// The state of a search index.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/ft.info/">Valkey commands – FT.INFO</seealso>
-    public enum InfoState
-    {
-        /// <summary>
-        /// The index is ready (<c>ready</c>).
-        /// </summary>
-        Ready,
-
-        /// <summary>
-        /// The index is backfilling existing data (<c>backfill_in_progress</c>).
-        /// </summary>
-        BackfillInProgress,
-
-        /// <summary>
-        /// The index backfill has been paused due to an out-of-memory condition (<c>backfill_paused_by_oom</c>).
-        /// </summary>
-        BackfillPausedByOom,
-    }
-
-    #endregion
     #region Public Methods
 
     /// <summary>
@@ -72,7 +47,7 @@ public static partial class Ft
         => client.Command(Request.FtInfoLocal(index, options));
 
     #endregion
-    #region Nested Classes
+    #region Nested Types
 
     /// <summary>
     /// The options for an operation to retrieve information about a search index.
@@ -89,6 +64,26 @@ public static partial class Ft
         /// Whether to allow inconsistent results across shards (<c>INCONSISTENT</c>).
         /// </summary>
         public bool Inconsistent { get; init; }
+
+        /// <summary>
+        /// Converts these options to command arguments.
+        /// </summary>
+        internal GlideString[] ToArgs()
+        {
+            List<GlideString> args = [];
+
+            if (SomeShards)
+            {
+                args.Add(ValkeyLiterals.SOMESHARDS);
+            }
+
+            if (Inconsistent)
+            {
+                args.Add(ValkeyLiterals.INCONSISTENT);
+            }
+
+            return [.. args];
+        }
     }
 
     /// <summary>
@@ -110,7 +105,12 @@ public static partial class Ft
     /// <seealso href="https://valkey.io/commands/ft.info/">Valkey commands – FT.INFO</seealso>
     public sealed class InfoLocalResult : InfoResult
     {
+        #region Constructors
+
         internal InfoLocalResult() { }
+
+        #endregion
+        #region Public Properties
 
         /// <summary>
         /// The data structure type for the index (<c>index_definition.key_type</c>).
@@ -123,8 +123,8 @@ public static partial class Ft
         public required ValkeyValue[] Prefixes { get; init; }
 
         /// <summary>
-        /// The document field whose value scales the relevance score (<c>index_definition.score_field</c>),
-        /// <see cref="ValkeyValue.EmptyString"/> if none is configured, or <see cref="ValkeyValue.Null"/> if not reported by the server.
+        /// The document field whose value scales the relevance score, <see cref="ValkeyValue.EmptyString"/> if none is configured,
+        /// or <see cref="ValkeyValue.Null"/> if not reported by the server (<c>index_definition.score_field</c>).
         /// </summary>
         public ValkeyValue ScoreField { get; init; }
 
@@ -230,6 +230,8 @@ public static partial class Ft
         /// or <see langword="null"/> if not specified (<c>min_stem_size</c>).
         /// </summary>
         public long? MinStemSize { get; init; }
+
+        #endregion
     }
 
     /// <summary>

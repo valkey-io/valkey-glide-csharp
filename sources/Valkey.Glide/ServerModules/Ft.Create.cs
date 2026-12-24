@@ -93,7 +93,7 @@ public static partial class Ft
         => client.Command(Request.FtCreate(index, schema, options));
 
     #endregion
-    #region Nested Classes
+    #region Nested Types
 
     /// <summary>
     /// The options for an operation to create a new search index.
@@ -109,10 +109,11 @@ public static partial class Ft
         public static readonly IEnumerable<ValkeyValue> NoStopWords = [];
 
         #endregion
-        #region Properties
+        #region Public Properties
 
         /// <summary>
         /// The data structure type for the index (<c>ON HASH</c>/<c>ON JSON</c>).
+        /// Defaults to <see cref="DataType.Hash"/>.
         /// </summary>
         public DataType DataType { get; init; } = DataType.Hash;
 
@@ -120,6 +121,30 @@ public static partial class Ft
         /// Key prefixes to include in the index (<c>PREFIX prefix</c>).
         /// </summary>
         public IEnumerable<ValkeyValue> Prefixes { get; init; } = [];
+
+        /// <summary>
+        /// A filter expression that limits which documents are indexed,
+        /// or <see cref="ValkeyValue.Null"/> for no filter (<c>FILTER expression</c>).
+        /// </summary>
+        public ValkeyValue Filter { get; init; }
+
+        /// <summary>
+        /// The default relevance score for documents in the index,
+        /// or <see langword="null"/> for server default (<c>SCORE score</c>).
+        /// </summary>
+        public double? Score { get; init; }
+
+        /// <summary>
+        /// The name of a document field whose numeric value scales the relevance score,
+        /// or <see cref="ValkeyValue.Null"/> for no score field (<c>SCORE_FIELD field</c>).
+        /// </summary>
+        public ValkeyValue ScoreField { get; init; }
+
+        /// <summary>
+        /// The default stemming language for documents in the index,
+        /// or <see langword="null"/> for server default (<c>LANGUAGE language</c>).
+        /// </summary>
+        public Language? Language { get; init; }
 
         /// <summary>
         /// Whether to skip indexing existing documents on creation (<c>SKIPINITIALSCAN</c>).
@@ -150,27 +175,75 @@ public static partial class Ft
         /// </summary>
         public ValkeyValue Punctuation { get; init; }
 
-        /// <summary>
-        /// The default relevance score for documents in the index,
-        /// or <see langword="null"/> for server default (<c>SCORE score</c>).
-        /// </summary>
-        public double? Score { get; init; }
+        #endregion
+        #region Internal Methods
 
         /// <summary>
-        /// The default stemming language for documents in the index,
-        /// or <see langword="null"/> for server default (<c>LANGUAGE language</c>).
+        /// Converts these options to command arguments.
         /// </summary>
-        public Language? Language { get; init; }
+        internal GlideString[] ToArgs()
+        {
+            List<GlideString> args = [ValkeyLiterals.ON, .. DataType.ToArgs()];
 
-        /// <summary>
-        /// A filter expression that limits which documents are indexed (<c>FILTER expression</c>).
-        /// </summary>
-        public ValkeyValue Filter { get; init; }
+            ValkeyValue[] prefixes = [.. Prefixes];
+            if (prefixes.Length > 0)
+            {
+                args.AddRange(Request.ToKeywordCountArgs(ValkeyLiterals.PREFIX, prefixes));
+            }
 
-        /// <summary>
-        /// The name of a document field whose numeric value scales the relevance score (<c>SCORE_FIELD field</c>).
-        /// </summary>
-        public ValkeyValue ScoreField { get; init; }
+            if (!Filter.IsNull)
+            {
+                args.Add(ValkeyLiterals.FILTER);
+                args.Add(Filter);
+            }
+
+            if (Score.HasValue)
+            {
+                args.Add(ValkeyLiterals.SCORE);
+                args.Add(Score.Value.ToGlideString());
+            }
+
+            if (!ScoreField.IsNull)
+            {
+                args.Add(ValkeyLiterals.SCORE_FIELD);
+                args.Add(ScoreField);
+            }
+
+            if (Language.HasValue)
+            {
+                args.Add(ValkeyLiterals.LANGUAGE);
+                args.AddRange(Language.Value.ToArgs());
+            }
+
+            if (SkipInitialScan)
+            {
+                args.Add(ValkeyLiterals.SKIPINITIALSCAN);
+            }
+
+            if (MinStemSize.HasValue)
+            {
+                args.Add(ValkeyLiterals.MINSTEMSIZE);
+                args.Add(MinStemSize.Value.ToGlideString());
+            }
+
+            if (NoOffsets)
+            {
+                args.Add(ValkeyLiterals.NOOFFSETS);
+            }
+
+            if (StopWords is not null)
+            {
+                args.AddRange(Request.ToKeywordCountArgs(ValkeyLiterals.STOPWORDS, StopWords));
+            }
+
+            if (!Punctuation.IsNull)
+            {
+                args.Add(ValkeyLiterals.PUNCTUATION);
+                args.Add(Punctuation);
+            }
+
+            return [.. args];
+        }
 
         #endregion
     }
@@ -190,6 +263,12 @@ public static partial class Ft
         /// An optional alias used as the field name in query results (<c>AS field-alias</c>).
         /// </summary>
         public ValkeyValue Alias { get; init; }
+
+        /// <summary>
+        /// Converts this field to command arguments.
+        /// </summary>
+        internal virtual GlideString[] ToArgs()
+            => Alias.IsNull ? [Identifier] : [Identifier, ValkeyLiterals.AS, Alias];
     }
 
     /// <summary>
@@ -220,6 +299,24 @@ public static partial class Ft
         /// By default, suffix queries are not supported.
         /// </summary>
         public bool WithSuffixTrie { get; init; } = false;
+
+        /// <inheritdoc/>
+        internal override GlideString[] ToArgs()
+        {
+            List<GlideString> args = [.. base.ToArgs(), ValkeyLiterals.TEXT];
+
+            if (NoStem)
+            {
+                args.Add(ValkeyLiterals.NOSTEM);
+            }
+
+            if (WithSuffixTrie)
+            {
+                args.Add(ValkeyLiterals.WITHSUFFIXTRIE);
+            }
+
+            return [.. args];
+        }
     }
 
     /// <summary>
@@ -250,6 +347,25 @@ public static partial class Ft
         /// Whether tag comparisons are case-sensitive (<c>CASESENSITIVE</c>).
         /// </summary>
         public bool CaseSensitive { get; init; }
+
+        /// <inheritdoc/>
+        internal override GlideString[] ToArgs()
+        {
+            List<GlideString> args = [.. base.ToArgs(), ValkeyLiterals.TAG];
+
+            if (Separator.HasValue)
+            {
+                args.Add(ValkeyLiterals.SEPARATOR);
+                args.Add(Separator.Value.ToString());
+            }
+
+            if (CaseSensitive)
+            {
+                args.Add(ValkeyLiterals.CASESENSITIVE);
+            }
+
+            return [.. args];
+        }
     }
 
     /// <summary>
@@ -269,6 +385,10 @@ public static partial class Ft
             Identifier = identifier;
             Alias = alias;
         }
+
+        /// <inheritdoc/>
+        internal override GlideString[] ToArgs()
+            => [.. base.ToArgs(), ValkeyLiterals.NUMERIC];
     }
 
     /// <summary>
@@ -294,6 +414,7 @@ public static partial class Ft
 
         /// <summary>
         /// The element type and encoding of the vector (<c>TYPE</c>).
+        /// Defaults to <see cref="VectorType.Float32"/>.
         /// </summary>
         public VectorType Type { get; init; } = VectorType.Float32;
     }
@@ -302,7 +423,27 @@ public static partial class Ft
     /// A new vector search index field using the brute-force algorithm (<c>VECTOR FLAT</c>).
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.create/">Valkey commands – FT.CREATE</seealso>
-    public sealed class CreateVectorFieldFlat : CreateVectorField;
+    public sealed class CreateVectorFieldFlat : CreateVectorField
+    {
+        /// <inheritdoc/>
+        internal override GlideString[] ToArgs()
+        {
+            List<GlideString> attributes =
+            [
+                ValkeyLiterals.DIM, Dimensions.ToGlideString(),
+                ValkeyLiterals.DISTANCE_METRIC, .. DistanceMetric.ToArgs(),
+                ValkeyLiterals.TYPE, .. Type.ToArgs(),
+            ];
+
+            if (InitialCap.HasValue)
+            {
+                attributes.Add(ValkeyLiterals.INITIAL_CAP);
+                attributes.Add(InitialCap.Value.ToGlideString());
+            }
+
+            return [.. base.ToArgs(), ValkeyLiterals.VECTOR, ValkeyLiterals.FLAT, attributes.Count.ToGlideString(), .. attributes];
+        }
+    }
 
     /// <summary>
     /// A new vector search index field using the Hierarchical Navigable Small World algorithm (<c>VECTOR HNSW</c>).
@@ -327,6 +468,43 @@ public static partial class Ft
         /// or <see langword="null"/> for server default (<c>EF_RUNTIME number</c>).
         /// </summary>
         public long? VectorsExaminedOnRuntime { get; init; }
+
+        /// <inheritdoc/>
+        internal override GlideString[] ToArgs()
+        {
+            List<GlideString> attributes =
+            [
+                ValkeyLiterals.DIM, Dimensions.ToGlideString(),
+                ValkeyLiterals.DISTANCE_METRIC, .. DistanceMetric.ToArgs(),
+                ValkeyLiterals.TYPE, .. Type.ToArgs(),
+            ];
+
+            if (InitialCap.HasValue)
+            {
+                attributes.Add(ValkeyLiterals.INITIAL_CAP);
+                attributes.Add(InitialCap.Value.ToGlideString());
+            }
+
+            if (NumberOfEdges.HasValue)
+            {
+                attributes.Add(ValkeyLiterals.M);
+                attributes.Add(NumberOfEdges.Value.ToGlideString());
+            }
+
+            if (VectorsExaminedOnConstruction.HasValue)
+            {
+                attributes.Add(ValkeyLiterals.EF_CONSTRUCTION);
+                attributes.Add(VectorsExaminedOnConstruction.Value.ToGlideString());
+            }
+
+            if (VectorsExaminedOnRuntime.HasValue)
+            {
+                attributes.Add(ValkeyLiterals.EF_RUNTIME);
+                attributes.Add(VectorsExaminedOnRuntime.Value.ToGlideString());
+            }
+
+            return [.. base.ToArgs(), ValkeyLiterals.VECTOR, ValkeyLiterals.HNSW, attributes.Count.ToGlideString(), .. attributes];
+        }
     }
 
     #endregion

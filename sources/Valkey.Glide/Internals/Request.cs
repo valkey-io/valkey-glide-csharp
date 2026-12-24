@@ -9,7 +9,12 @@ namespace Valkey.Glide.Internals;
 
 internal static partial class Request
 {
+    #region Private Fields
+
     private static readonly Func<string, ValkeyValue> ToOkConverter = _ => ValkeyValue.Ok;
+
+    #endregion
+    #region Command Builders
 
     public static Cmd<object?, object?> CustomCommand(GlideString[] args)
         => new(RequestType.CustomCommand, args, true, o => o);
@@ -26,6 +31,24 @@ internal static partial class Request
     /// <param name="cmd">The multi-field command to convert.</param>
     public static Cmd<R, T> ToFirstValue<R, T>(this Cmd<R, T[]> cmd)
         => new(cmd.Request, cmd.Args, cmd.IsNullable, response => cmd.Converter(response)[0], cmd.AllowConverterToHandleNull);
+
+    #endregion
+    #region Argument Builders
+
+    /// <summary>
+    /// Converts a keyword and items into a counted array: <c>keyword count item1 item2 ...</c>.
+    /// </summary>
+    /// <param name="keyword">The keyword to prepend.</param>
+    /// <param name="items">The objects to convert.</param>
+    internal static GlideString[] ToKeywordCountArgs(GlideString keyword, IEnumerable<ValkeyValue> items)
+    {
+        // Materialize so that the items are only enumerated once.
+        ValkeyValue[] array = [.. items];
+        return [keyword, array.Length.ToGlideString(), .. array];
+    }
+
+    #endregion
+    #region Command Factories
 
     /// <summary>
     /// Create a Cmd which does not need type conversion
@@ -112,33 +135,15 @@ internal static partial class Request
         => new(request, args, false, ToValkeyValues);
 
     /// <summary>
-    /// Converts a keyword and items into a counted array: <c>keyword count item1 item2 ...</c>.
+    /// Create a Cmd which converts an array of GlideStrings to a set of ValkeyValues.
     /// </summary>
-    /// <param name="keyword">The keyword to prepend.</param>
-    /// <param name="items">The objects to convert.</param>
-    private static GlideString[] ToArgs(GlideString keyword, IEnumerable<ValkeyValue> items)
-    {
-        // Materialize so that the items are only enumerated once.
-        ValkeyValue[] array = [.. items];
-        return [keyword, array.Length.ToGlideString(), .. array];
-    }
+    /// <param name="request">The request type</param>
+    /// <param name="args">The command arguments, or <see langword="null"/> for none</param>
+    /// <returns>A command that converts an array to a ValkeyValue set</returns>
+    private static Cmd<object[], ISet<ValkeyValue>> ToValkeyValueSet(RequestType request, GlideString[]? args = null)
+        => new(request, args ?? [], false, ToValkeyValueSet);
 
-    /// <summary>
-    /// Converts a <see cref="GlideString"/>-keyed dictionary to a <see cref="ValkeyKey"/>-keyed dictionary with <see langword="long"/> values.
-    /// </summary>
-    /// <param name="dict">The dictionary to convert.</param>
-    private static Dictionary<ValkeyKey, long> ToValkeyKeyLongDict(Dictionary<GlideString, object> dict)
-    {
-        Dictionary<ValkeyKey, long> result = [];
-
-        foreach (var kvp in dict)
-        {
-            result[(ValkeyKey)kvp.Key.Bytes] = Convert.ToInt64(kvp.Value, CultureInfo.InvariantCulture);
-        }
-
-        return result;
-    }
-
+    #endregion
     #region String Converters
 
     /// <summary>
@@ -164,6 +169,21 @@ internal static partial class Request
     /// <param name="items">The objects to convert.</param>
     private static ISet<ValkeyKey> ToValkeyKeySet(IEnumerable<object> items)
         => new HashSet<ValkeyKey>(items.Cast<GlideString>().Select(ToValkeyKey));
+
+    /// <summary>
+    /// Converts a <see cref="GlideString"/>-keyed dictionary to a <see cref="ValkeyKey"/>-keyed dictionary with <see langword="long"/> values.
+    /// </summary>
+    /// <param name="dict">The dictionary to convert.</param>
+    private static Dictionary<ValkeyKey, long> ToValkeyKeyLongDict(Dictionary<GlideString, object> dict)
+    {
+        Dictionary<ValkeyKey, long> result = [];
+        foreach (var kvp in dict)
+        {
+            result[(ValkeyKey)kvp.Key.Bytes] = Convert.ToInt64(kvp.Value, CultureInfo.InvariantCulture);
+        }
+
+        return result;
+    }
 
     #endregion
     #region ValkeyValue Converters
@@ -202,6 +222,13 @@ internal static partial class Request
     /// <param name="items">The objects to convert.</param>
     private static ISet<ValkeyValue> ToValkeyValueSet(IEnumerable<object> items)
         => new HashSet<ValkeyValue>(items.Select(ToValkeyValue));
+
+    /// <summary>
+    /// Converts the given response map from <see cref="ValkeyValue"/> keys to <see cref="ValkeyValue"/> values.
+    /// </summary>
+    /// <param name="map">The response map to convert.</param>
+    private static Dictionary<ValkeyValue, ValkeyValue> ToValkeyValueMap(Dictionary<GlideString, object> map)
+        => map.ToDictionary(kvp => (ValkeyValue)kvp.Key, kvp => ToValkeyValue(kvp.Value));
 
     #endregion
     #region Value Parsers

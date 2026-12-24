@@ -25,7 +25,7 @@ internal static partial class Request
         List<GlideString> args = [key, ToULongMs(expiry, nameof(expiry)).ToGlideString()];
 
         args.AddRange(condition.ToArgs());
-        args.AddRange(ToArgs(ValkeyLiterals.FIELDS, hashFields));
+        args.AddRange(ToKeywordCountArgs(ValkeyLiterals.FIELDS, hashFields));
 
         return new(
             RequestType.HPExpire,
@@ -40,7 +40,7 @@ internal static partial class Request
         List<GlideString> args = [key, expiry.ToUnixTimeMilliseconds().ToGlideString()];
 
         args.AddRange(condition.ToArgs());
-        args.AddRange(ToArgs(ValkeyLiterals.FIELDS, hashFields));
+        args.AddRange(ToKeywordCountArgs(ValkeyLiterals.FIELDS, hashFields));
 
         return new(
             RequestType.HPExpireAt,
@@ -52,7 +52,7 @@ internal static partial class Request
 
     public static Cmd<object[], ExpireTimeResult[]> HashExpireTime(ValkeyKey key, ValkeyValue[] hashFields)
     {
-        List<GlideString> args = [key, .. ToArgs(ValkeyLiterals.FIELDS, hashFields)];
+        List<GlideString> args = [key, .. ToKeywordCountArgs(ValkeyLiterals.FIELDS, hashFields)];
         return new(
             RequestType.HPExpireTime,
             [.. args],
@@ -76,24 +76,19 @@ internal static partial class Request
     }
 
     public static Cmd<Dictionary<GlideString, object>, IDictionary<ValkeyValue, ValkeyValue>> HashGet(ValkeyKey key)
-        => new(
-            RequestType.HGetAll,
-            [key],
-            false,
-            dict =>
-                dict.ToDictionary(kvp => (ValkeyValue)kvp.Key, kvp => (ValkeyValue)(GlideString)kvp.Value));
+        => new(RequestType.HGetAll, [key], false, ToValkeyValueMap);
 
     public static Cmd<object[], ValkeyValue[]> HashGet(
         ValkeyKey key, IEnumerable<ValkeyValue> hashFields, GetExpiryOptions options)
             => new(
                 RequestType.HGetEx,
-                [key, .. options.ToArgs(), .. ToArgs(ValkeyLiterals.FIELDS, hashFields)],
+                [key, .. options.ToArgs(), .. ToKeywordCountArgs(ValkeyLiterals.FIELDS, hashFields)],
                 true,
                 response
                     => [.. response.Select(item => item == null ? ValkeyValue.Null : (ValkeyValue)(GlideString)item)]);
 
     public static Cmd<object[], ValkeyValue[]> HashGetDelete(ValkeyKey key, IEnumerable<ValkeyValue> hashFields)
-        => ToValkeyValues(RequestType.HGetDel, [key, .. ToArgs(ValkeyLiterals.FIELDS, hashFields)]);
+        => ToValkeyValues(RequestType.HGetDel, [key, .. ToKeywordCountArgs(ValkeyLiterals.FIELDS, hashFields)]);
 
     public static Cmd<long, long> HashIncrementBy(ValkeyKey key, ValkeyValue hashField, long value)
         => Simple<long>(RequestType.HIncrBy, [key, hashField, value.ToGlideString()]);
@@ -102,7 +97,7 @@ internal static partial class Request
         => Simple<double>(RequestType.HIncrByFloat, [key, hashField, value.ToGlideString()]);
 
     public static Cmd<object[], ISet<ValkeyValue>> HashKeys(ValkeyKey key)
-        => new(RequestType.HKeys, [key], false, ToValkeyValueSet);
+        => ToValkeyValueSet(RequestType.HKeys, [key]);
 
     public static Cmd<long, long> HashLength(ValkeyKey key)
         => Simple<long>(RequestType.HLen, [key]);
@@ -110,7 +105,7 @@ internal static partial class Request
     public static Cmd<object[], HashPersistResult[]> HashPersist(ValkeyKey key, ValkeyValue[] hashFields)
     {
         List<GlideString> args = [key];
-        args.AddRange(ToArgs(ValkeyLiterals.FIELDS, hashFields));
+        args.AddRange(ToKeywordCountArgs(ValkeyLiterals.FIELDS, hashFields));
         return new(
             RequestType.HPersist,
             [.. args],
@@ -186,7 +181,7 @@ internal static partial class Request
 
     public static Cmd<object[], TimeToLiveResult[]> HashTimeToLive(ValkeyKey key, ValkeyValue[] hashFields)
     {
-        List<GlideString> args = [key, .. ToArgs(ValkeyLiterals.FIELDS, hashFields)];
+        List<GlideString> args = [key, .. ToKeywordCountArgs(ValkeyLiterals.FIELDS, hashFields)];
         return new(
             RequestType.HPTtl,
             [.. args],
