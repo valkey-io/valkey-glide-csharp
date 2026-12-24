@@ -24,11 +24,12 @@ internal class Message(int index, MessageContainer container) : INotifyCompletio
     private int _completionState;
 
     /// <summary>
-    /// Set to 1 by the first <see cref="SetResult(IntPtr)"/> or <see cref="SetException(Exception)"/>
-    /// call for the current operation. Later calls are ignored: when the client is disposed, pending
-    /// messages are cancelled while native code may still answer them.
+    /// 0 from the end of <see cref="SetupTask(object)"/> until the first <see cref="SetResult(IntPtr)"/>
+    /// or <see cref="SetException(Exception)"/> call for the current operation, otherwise 1. Calls made
+    /// while it is 1 are ignored: when the client is disposed, pending messages are cancelled while
+    /// native code may still answer them, and while another thread may still be setting them up.
     /// </summary>
-    private int _isSet;
+    private int _isSet = 1;
     private IntPtr _result = default;
     private Exception? _exception;
 
@@ -61,8 +62,11 @@ internal class Message(int index, MessageContainer container) : INotifyCompletio
         _completionState = COMPLETION_STAGE_STARTED;
         _result = default;
         _exception = null;
-        _isSet = 0;
         _clientHandle = GCHandle.ToIntPtr(GCHandle.Alloc(client));
+
+        // Accept a result only once the setup above is done, so that a cancellation from Dispose
+        // cannot interleave with it.
+        Volatile.Write(ref _isSet, 0);
     }
 
     /// <summary>
