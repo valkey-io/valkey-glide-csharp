@@ -1092,14 +1092,14 @@ public class ConnectionConfigurationTests
     public void LibraryName_NotSet_ExposesDefaultGlideCSharp()
     {
         var builder = new StandaloneClientConfigurationBuilder();
-        Assert.Equal("GlideC#", builder.LibraryName);
+        Assert.Equal("GlideCsharp", builder.LibraryName);
     }
 
     [Fact]
     public void LibraryName_Cluster_NotSet_ExposesDefaultGlideCSharp()
     {
         var builder = new ClusterClientConfigurationBuilder();
-        Assert.Equal("GlideC#", builder.LibraryName);
+        Assert.Equal("GlideCsharp", builder.LibraryName);
     }
 
     /// <summary>
@@ -1127,7 +1127,7 @@ public class ConnectionConfigurationTests
             .Build();
 
         using FFI.ConnectionConfig ffi = config.Request.ToFfi();
-        Assert.Equal("GlideC#(lmcache:1.2)", ffi.ResolvedLibName);
+        Assert.Equal("GlideCsharp(lmcache:1.2)", ffi.ResolvedLibName);
     }
 
     [Fact]
@@ -1136,7 +1136,7 @@ public class ConnectionConfigurationTests
         var config = new StandaloneClientConfigurationBuilder().Build();
 
         using FFI.ConnectionConfig ffi = config.Request.ToFfi();
-        Assert.Equal("GlideC#", ffi.ResolvedLibName);
+        Assert.Equal("GlideCsharp", ffi.ResolvedLibName);
     }
 
     #endregion

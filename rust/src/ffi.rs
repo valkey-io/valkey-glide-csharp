@@ -159,7 +159,7 @@ pub struct ConnectionConfig {
     /// zero pointer is valid, means no client name is given (`None`)
     pub client_name: *const c_char,
     /// Library name override for CLIENT SETINFO LIB-NAME. Always provided by the C# layer
-    /// (defaults to "GlideC#"); must be non-null.
+    /// (defaults to "GlideCsharp"); must be non-null.
     pub lib_name: *const c_char,
     pub lazy_connect: bool,
     pub refresh_topology_from_initial_nodes: bool,

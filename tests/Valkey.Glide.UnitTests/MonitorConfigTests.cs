@@ -109,7 +109,7 @@ public class MonitorConfigTests
     public void LibraryName_NotSet_DefaultsToGlideCSharp()
     {
         using var config = BuildMonitorConfig();
-        Assert.Equal("GlideC#", config.LibraryName);
+        Assert.Equal("GlideCsharp", config.LibraryName);
     }
 
     [Fact]

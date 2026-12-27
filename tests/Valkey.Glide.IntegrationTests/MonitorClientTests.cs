@@ -123,7 +123,7 @@ public class MonitorClientTests(StandaloneClientFixture fixture) : IClassFixture
         using var config = BuildMonitorConfig(addr.Host, addr.Port).WithClientInfoTag(tag);
         await using var monitor = await MonitorClient.CreateClient(config);
 
-        await WaitForLibNameAsync($"GlideC#({tag})");
+        await WaitForLibNameAsync($"GlideCsharp({tag})");
     }
 
     #endregion

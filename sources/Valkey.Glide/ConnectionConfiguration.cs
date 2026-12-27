@@ -523,7 +523,7 @@ public abstract class ConnectionConfiguration
 
         /// <summary>
         /// Full override for the library name reported via <c>CLIENT SETINFO LIB-NAME</c> during connection establishment.
-        /// Defaults to <c>GlideC#</c>. When set, this replaces the default identifier entirely.
+        /// Defaults to <c>GlideCsharp</c>. When set, this replaces the default identifier entirely.
         /// <para/>
         /// Use <see cref="ClientInfoTag"/> instead if you want to preserve the GLIDE identity while adding a framework tag.
         /// </summary>
@@ -538,7 +538,7 @@ public abstract class ConnectionConfiguration
         /// A tag appended to the library name reported via <c>CLIENT SETINFO LIB-NAME</c>.
         /// The tag is appended in parentheses to preserve the underlying GLIDE identity for adoption tracking.
         /// <para/>
-        /// For example, setting <c>ClientInfoTag = "my-framework:1.0"</c> produces <c>GlideC#(my-framework:1.0)</c>.
+        /// For example, setting <c>ClientInfoTag = "my-framework:1.0"</c> produces <c>GlideCsharp(my-framework:1.0)</c>.
         /// <para/>
         /// A <see langword="null"/> value is treated as absent: the base library name is reported
         /// unchanged, with no <c>()</c> suffix. Any other value — including empty or

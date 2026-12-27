@@ -39,7 +39,7 @@ public class ClientInfoTagTests(TestConfiguration config)
     }
 
     /// <summary>
-    /// ClientInfoTag only → CLIENT INFO contains lib-name=GlideC#(tag)
+    /// ClientInfoTag only → CLIENT INFO contains lib-name=GlideCsharp(tag)
     /// </summary>
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(Data.ClusterMode), MemberType = typeof(Data))]
@@ -59,7 +59,7 @@ public class ClientInfoTagTests(TestConfiguration config)
                     .WithClientInfoTag(tag)
                     .Build());
 
-        Assert.Equal($"GlideC#({tag})", await Client.GetClientInfo(client, "lib-name"));
+        Assert.Equal($"GlideCsharp({tag})", await Client.GetClientInfo(client, "lib-name"));
     }
 
     /// <summary>
@@ -103,9 +103,9 @@ public class ClientInfoTagTests(TestConfiguration config)
     /// </summary>
     [Theory(DisableDiscoveryEnumeration = true)]
     [InlineData("Glide C#")]        // interior space
-    [InlineData("GlideC#(")]        // unmatched open paren
-    [InlineData("GlideC#()")]       // empty tag group
-    [InlineData("GlideC#(a)(b)")]   // more than one group
+    [InlineData("GlideCsharp(")]        // unmatched open paren
+    [InlineData("GlideCsharp()")]       // empty tag group
+    [InlineData("GlideCsharp(a)(b)")]   // more than one group
     [InlineData("caf\u00e9")]       // non-ASCII
     public async Task TestClientCreation_WithMalformedLibraryName_IsRejectedByCore(string invalidLibName)
     {

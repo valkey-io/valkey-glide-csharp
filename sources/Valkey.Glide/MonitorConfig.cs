@@ -48,7 +48,7 @@ public sealed class MonitorConfig(string host, ushort port) : IDisposable
 
     /// <summary>
     /// Full override for the library name reported via <c>CLIENT SETINFO LIB-NAME</c> for the
-    /// MONITOR connection. Defaults to <c>GlideC#</c>. When set, this replaces the default entirely.
+    /// MONITOR connection. Defaults to <c>GlideCsharp</c>. When set, this replaces the default entirely.
     /// </summary>
     /// <seealso cref="ClientInfoTag"/>
     public string? LibraryName
@@ -59,7 +59,7 @@ public sealed class MonitorConfig(string host, ushort port) : IDisposable
 
     /// <summary>
     /// A tag appended in parentheses to the library name reported via <c>CLIENT SETINFO LIB-NAME</c>
-    /// for the MONITOR connection, e.g. <c>GlideC#(my-framework:1.0)</c>, preserving the GLIDE identity.
+    /// for the MONITOR connection, e.g. <c>GlideCsharp(my-framework:1.0)</c>, preserving the GLIDE identity.
     /// <para/>
     /// A <see langword="null"/> value is treated as absent: the base library name is reported
     /// unchanged, with no <c>()</c> suffix. Any other value — including empty or whitespace-only —
@@ -151,7 +151,7 @@ public sealed class MonitorConfig(string host, ushort port) : IDisposable
     /// <summary>
     /// Sets a full override for the library name reported via <c>CLIENT SETINFO LIB-NAME</c>.
     /// </summary>
-    /// <param name="libraryName">The library name, or <see langword="null"/> to use the default (<c>GlideC#</c>).</param>
+    /// <param name="libraryName">The library name, or <see langword="null"/> to use the default (<c>GlideCsharp</c>).</param>
     /// <returns>This instance for method chaining.</returns>
     public MonitorConfig WithLibraryName(string? libraryName)
     {

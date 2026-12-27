@@ -45,7 +45,7 @@ public class ConnectionManagementCommandTests(ServerFixture fixture) : IClassFix
             : await ((GlideClient)client).CustomCommand(InfoCommand);
         var info = result!.ToString()!;
 
-        Assert.Contains("lib-name=GlideC#", info);
+        Assert.Contains("lib-name=GlideCsharp", info);
         Assert.Contains($"lib-ver={LibVersion}", info);
         Assert.Contains("name= ", info);
     }

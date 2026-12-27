@@ -1,3 +1,5 @@
 [env]
-GLIDE_NAME = "GlideC#"
+# Do not change GLIDE_NAME: it is used to track client adoption.
+# Keep in sync with Utils.DefaultLibraryName in sources/Valkey.Glide/Internals/Utils.cs.
+GLIDE_NAME = "GlideCsharp"
 GLIDE_VERSION = "unknown"

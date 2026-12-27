@@ -10,7 +10,11 @@ internal static class Utils
     /// <summary>
     /// The default library name reported via <c>CLIENT SETINFO LIB-NAME</c> when no override is supplied.
     /// </summary>
-    public const string DefaultLibraryName = "GlideC#";
+    /// <remarks>
+    /// Do not change this value: it is used to track client adoption.
+    /// Keep in sync with <c>GLIDE_NAME</c> in <c>rust/.cargo/config.toml</c>.
+    /// </remarks>
+    public const string DefaultLibraryName = "GlideCsharp";
 
     public static (string host, ushort port) SplitEndpoint(EndPoint ep)
         => ep switch
@@ -81,7 +85,7 @@ internal static class Utils
     /// </summary>
     /// <param name="libraryName">Full override for the library name, or <see langword="null"/> to use <see cref="DefaultLibraryName"/>.</param>
     /// <param name="clientInfoTag">
-    /// Tag appended in parentheses, e.g. <c>GlideC#(tag)</c>, or <see langword="null"/> for none.
+    /// Tag appended in parentheses, e.g. <c>GlideCsharp(tag)</c>, or <see langword="null"/> for none.
     /// A non-null value — including an empty or whitespace-only one — is passed through as
     /// supplied. GLIDE core validates the effective library name before client creation and fails
     /// creation with a configuration error if it is malformed; validation is deliberately not
