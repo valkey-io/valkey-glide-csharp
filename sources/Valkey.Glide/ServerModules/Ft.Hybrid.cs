@@ -404,7 +404,7 @@ public static partial class Ft
 
         /// <summary>
         /// The HNSW search-time effort, or <see langword="null"/>
-        /// for the  HNSW field's value (<c>EF_RUNTIME</c>).
+        /// for the HNSW field's value (<c>EF_RUNTIME</c>).
         /// </summary>
         public long? EfRuntime { get; init; }
 
