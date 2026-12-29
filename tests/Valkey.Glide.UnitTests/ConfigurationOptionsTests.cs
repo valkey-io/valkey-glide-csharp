@@ -14,6 +14,9 @@ public class ConfigurationOptionsTests
     private static readonly X509Certificate2 Certificate = CreateTestCertificate();
     private static readonly byte[] CertificateData = Encoding.ASCII.GetBytes(Certificate.ExportCertificatePem());
 
+    private static readonly X509Certificate2 OtherCertificate = CreateTestCertificate();
+    private static readonly byte[] OtherCertificateData = Encoding.ASCII.GetBytes(OtherCertificate.ExportCertificatePem());
+
     #endregion
     #region TrustIssuer
 
@@ -64,6 +67,19 @@ public class ConfigurationOptionsTests
     }
 
     [Fact]
+    public void TrustIssuer_WithPaths_Succeeds()
+    {
+        using var tempFile = new TempFile(CertificateData);
+        using var otherTempFile = new TempFile(OtherCertificateData);
+
+        var options = new ConfigurationOptions();
+        options.TrustIssuer(tempFile.Path);
+        options.TrustIssuer(otherTempFile.Path);
+
+        Assert.Equal(new[] { CertificateData, OtherCertificateData }, options.TrustedIssuers);
+    }
+
+    [Fact]
     public void TrustIssuer_WithPath_TraversalPathSucceeds()
     {
         // Create a temp file and construct a traversal path that resolves to it.
@@ -93,6 +109,16 @@ public class ConfigurationOptionsTests
         options.TrustIssuer(Certificate);
 
         Assert.Equal(new[] { WithNewline(CertificateData) }, options.TrustedIssuers);
+    }
+
+    [Fact]
+    public void TrustIssuer_WithCertificates_Succeeds()
+    {
+        var options = new ConfigurationOptions();
+        options.TrustIssuer(Certificate);
+        options.TrustIssuer(OtherCertificate);
+
+        Assert.Equal(new[] { WithNewline(CertificateData), WithNewline(OtherCertificateData) }, options.TrustedIssuers);
     }
 
     #endregion
