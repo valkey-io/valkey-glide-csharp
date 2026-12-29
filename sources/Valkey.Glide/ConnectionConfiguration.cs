@@ -1155,7 +1155,7 @@ public abstract class ConnectionConfiguration
         public new ClusterClientConfiguration Build() => new() { Request = base.Build() };
 
         /// <inheritdoc cref="RefreshTopologyFromInitialNodes" />
-        public ClusterClientConfigurationBuilder WithRefreshTopologyFromInitialNodes(bool refreshTopologyFromInitialNodes = true)
+        public ClusterClientConfigurationBuilder WithRefreshTopologyFromInitialNodes(bool refreshTopologyFromInitialNodes)
         {
             RefreshTopologyFromInitialNodes = refreshTopologyFromInitialNodes;
             return this;
