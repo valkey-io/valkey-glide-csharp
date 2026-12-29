@@ -5,6 +5,8 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
+using Valkey.Glide.Internals;
+
 namespace Valkey.Glide;
 
 /// <summary>
@@ -280,7 +282,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
 
         if (TryGetSimpleBuffer(out var buffer))
         {
-            return ValkeyValue.GetHashCode(buffer);
+            return Bytes.GetHashCode(buffer);
         }
 
         var len = TotalLength();
@@ -294,7 +296,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
             Span<byte> span = stackalloc byte[len];
             var written = CopyTo(span);
             Debug.Assert(written == len);
-            return ValkeyValue.GetHashCode(span);
+            return Bytes.GetHashCode(span);
         }
         else
         {
@@ -302,7 +304,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
             var span = new Span<byte>(arr, 0, len);
             var written = CopyTo(span);
             Debug.Assert(written == len);
-            var result = ValkeyValue.GetHashCode(span);
+            var result = Bytes.GetHashCode(span);
             ArrayPool<byte>.Shared.Return(arr);
             return result;
         }
@@ -488,7 +490,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
         }
 
         // if there's no prefix, we might be able to do a simple compare
-        if (ValkeyValue.Equals(KeyPrefix, other.KeyPrefix))
+        if (Bytes.Equal(KeyPrefix, other.KeyPrefix))
         {
             if (KeyValue == other.KeyValue)
             {
@@ -502,7 +504,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
 
             if (KeyValue is byte[] keyBytes1 && other.KeyValue is byte[] keyBytes2)
             {
-                return ValkeyValue.Equals(keyBytes1, keyBytes2);
+                return Bytes.Equal(keyBytes1, keyBytes2);
             }
         }
 

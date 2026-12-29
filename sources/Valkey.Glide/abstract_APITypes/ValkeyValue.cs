@@ -1130,16 +1130,6 @@ public readonly struct ValkeyValue : IEquatable<ValkeyValue>, IComparable<Valkey
     #endregion
     #region Internal Methods
 
-    internal static bool Equals(byte[]? x, byte[]? y)
-        => x is null ? y is null : y is not null && x.AsSpan().SequenceEqual(y);
-
-    internal static int GetHashCode(ReadOnlySpan<byte> span)
-    {
-        var hash = new HashCode();
-        hash.AddBytes(span);
-        return hash.ToHashCode();
-    }
-
     internal static ValkeyValue TryParse(object? obj, out bool valid)
     {
         valid = true;
