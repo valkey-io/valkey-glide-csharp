@@ -154,6 +154,28 @@ public static partial class Ft
         /// Converts this fusion method to command arguments.
         /// </summary>
         internal abstract GlideString[] ToArgs();
+
+        /// <summary>
+        /// Builds the command arguments for the given fusion method and method-specific arguments.
+        /// </summary>
+        /// <param name="method">The fusion method keyword.</param>
+        /// <param name="methodArgs">The arguments specific to the fusion method.</param>
+        private protected GlideString[] ToArgs(GlideString method, params GlideString[] methodArgs)
+        {
+            List<GlideString> args = [.. methodArgs];
+
+            if (Window.HasValue)
+            {
+                args.AddRange([ValkeyLiterals.WINDOW, Window.Value.ToGlideString()]);
+            }
+
+            if (!YieldScoreAs.IsNull)
+            {
+                args.AddRange([ValkeyLiterals.YIELD_SCORE_AS, YieldScoreAs]);
+            }
+
+            return [ValkeyLiterals.COMBINE, method, args.Count.ToGlideString(), .. args];
+        }
     }
 
     /// <summary>
@@ -169,30 +191,13 @@ public static partial class Ft
 
         /// <inheritdoc/>
         internal override GlideString[] ToArgs()
-        {
-            List<GlideString> args = [];
-
-            if (Constant.HasValue)
-            {
-                args.AddRange([ValkeyLiterals.CONSTANT, Constant.Value.ToGlideString()]);
-            }
-
-            if (Window.HasValue)
-            {
-                args.AddRange([ValkeyLiterals.WINDOW, Window.Value.ToGlideString()]);
-            }
-
-            if (!YieldScoreAs.IsNull)
-            {
-                args.AddRange([ValkeyLiterals.YIELD_SCORE_AS, YieldScoreAs]);
-            }
-
-            return [ValkeyLiterals.COMBINE, ValkeyLiterals.RRF, args.Count.ToGlideString(), .. args];
-        }
+            => Constant.HasValue
+            ? ToArgs(ValkeyLiterals.RRF, ValkeyLiterals.CONSTANT, Constant.Value.ToGlideString())
+            : ToArgs(ValkeyLiterals.RRF);
     }
 
     /// <summary>
-    /// Fuses the two result lists linearly as <c>alpha * search_score + beta * vsim_score</c> (<c>LINEAR</c>).
+    /// Fuses the two result lists linearly (<c>LINEAR</c>).
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public sealed class HybridLinear : HybridCombine
@@ -225,57 +230,25 @@ public static partial class Ft
 
         /// <inheritdoc/>
         internal override GlideString[] ToArgs()
-        {
-            List<GlideString> args = [];
-
-            if (Alpha.HasValue && Beta.HasValue)
-            {
-                args.AddRange([ValkeyLiterals.ALPHA, Alpha.Value.ToGlideString(), ValkeyLiterals.BETA, Beta.Value.ToGlideString()]);
-            }
-
-            if (Window.HasValue)
-            {
-                args.AddRange([ValkeyLiterals.WINDOW, Window.Value.ToGlideString()]);
-            }
-
-            if (!YieldScoreAs.IsNull)
-            {
-                args.AddRange([ValkeyLiterals.YIELD_SCORE_AS, YieldScoreAs]);
-            }
-
-            return [ValkeyLiterals.COMBINE, ValkeyLiterals.LINEAR, args.Count.ToGlideString(), .. args];
-        }
+            => Alpha.HasValue && Beta.HasValue
+            ? ToArgs(ValkeyLiterals.LINEAR, ValkeyLiterals.ALPHA, Alpha.Value.ToGlideString(), ValkeyLiterals.BETA, Beta.Value.ToGlideString())
+            : ToArgs(ValkeyLiterals.LINEAR);
     }
 
     /// <summary>
-    /// Fuses the two result lists using a caller-supplied expression (<c>FUNCTION</c>), written in the same language as
-    /// <see cref="AggregateApply.Expression"/>. Each score is reachable through its <c>YieldScoreAs</c> name, if one is set.
+    /// Fuses the two result lists using a caller-supplied expression (<c>FUNCTION</c>).
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public sealed class HybridFunction : HybridCombine
     {
         /// <summary>
-        /// The fusion expression, such as <c>@search_score + @vsim_score</c> (<c>EXPR</c>).
+        /// The fusion expression (<c>EXPR</c>).
         /// </summary>
         public required ValkeyValue Expression { get; init; }
 
         /// <inheritdoc/>
         internal override GlideString[] ToArgs()
-        {
-            List<GlideString> args = [ValkeyLiterals.EXPR, Expression];
-
-            if (Window.HasValue)
-            {
-                args.AddRange([ValkeyLiterals.WINDOW, Window.Value.ToGlideString()]);
-            }
-
-            if (!YieldScoreAs.IsNull)
-            {
-                args.AddRange([ValkeyLiterals.YIELD_SCORE_AS, YieldScoreAs]);
-            }
-
-            return [ValkeyLiterals.COMBINE, ValkeyLiterals.FUNCTION, args.Count.ToGlideString(), .. args];
-        }
+            => ToArgs(ValkeyLiterals.FUNCTION, ValkeyLiterals.EXPR, Expression);
     }
 
     /// <summary>
