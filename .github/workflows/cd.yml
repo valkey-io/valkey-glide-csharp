@@ -172,6 +172,9 @@ jobs:
                   unzip -q -o "bin/Release/Valkey.Glide.$RELEASE_VERSION.nupkg" 'lib/*/Valkey.Glide.dll' -d "$RUNNER_TEMP/pkg"
                   grep -aqF "$RELEASE_VERSION+" "$RUNNER_TEMP"/pkg/lib/*/Valkey.Glide.dll \
                     || { echo "::error::Valkey.Glide.dll does not report version $RELEASE_VERSION"; exit 1; }
+                  ASSEMBLY_VERSION=$(pwsh -NoProfile -Command "[Reflection.AssemblyName]::GetAssemblyName((Get-Item '$RUNNER_TEMP/pkg/lib/*/Valkey.Glide.dll').FullName).Version.ToString()")
+                  [ "$ASSEMBLY_VERSION" = 255.255.255.0 ] \
+                    || { echo "::error::Valkey.Glide.dll has AssemblyVersion $ASSEMBLY_VERSION, not 255.255.255.0"; exit 1; }
               env:
                   SkipCargo: true
 
