@@ -12,7 +12,7 @@ public class ConfigurationOptionsTests
     #region Constants
 
     private static readonly X509Certificate2 Certificate = CreateTestCertificate();
-    private static readonly byte[] CertificateData = Certificate.Export(X509ContentType.Cert);
+    private static readonly byte[] CertificateData = Encoding.ASCII.GetBytes(Certificate.ExportCertificatePem());
 
     #endregion
     #region TrustIssuer
@@ -92,7 +92,7 @@ public class ConfigurationOptionsTests
         var options = new ConfigurationOptions();
         options.TrustIssuer(Certificate);
 
-        Assert.Equal(new[] { Encoding.ASCII.GetBytes(Certificate.ExportCertificatePem() + '\n') }, options.TrustedIssuers);
+        Assert.Equal(new[] { WithNewline(CertificateData) }, options.TrustedIssuers);
     }
 
     #endregion
@@ -147,6 +147,8 @@ public class ConfigurationOptionsTests
 
     #endregion
     #region Helpers
+
+    private static byte[] WithNewline(byte[] data) => [.. data, (byte)'\n'];
 
     private static X509Certificate2 CreateTestCertificate()
     {
