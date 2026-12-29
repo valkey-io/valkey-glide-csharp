@@ -491,9 +491,10 @@ pub(crate) unsafe fn create_connection_request(
 
         // Unimplemented configuration options
         // -----------------------------------
-        tcp_nodelay: false, // TODO #490: Expose TCP_NODELAY.
-        recovery_requests_queue_size: None,
+        connect_in_background: false, // TODO #747: Support background connect.
         rdma: glide_core::rdma::RdmaSetting::Absent,
+        recovery_requests_queue_size: None, // TODO #624: Expose recovery request queue size.
+        tcp_nodelay: false,                 // TODO #490: Expose TCP_NODELAY.
     })
 }
 
