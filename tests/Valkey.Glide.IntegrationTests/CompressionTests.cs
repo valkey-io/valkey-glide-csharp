@@ -55,11 +55,7 @@ public class CompressionFixture : IAsyncLifetime
     }
 }
 
-[CollectionDefinition("CompressionTests")]
-public class CompressionTestsCollection : ICollectionFixture<CompressionFixture>;
-
-[Collection("CompressionTests")]
-public class CompressionTests
+public class CompressionTests : IClassFixture<CompressionFixture>
 {
     private const int LargeValueSize = 1000;
     private const int SmallValueSize = 100;

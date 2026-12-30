@@ -16,8 +16,6 @@ namespace Valkey.Glide;
 public abstract class Condition
 {
     private Condition() { }
-#pragma warning disable IDE0011 // Add braces
-#pragma warning disable IDE0046 // Convert to conditional expression
 
     /// <summary>
     /// Enforces that the given hash-field must have the specified value.
@@ -28,8 +26,16 @@ public abstract class Condition
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="hashField"/> is null.</exception>
     public static Condition HashEqual(ValkeyKey key, ValkeyValue hashField, ValkeyValue value)
     {
-        if (hashField.IsNull) throw new ArgumentNullException(nameof(hashField));
-        if (value.IsNull) return HashNotExists(key, hashField);
+        if (hashField.IsNull)
+        {
+            throw new ArgumentNullException(nameof(hashField));
+        }
+
+        if (value.IsNull)
+        {
+            return HashNotExists(key, hashField);
+        }
+
         return new EqualsCondition(key, ValkeyType.Hash, hashField, true, value);
     }
 
@@ -41,7 +47,11 @@ public abstract class Condition
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="hashField"/> is null.</exception>
     public static Condition HashExists(ValkeyKey key, ValkeyValue hashField)
     {
-        if (hashField.IsNull) throw new ArgumentNullException(nameof(hashField));
+        if (hashField.IsNull)
+        {
+            throw new ArgumentNullException(nameof(hashField));
+        }
+
         return new ExistsCondition(key, ValkeyType.Hash, hashField, true);
     }
 
@@ -54,8 +64,16 @@ public abstract class Condition
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="hashField"/> is null.</exception>
     public static Condition HashNotEqual(ValkeyKey key, ValkeyValue hashField, ValkeyValue value)
     {
-        if (hashField.IsNull) throw new ArgumentNullException(nameof(hashField));
-        if (value.IsNull) return HashExists(key, hashField);
+        if (hashField.IsNull)
+        {
+            throw new ArgumentNullException(nameof(hashField));
+        }
+
+        if (value.IsNull)
+        {
+            return HashExists(key, hashField);
+        }
+
         return new EqualsCondition(key, ValkeyType.Hash, hashField, false, value);
     }
 
@@ -67,7 +85,11 @@ public abstract class Condition
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="hashField"/> is null.</exception>
     public static Condition HashNotExists(ValkeyKey key, ValkeyValue hashField)
     {
-        if (hashField.IsNull) throw new ArgumentNullException(nameof(hashField));
+        if (hashField.IsNull)
+        {
+            throw new ArgumentNullException(nameof(hashField));
+        }
+
         return new ExistsCondition(key, ValkeyType.Hash, hashField, false);
     }
 
@@ -126,7 +148,11 @@ public abstract class Condition
     /// <param name="value">The value that must match.</param>
     public static Condition StringEqual(ValkeyKey key, ValkeyValue value)
     {
-        if (value.IsNull) return KeyNotExists(key);
+        if (value.IsNull)
+        {
+            return KeyNotExists(key);
+        }
+
         return new EqualsCondition(key, ValkeyType.Hash, ValkeyValue.Null, true, value);
     }
 
@@ -137,7 +163,11 @@ public abstract class Condition
     /// <param name="value">The value that must not match.</param>
     public static Condition StringNotEqual(ValkeyKey key, ValkeyValue value)
     {
-        if (value.IsNull) return KeyExists(key);
+        if (value.IsNull)
+        {
+            return KeyExists(key);
+        }
+
         return new EqualsCondition(key, ValkeyType.Hash, ValkeyValue.Null, false, value);
     }
 
@@ -406,7 +436,7 @@ public abstract class Condition
         // first command is always WATCH and we expect OK
         object conditionResult = ((object[])res!)[1];
         Debug.Assert(!((conditionResult as RequestException)?.Message?.Contains("wrong number of arguments") ?? false));
-        return (string)((object[])res!)[0] == "OK" && conditionResult is not Exception && ValidateImpl(conditionResult);
+        return (string)((object[])res!)[0] == "OK" && conditionResult is not Exception && ValidateCore(conditionResult);
     }
 
     /// <summary>
@@ -414,182 +444,198 @@ public abstract class Condition
     /// </summary>
     /// <param name="result">The result from the condition command execution.</param>
     /// <returns><see langword="true"/> if the condition is satisfied; otherwise, <see langword="false"/>.</returns>
-    protected abstract bool ValidateImpl(object? result);
-
-#pragma warning disable IDE1006 // Naming Styles
-#pragma warning disable IDE0045 // Convert to conditional expression
-#pragma warning disable IDE0072 // Add missing cases
-#pragma warning disable IDE0010 // Add missing cases
-#pragma warning disable IDE0022 // Use expression body for method
-#pragma warning disable IDE0047 // Remove unnecessary parentheses
+    protected abstract bool ValidateCore(object? result);
 
     internal class ExistsCondition : Condition
     {
-        private readonly bool expectedResult;
-        private readonly ValkeyValue expectedValue;
-        private readonly ValkeyKey key;
-        private readonly ValkeyType type;
-        private readonly ValkeyCommand cmd;
+        private readonly bool _expectedResult;
+        private readonly ValkeyValue _expectedValue;
+        private readonly ValkeyKey _key;
+        private readonly ValkeyType _type;
+        private readonly ValkeyCommand _cmd;
 
         public ExistsCondition(in ValkeyKey key, ValkeyType type, in ValkeyValue expectedValue, bool expectedResult)
         {
-            if (key.IsNull) throw new ArgumentNullException(nameof(key));
-            this.key = key;
-            this.type = type;
-            this.expectedValue = expectedValue;
-            this.expectedResult = expectedResult;
-
-            if (expectedValue.IsNull)
+            if (key.IsNull)
             {
-                cmd = ValkeyCommand.EXISTS;
+                throw new ArgumentNullException(nameof(key));
             }
-            else
-            {
-                cmd = type switch
+
+            _key = key;
+            _type = type;
+            _expectedValue = expectedValue;
+            _expectedResult = expectedResult;
+
+            _cmd = expectedValue.IsNull
+                ? ValkeyCommand.EXISTS
+                : type switch
                 {
                     ValkeyType.Hash => ValkeyCommand.HEXISTS,
                     ValkeyType.Set => ValkeyCommand.SISMEMBER,
                     ValkeyType.SortedSet => ValkeyCommand.ZSCORE,
-                    _ => throw new ArgumentException($"Type {type} is not recognized", nameof(type)),
+                    ValkeyType.None
+                        or ValkeyType.String
+                        or ValkeyType.List
+                        or ValkeyType.Stream
+                        or ValkeyType.Unknown
+                        or _ => throw new ArgumentException($"Type {type} is not recognized", nameof(type)),
                 };
-            }
         }
 
         public override string ToString()
-            => (expectedValue.IsNull ? key.ToString() : ((string?)key) + " " + type + " > " + expectedValue)
-                + (expectedResult ? " exists" : " does not exists");
+            => (_expectedValue.IsNull ? _key.ToString() : ((string?)_key) + " " + _type + " > " + _expectedValue)
+                + (_expectedResult ? " exists" : " does not exists");
 
         internal override List<ICmd> CreateCommands()
             => [
-                Request.Watch([key]),
-                Request.CustomCommand(expectedValue.IsNull
-                    ? [cmd.ToString(), key]
-                    : [cmd.ToString(), key, expectedValue]),
+                Request.Watch([_key]),
+                Request.CustomCommand(_expectedValue.IsNull
+                    ? [_cmd.ToString(), _key]
+                    : [_cmd.ToString(), _key, _expectedValue]),
             ];
 
-        protected override bool ValidateImpl(object? result)
+        protected override bool ValidateCore(object? result) => _type switch
         {
-            return type switch
-            {
-                ValkeyType.SortedSet => (result is null) != expectedResult,
-                ValkeyType.Hash or ValkeyType.Set => (bool)result! == expectedResult,
-                _ => ((long)result! == 1) == expectedResult,
-            };
-        }
+            ValkeyType.SortedSet => (result is null) != _expectedResult,
+            ValkeyType.Hash
+                or ValkeyType.Set => (bool)result! == _expectedResult,
+            ValkeyType.None
+                or ValkeyType.String
+                or ValkeyType.List
+                or ValkeyType.Stream
+                or ValkeyType.Unknown
+                or _ => (long)result! == 1 == _expectedResult,
+        };
     }
 
     internal class EqualsCondition : Condition
     {
-        private readonly bool expectedEqual;
-        private readonly ValkeyValue memberName, expectedValue;
-        private readonly ValkeyKey key;
-        private readonly ValkeyType type;
-        private readonly ValkeyCommand cmd;
+        private readonly bool _expectedEqual;
+        private readonly ValkeyValue _memberName, _expectedValue;
+        private readonly ValkeyKey _key;
+        private readonly ValkeyType _type;
+        private readonly ValkeyCommand _cmd;
 
         public EqualsCondition(in ValkeyKey key, ValkeyType type, in ValkeyValue memberName, bool expectedEqual, in ValkeyValue expectedValue)
         {
-            if (key.IsNull) throw new ArgumentNullException(nameof(key));
-            this.key = key;
-            this.memberName = memberName;
-            this.expectedEqual = expectedEqual;
-            this.expectedValue = expectedValue;
-            this.type = type;
-            cmd = type switch
+            if (key.IsNull)
+            {
+                throw new ArgumentNullException(nameof(key));
+            }
+
+            _key = key;
+            _memberName = memberName;
+            _expectedEqual = expectedEqual;
+            _expectedValue = expectedValue;
+            _type = type;
+            _cmd = type switch
             {
                 ValkeyType.Hash => memberName.IsNull ? ValkeyCommand.GET : ValkeyCommand.HGET,
                 ValkeyType.SortedSet => ValkeyCommand.ZSCORE,
-                _ => throw new ArgumentException($"Unknown type: {type}", nameof(type)),
+                ValkeyType.None
+                    or ValkeyType.String
+                    or ValkeyType.List
+                    or ValkeyType.Set
+                    or ValkeyType.Stream
+                    or ValkeyType.Unknown
+                    or _ => throw new ArgumentException($"Unknown type: {type}", nameof(type)),
             };
         }
 
         public override string ToString()
-            => (memberName.IsNull ? key.ToString() : ((string?)key) + " " + type + " > " + memberName)
-                + (expectedEqual ? " == " : " != ")
-                + expectedValue;
+            => (_memberName.IsNull ? _key.ToString() : ((string?)_key) + " " + _type + " > " + _memberName)
+                + (_expectedEqual ? " == " : " != ")
+                + _expectedValue;
 
         internal sealed override List<ICmd> CreateCommands()
             => [
-                Request.Watch([key]),
-                Request.CustomCommand(cmd == ValkeyCommand.GET
-                    ? [cmd.ToString(), key]
-                    : [cmd.ToString(), key, memberName]
+                Request.Watch([_key]),
+                Request.CustomCommand(_cmd == ValkeyCommand.GET
+                    ? [_cmd.ToString(), _key]
+                    : [_cmd.ToString(), _key, _memberName]
                     ),
             ];
 
-        protected override bool ValidateImpl(object? result)
+        protected override bool ValidateCore(object? result)
         {
-            switch (type)
+            if (_type == ValkeyType.SortedSet)
             {
-                case ValkeyType.SortedSet:
-                    double value = result is null ? double.NaN : (double)result;
-                    return (value == expectedValue) == expectedEqual;
-                default:
-                    ValkeyValue vval = (GlideString)result!;
-                    return (vval == expectedValue) == expectedEqual;
-
+                double value = result is null ? double.NaN : (double)result;
+                return value == _expectedValue == _expectedEqual;
             }
+
+            ValkeyValue vval = (GlideString)result!;
+            return vval == _expectedValue == _expectedEqual;
         }
     }
 
     internal class ListCondition : Condition
     {
-        private readonly bool expectedResult;
-        private readonly long index;
-        private readonly ValkeyValue? expectedValue;
-        private readonly ValkeyKey key;
+        private readonly bool _expectedResult;
+        private readonly long _index;
+        private readonly ValkeyValue? _expectedValue;
+        private readonly ValkeyKey _key;
 
         public ListCondition(in ValkeyKey key, long index, bool expectedResult, ValkeyValue? expectedValue)
         {
-            if (key.IsNull) throw new ArgumentNullException(nameof(key));
-            this.key = key;
-            this.index = index;
-            this.expectedResult = expectedResult;
-            this.expectedValue = expectedValue;
+            if (key.IsNull)
+            {
+                throw new ArgumentNullException(nameof(key));
+            }
+
+            _key = key;
+            _index = index;
+            _expectedResult = expectedResult;
+            _expectedValue = expectedValue;
         }
 
         public override string ToString()
-            => ((string?)key)
+            => ((string?)_key)
                 + "["
-                + index.ToString(CultureInfo.InvariantCulture)
+                + _index.ToString(CultureInfo.InvariantCulture)
                 + "]"
-                + (expectedValue.HasValue ? (expectedResult ? " == " : " != ")
-                    + expectedValue.Value : (expectedResult ? " exists" : " does not exist"));
+                + (_expectedValue.HasValue ? (_expectedResult ? " == " : " != ")
+                    + _expectedValue.Value : (_expectedResult ? " exists" : " does not exist"));
 
         internal sealed override List<ICmd> CreateCommands()
             => [
-                Request.Watch([key]),
-                Request.ListGetByIndex(key, index),
+                Request.Watch([_key]),
+                Request.ListGetByIndex(_key, _index),
             ];
 
-        protected override bool ValidateImpl(object? result)
+        protected override bool ValidateCore(object? result)
         {
             var value = (ValkeyValue)result!;
 
-            if (expectedValue.HasValue)
+            if (_expectedValue.HasValue)
             {
-                return (value == expectedValue.Value) == expectedResult;
+                return value == _expectedValue.Value == _expectedResult;
             }
 
-            return value.IsNull != expectedResult;
+            return value.IsNull != _expectedResult;
         }
     }
 
     internal class LengthCondition : Condition
     {
-        private readonly int compareToResult;
-        private readonly long expectedLength;
-        private readonly ValkeyKey key;
-        private readonly ValkeyType type;
-        private readonly ValkeyCommand cmd;
+        private readonly int _compareToResult;
+        private readonly long _expectedLength;
+        private readonly ValkeyKey _key;
+        private readonly ValkeyType _type;
+        private readonly ValkeyCommand _cmd;
 
         public LengthCondition(in ValkeyKey key, ValkeyType type, int compareToResult, long expectedLength)
         {
-            if (key.IsNull) throw new ArgumentNullException(nameof(key));
-            this.key = key;
-            this.compareToResult = compareToResult;
-            this.expectedLength = expectedLength;
-            this.type = type;
-            cmd = type switch
+            if (key.IsNull)
+            {
+                throw new ArgumentNullException(nameof(key));
+            }
+
+            _key = key;
+            _compareToResult = compareToResult;
+            _expectedLength = expectedLength;
+            _type = type;
+            _cmd = type switch
             {
                 ValkeyType.Hash => ValkeyCommand.HLEN,
                 ValkeyType.Set => ValkeyCommand.SCARD,
@@ -597,69 +643,69 @@ public abstract class Condition
                 ValkeyType.SortedSet => ValkeyCommand.ZCARD,
                 ValkeyType.Stream => ValkeyCommand.XLEN,
                 ValkeyType.String => ValkeyCommand.STRLEN,
-                _ => throw new ArgumentException($"Type {type} isn't recognized", nameof(type)),
+                ValkeyType.None
+                    or ValkeyType.Unknown
+                    or _ => throw new ArgumentException($"Type {type} isn't recognized", nameof(type)),
             };
         }
 
         public override string ToString()
-            => ((string?)key) + " " + type + " length" + GetComparisonString() + expectedLength;
+            => ((string?)_key) + " " + _type + " length" + GetComparisonString() + _expectedLength;
 
         internal sealed override List<ICmd> CreateCommands()
             => [
-                Request.Watch([key]),
-                Request.CustomCommand([cmd.ToString(), key]),
+                Request.Watch([_key]),
+                Request.CustomCommand([_cmd.ToString(), _key]),
             ];
 
-        protected override bool ValidateImpl(object? result)
-        {
-            return expectedLength.CompareTo((long)result!) == compareToResult;
-        }
+        protected override bool ValidateCore(object? result) => _expectedLength.CompareTo((long)result!) == _compareToResult;
 
         private string GetComparisonString()
-            => compareToResult == 0 ? " == " : (compareToResult < 0 ? " > " : " < ");
+            => _compareToResult == 0 ? " == " : (_compareToResult < 0 ? " > " : " < ");
     }
 
     internal class SortedSetRangeLengthCondition : Condition
     {
-        private readonly ValkeyValue min;
-        private readonly ValkeyValue max;
-        private readonly int compareToResult;
-        private readonly long expectedLength;
-        private readonly ValkeyKey key;
+        private readonly ValkeyValue _min;
+        private readonly ValkeyValue _max;
+        private readonly int _compareToResult;
+        private readonly long _expectedLength;
+        private readonly ValkeyKey _key;
 
         public SortedSetRangeLengthCondition(in ValkeyKey key, ValkeyValue min, ValkeyValue max, int compareToResult, long expectedLength)
         {
-            if (key.IsNull) throw new ArgumentNullException(nameof(key));
-            this.key = key;
-            this.min = min;
-            this.max = max;
-            this.compareToResult = compareToResult;
-            this.expectedLength = expectedLength;
+            if (key.IsNull)
+            {
+                throw new ArgumentNullException(nameof(key));
+            }
+
+            _key = key;
+            _min = min;
+            _max = max;
+            _compareToResult = compareToResult;
+            _expectedLength = expectedLength;
         }
 
         public override string ToString()
-            => ((string?)key) + " " + ValkeyType.SortedSet + " range[" + min + ", " + max + "] length" + GetComparisonString() + expectedLength;
+            => ((string?)_key) + " " + ValkeyType.SortedSet + " range[" + _min + ", " + _max + "] length" + GetComparisonString() + _expectedLength;
 
         internal sealed override List<ICmd> CreateCommands()
             => [
-                Request.Watch([key]),
-                Request.CustomCommand(["ZCOUNT", key, min, max]),
+                Request.Watch([_key]),
+                Request.CustomCommand(["ZCOUNT", _key, _min, _max]),
             ];
 
-        protected override bool ValidateImpl(object? result)
-        {
-            return expectedLength.CompareTo((long)result!) == compareToResult;
-        }
+        protected override bool ValidateCore(object? result) => _expectedLength.CompareTo((long)result!) == _compareToResult;
 
         private string GetComparisonString()
-        => compareToResult == 0 ? " == " : (compareToResult < 0 ? " > " : " < ");
+        => _compareToResult == 0 ? " == " : (_compareToResult < 0 ? " > " : " < ");
     }
 
     internal class SortedSetScoreCondition : Condition
     {
-        private readonly bool expectedEqual;
-        private readonly ValkeyValue sortedSetScore, expectedValue;
-        private readonly ValkeyKey key;
+        private readonly bool _expectedEqual;
+        private readonly ValkeyValue _sortedSetScore, _expectedValue;
+        private readonly ValkeyKey _key;
 
         public SortedSetScoreCondition(in ValkeyKey key, in ValkeyValue sortedSetScore, bool expectedEqual, in ValkeyValue expectedValue)
         {
@@ -668,32 +714,21 @@ public abstract class Condition
                 throw new ArgumentNullException(nameof(key));
             }
 
-            this.key = key;
-            this.sortedSetScore = sortedSetScore;
-            this.expectedEqual = expectedEqual;
-            this.expectedValue = expectedValue;
+            _key = key;
+            _sortedSetScore = sortedSetScore;
+            _expectedEqual = expectedEqual;
+            _expectedValue = expectedValue;
         }
 
         public override string ToString()
-            => key.ToString() + (expectedEqual ? " contains " : " not contains ") + expectedValue + " members with score: " + sortedSetScore;
+            => _key.ToString() + (_expectedEqual ? " contains " : " not contains ") + _expectedValue + " members with score: " + _sortedSetScore;
 
         internal sealed override List<ICmd> CreateCommands()
             => [
-                Request.Watch([key]),
-                Request.CustomCommand(["ZCOUNT", key, sortedSetScore, sortedSetScore]),
+                Request.Watch([_key]),
+                Request.CustomCommand(["ZCOUNT", _key, _sortedSetScore, _sortedSetScore]),
             ];
 
-        protected override bool ValidateImpl(object? result)
-        {
-            return ((long)result! == expectedValue) == expectedEqual;
-        }
+        protected override bool ValidateCore(object? result) => (long)result! == _expectedValue == _expectedEqual;
     }
-#pragma warning restore IDE1006 // Naming Styles
-#pragma warning restore IDE0011 // Add braces
-#pragma warning restore IDE0046 // Convert to conditional expression
-#pragma warning restore IDE0072 // Add missing cases
-#pragma warning restore IDE0010 // Add missing cases
-#pragma warning restore IDE0045 // Convert to conditional expression
-#pragma warning restore IDE0022 // Use expression body for method
-#pragma warning restore IDE0047 // Remove unnecessary parentheses
 }

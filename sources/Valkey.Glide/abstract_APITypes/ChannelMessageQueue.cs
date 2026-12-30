@@ -6,12 +6,18 @@ using Valkey.Glide.Internals;
 
 namespace Valkey.Glide;
 
+// CA1711 bans the "Queue" suffix on types that do not extend Queue.
+// Disable it because this type mirrors StackExchange.Redis.
+#pragma warning disable CA1711
+
 /// <summary>
 /// Represents a message queue of ordered pub/sub notifications.
 /// Compatible with StackExchange.Redis <c>ChannelMessageQueue</c>.
 /// </summary>
 public sealed class ChannelMessageQueue : IAsyncEnumerable<ChannelMessage>
 {
+#pragma warning restore CA1711
+
     #region Private Fields
 
     private static readonly UnboundedChannelOptions UnboundedOptions = new()
@@ -92,7 +98,7 @@ public sealed class ChannelMessageQueue : IAsyncEnumerable<ChannelMessage>
     public void OnMessage(Action<ChannelMessage> handler)
     {
         AssertOnMessage(handler);
-        _ = ThreadPool.QueueUserWorkItem(state => _ = ((ChannelMessageQueue)state!).OnMessageSyncImpl(), this);
+        _ = ThreadPool.QueueUserWorkItem(state => _ = ((ChannelMessageQueue)state!).OnMessageSyncCore(), this);
     }
 
     /// <summary>
@@ -102,7 +108,7 @@ public sealed class ChannelMessageQueue : IAsyncEnumerable<ChannelMessage>
     public void OnMessage(Func<ChannelMessage, Task> handler)
     {
         AssertOnMessage(handler);
-        _ = ThreadPool.QueueUserWorkItem(state => _ = ((ChannelMessageQueue)state!).OnMessageAsyncImpl(), this);
+        _ = ThreadPool.QueueUserWorkItem(state => _ = ((ChannelMessageQueue)state!).OnMessageAsyncCore(), this);
     }
 
     /// <summary>
@@ -269,7 +275,7 @@ public sealed class ChannelMessageQueue : IAsyncEnumerable<ChannelMessage>
         }
     }
 
-    private async Task OnMessageSyncImpl()
+    private async Task OnMessageSyncCore()
     {
         var handler = (Action<ChannelMessage>?)_onMessageHandler;
         while (!Completion.IsCompleted)
@@ -290,7 +296,7 @@ public sealed class ChannelMessageQueue : IAsyncEnumerable<ChannelMessage>
         }
     }
 
-    private async Task OnMessageAsyncImpl()
+    private async Task OnMessageAsyncCore()
     {
         var handler = (Func<ChannelMessage, Task>?)_onMessageHandler;
         while (!Completion.IsCompleted)

@@ -2,6 +2,10 @@
 
 namespace Valkey.Glide;
 
+// CA1711 bans the "Flag" suffixes on enum types.
+// Disable it because "flag" is the Valkey term for these values.
+#pragma warning disable CA1711
+
 /// <summary>
 /// Client connection flags.
 /// </summary>
@@ -9,6 +13,8 @@ namespace Valkey.Glide;
 /// <seealso href="https://valkey.io/commands/client-list/" />
 public enum ClientFlag
 {
+#pragma warning restore CA1711
+
     /// <summary>
     /// Connection to be closed.
     /// </summary>

@@ -170,70 +170,70 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
     /// </summary>
     /// <param name="x">The first ValkeyChannel to compare.</param>
     /// <param name="y">The second ValkeyChannel to compare.</param>
-    public static bool operator !=(ValkeyKey x, ValkeyKey y) => !x.EqualsImpl(in y);
+    public static bool operator !=(ValkeyKey x, ValkeyKey y) => !x.EqualsCore(in y);
 
     /// <summary>
     /// Indicate whether two keys are not equal.
     /// </summary>
     /// <param name="x">The first ValkeyChannel to compare.</param>
     /// <param name="y">The second ValkeyChannel to compare.</param>
-    public static bool operator !=(string x, ValkeyKey y) => !y.EqualsImpl(new ValkeyKey(x));
+    public static bool operator !=(string x, ValkeyKey y) => !y.EqualsCore(new ValkeyKey(x));
 
     /// <summary>
     /// Indicate whether two keys are not equal.
     /// </summary>
     /// <param name="x">The first ValkeyChannel to compare.</param>
     /// <param name="y">The second ValkeyChannel to compare.</param>
-    public static bool operator !=(byte[] x, ValkeyKey y) => !y.EqualsImpl(new ValkeyKey(null, x));
+    public static bool operator !=(byte[] x, ValkeyKey y) => !y.EqualsCore(new ValkeyKey(null, x));
 
     /// <summary>
     /// Indicate whether two keys are not equal.
     /// </summary>
     /// <param name="x">The first ValkeyChannel to compare.</param>
     /// <param name="y">The second ValkeyChannel to compare.</param>
-    public static bool operator !=(ValkeyKey x, string y) => !x.EqualsImpl(new ValkeyKey(y));
+    public static bool operator !=(ValkeyKey x, string y) => !x.EqualsCore(new ValkeyKey(y));
 
     /// <summary>
     /// Indicate whether two keys are not equal.
     /// </summary>
     /// <param name="x">The first ValkeyChannel to compare.</param>
     /// <param name="y">The second ValkeyChannel to compare.</param>
-    public static bool operator !=(ValkeyKey x, byte[] y) => !x.EqualsImpl(new ValkeyKey(null, y));
+    public static bool operator !=(ValkeyKey x, byte[] y) => !x.EqualsCore(new ValkeyKey(null, y));
 
     /// <summary>
     /// Indicate whether two keys are equal.
     /// </summary>
     /// <param name="x">The first ValkeyChannel to compare.</param>
     /// <param name="y">The second ValkeyChannel to compare.</param>
-    public static bool operator ==(ValkeyKey x, ValkeyKey y) => x.EqualsImpl(in y);
+    public static bool operator ==(ValkeyKey x, ValkeyKey y) => x.EqualsCore(in y);
 
     /// <summary>
     /// Indicate whether two keys are equal.
     /// </summary>
     /// <param name="x">The first ValkeyChannel to compare.</param>
     /// <param name="y">The second ValkeyChannel to compare.</param>
-    public static bool operator ==(string x, ValkeyKey y) => y.EqualsImpl(new ValkeyKey(x));
+    public static bool operator ==(string x, ValkeyKey y) => y.EqualsCore(new ValkeyKey(x));
 
     /// <summary>
     /// Indicate whether two keys are equal.
     /// </summary>
     /// <param name="x">The first ValkeyChannel to compare.</param>
     /// <param name="y">The second ValkeyChannel to compare.</param>
-    public static bool operator ==(byte[] x, ValkeyKey y) => y.EqualsImpl(new ValkeyKey(null, x));
+    public static bool operator ==(byte[] x, ValkeyKey y) => y.EqualsCore(new ValkeyKey(null, x));
 
     /// <summary>
     /// Indicate whether two keys are equal.
     /// </summary>
     /// <param name="x">The first ValkeyChannel to compare.</param>
     /// <param name="y">The second ValkeyChannel to compare.</param>
-    public static bool operator ==(ValkeyKey x, string y) => x.EqualsImpl(new ValkeyKey(y));
+    public static bool operator ==(ValkeyKey x, string y) => x.EqualsCore(new ValkeyKey(y));
 
     /// <summary>
     /// Indicate whether two keys are equal.
     /// </summary>
     /// <param name="x">The first ValkeyChannel to compare.</param>
     /// <param name="y">The second ValkeyChannel to compare.</param>
-    public static bool operator ==(ValkeyKey x, byte[] y) => x.EqualsImpl(new ValkeyKey(null, y));
+    public static bool operator ==(ValkeyKey x, byte[] y) => x.EqualsCore(new ValkeyKey(null, y));
 
     /// <summary>
     /// Concatenate two keys.
@@ -254,9 +254,9 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
     public override bool Equals(object? obj) => obj switch
     {
         null => IsNull,
-        ValkeyKey key => EqualsImpl(in key),
-        string s => EqualsImpl(new ValkeyKey(s)),
-        byte[] b => EqualsImpl(new ValkeyKey(null, b)),
+        ValkeyKey key => EqualsCore(in key),
+        string s => EqualsCore(new ValkeyKey(s)),
+        byte[] b => EqualsCore(new ValkeyKey(null, b)),
         _ => false,
     };
 
@@ -264,7 +264,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
     /// Indicate whether two keys are equal.
     /// </summary>
     /// <param name="other">The <see cref="ValkeyKey"/> to compare to.</param>
-    public bool Equals(ValkeyKey other) => EqualsImpl(in other);
+    public bool Equals(ValkeyKey other) => EqualsCore(in other);
 
     /// <inheritdoc/>
     public override int GetHashCode()
@@ -489,7 +489,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
     #endregion
     #region Private Methods
 
-    private bool EqualsImpl(in ValkeyKey other)
+    private bool EqualsCore(in ValkeyKey other)
     {
         if (IsNull)
         {

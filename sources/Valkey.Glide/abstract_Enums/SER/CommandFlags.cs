@@ -4,6 +4,10 @@ using System.ComponentModel;
 
 namespace Valkey.Glide;
 
+// CA1711 bans the "Flags" suffix on enum types.
+// Disable it because this enum mirrors StackExchange.Redis.
+#pragma warning disable CA1711
+
 /// <summary>
 /// Behaviour markers associated with a given command.
 /// </summary>
@@ -11,6 +15,8 @@ namespace Valkey.Glide;
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1069:Enums values should not be duplicated", Justification = "Compatibility")]
 public enum CommandFlags
 {
+#pragma warning restore CA1711
+
     /// <summary>
     /// Default behaviour.
     /// </summary>
