@@ -41,7 +41,7 @@
   <!-- Workaround for https://github.com/dotnet/roslyn/issues/41640 -->
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <!-- Required by LibraryImport source-generated marshalling (SYSLIB1062); the library itself has no unsafe code. -->
+    <!-- Required by LibraryImport source-generated marshalling (SYSLIB1062). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
