@@ -1,7 +1,5 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
-using System.ComponentModel;
-
 namespace Valkey.Glide.ServerModules;
 
 /// <summary>
@@ -9,47 +7,6 @@ namespace Valkey.Glide.ServerModules;
 /// </summary>
 public static partial class GlideJson
 {
-    /// <summary>
-    /// Specifies the condition for JSON.SET command execution.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/json.set/">Valkey commands – JSON.SET</seealso>
-    public enum SetCondition
-    {
-        /// <summary>
-        /// Always set the value (default behavior).
-        /// </summary>
-        None,
-
-        /// <summary>
-        /// Only set if the key/path does not already exist (NX).
-        /// </summary>
-        OnlyIfNotExists,
-
-        /// <summary>
-        /// Only set if the key/path already exists (XX).
-        /// </summary>
-        OnlyIfExists,
-
-        // TODO #671: Remove deprecated value.
-        /// <inheritdoc cref="OnlyIfNotExists"/>
-        [Obsolete("Use " + nameof(OnlyIfNotExists) + " instead. See https://github.com/valkey-io/valkey-glide-csharp/issues/671")]
-        [Browsable(false), EditorBrowsable(EditorBrowsableState.Never)]
-        OnlyIfDoesNotExist = OnlyIfNotExists,
-    }
-
-    /// <summary>
-    /// Converts the given <see cref="SetCondition"/> to the corresponding command arguments.
-    /// </summary>
-    /// <param name="condition">The set condition to convert.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="condition"/> is not a supported <see cref="SetCondition"/> value.</exception>
-    internal static GlideString[] ToArgs(this SetCondition condition) => condition switch
-    {
-        SetCondition.None => [],
-        SetCondition.OnlyIfNotExists => [ValkeyLiterals.NX],
-        SetCondition.OnlyIfExists => [ValkeyLiterals.XX],
-        _ => throw new ArgumentOutOfRangeException(nameof(condition)),
-    };
-
     /// <summary>
     /// Options for formatting JSON.GET command output.
     /// </summary>
