@@ -47,6 +47,14 @@ internal static partial class Request
         return [keyword, array.Length.ToGlideString(), .. array];
     }
 
+    /// <inheritdoc cref="ToKeywordCountArgs(GlideString, IEnumerable{ValkeyValue})"/>
+    internal static GlideString[] ToKeywordCountArgs(GlideString keyword, IEnumerable<GlideString> items)
+    {
+        // Materialize so that the items are only enumerated once.
+        GlideString[] array = [.. items];
+        return [keyword, array.Length.ToGlideString(), .. array];
+    }
+
     #endregion
     #region Command Factories
 

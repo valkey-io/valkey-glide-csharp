@@ -404,7 +404,7 @@ public static partial class Ft
 
             if (knnArgs.Count > 0)
             {
-                args.AddRange([ValkeyLiterals.KNN, knnArgs.Count.ToGlideString(), .. knnArgs]);
+                args.AddRange(Request.ToKeywordCountArgs(ValkeyLiterals.KNN, knnArgs));
             }
 
             if (Filter is not null)

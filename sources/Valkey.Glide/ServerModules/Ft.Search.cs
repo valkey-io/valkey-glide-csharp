@@ -83,6 +83,10 @@ public static partial class Ft
         /// <inheritdoc cref="Timeout" path="/summary"/>
         private readonly ulong? _timeoutMs;
 
+        /// <inheritdoc cref="Return" path="/summary"/>
+        // Copied to an array when set so that it only needs to be materialized once.
+        private readonly SearchReturnField[]? _return;
+
         #endregion
         #region Public Properties
 
@@ -120,7 +124,11 @@ public static partial class Ft
         /// Fields to return, <see cref="NoContent"/> for IDs only,
         /// or <see langword="null"/> for all fields (<c>RETURN</c>/<c>NOCONTENT</c>).
         /// </summary>
-        public IEnumerable<SearchReturnField>? Return { get; init; }
+        public IEnumerable<SearchReturnField>? Return
+        {
+            get => _return;
+            init => _return = value?.ToArray();
+        }
 
         /// <summary>
         /// The slop value for proximity matching,
@@ -164,8 +172,7 @@ public static partial class Ft
         {
             List<GlideString> args = [];
 
-            var returnFields = Return?.ToArray();
-            var isNoContent = returnFields is { Length: 0 };
+            var isNoContent = _return is { Length: 0 };
 
             if (SomeShards)
             {
@@ -179,10 +186,7 @@ public static partial class Ft
 
             if (InKeys is not null)
             {
-                var inKeys = InKeys.ToArray();
-                args.Add(ValkeyLiterals.INKEYS);
-                args.Add(inKeys.Length.ToGlideString());
-                args.AddRange(inKeys.ToGlideStrings());
+                args.AddRange(Request.ToKeywordCountArgs(ValkeyLiterals.INKEYS, InKeys.ToGlideStrings()));
             }
 
             if (InOrder)
@@ -204,12 +208,10 @@ public static partial class Ft
 
             args.AddRange(Request.ToParams(Params));
 
-            if (returnFields is { Length: > 0 })
+            if (_return is { Length: > 0 })
             {
-                GlideString[] fieldArgs = [.. returnFields.SelectMany(field => field.ToArgs())];
-                args.Add(ValkeyLiterals.RETURN);
-                args.Add(fieldArgs.Length.ToGlideString());
-                args.AddRange(fieldArgs);
+                GlideString[] fieldArgs = [.. _return.SelectMany(field => field.ToArgs())];
+                args.AddRange(Request.ToKeywordCountArgs(ValkeyLiterals.RETURN, fieldArgs));
             }
 
             if (Slop.HasValue)

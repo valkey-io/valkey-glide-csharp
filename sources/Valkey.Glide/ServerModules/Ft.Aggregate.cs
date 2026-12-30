@@ -435,7 +435,7 @@ public static partial class Ft
         internal GlideString[] ToArgs()
         {
             GlideString[] expressionArgs = [.. Expressions.SelectMany(expression => expression.ToArgs())];
-            List<GlideString> args = [ValkeyLiterals.SORTBY, expressionArgs.Length.ToGlideString(), .. expressionArgs];
+            List<GlideString> args = [.. Request.ToKeywordCountArgs(ValkeyLiterals.SORTBY, expressionArgs)];
 
             if (Max.HasValue)
             {

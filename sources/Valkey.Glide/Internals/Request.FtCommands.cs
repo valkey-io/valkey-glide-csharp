@@ -74,8 +74,7 @@ internal static partial class Request
             return [];
         }
 
-        var values = ToValkeyValues(pairs);
-        return [ValkeyLiterals.PARAMS, values.Length.ToGlideString(), .. values];
+        return ToKeywordCountArgs(ValkeyLiterals.PARAMS, ToValkeyValues(pairs));
     }
 
     #endregion

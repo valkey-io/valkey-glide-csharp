@@ -136,7 +136,7 @@ public static partial class Ft
             }
 
             GlideString[] fieldArgs = [.. fields.SelectMany(f => f.ToArgs())];
-            return fieldArgs.Length == 0 ? [] : [ValkeyLiterals.LOAD, fieldArgs.Length.ToGlideString(), .. fieldArgs];
+            return fieldArgs.Length == 0 ? [] : Request.ToKeywordCountArgs(ValkeyLiterals.LOAD, fieldArgs);
         }
 
         internal GlideString[] ToArgs()

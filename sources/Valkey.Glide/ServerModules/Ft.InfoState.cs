@@ -52,6 +52,5 @@ internal static class FtInfoStateExtensions
             "backfill_paused_by_oom" => Ft.InfoState.BackfillPausedByOom,
             _ => throw new RequestException($"Unknown FT.INFO state: '{value}'"),
         };
-
     }
 }
