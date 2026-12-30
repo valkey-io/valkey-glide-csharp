@@ -248,6 +248,7 @@ public static partial class Ft
         #endregion
     }
 
+    // TODO #789: Add a private protected constructor so that CreateField cannot be subclassed outside the library.
     /// <summary>
     /// Abstract base class for a new search index field.
     /// </summary>
@@ -391,6 +392,7 @@ public static partial class Ft
             => [.. base.ToArgs(), ValkeyLiterals.NUMERIC];
     }
 
+    // TODO #789: Add a private protected constructor so that CreateVectorField cannot be subclassed outside the library.
     /// <summary>
     /// Abstract base class for a new vector search index field (<c>VECTOR</c>).
     /// </summary>
@@ -417,16 +419,13 @@ public static partial class Ft
         /// Defaults to <see cref="VectorType.Float32"/>.
         /// </summary>
         public VectorType Type { get; init; } = VectorType.Float32;
-    }
 
-    /// <summary>
-    /// A new vector search index field using the brute-force algorithm (<c>VECTOR FLAT</c>).
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/ft.create/">Valkey commands – FT.CREATE</seealso>
-    public sealed class CreateVectorFieldFlat : CreateVectorField
-    {
-        /// <inheritdoc/>
-        internal override GlideString[] ToArgs()
+        /// <summary>
+        /// Builds the command arguments for this vector field with the given algorithm and algorithm-specific arguments.
+        /// </summary>
+        /// <param name="algorithm">The vector algorithm keyword.</param>
+        /// <param name="algorithmArgs">The attributes specific to the algorithm.</param>
+        private protected GlideString[] ToArgs(GlideString algorithm, params GlideString[] algorithmArgs)
         {
             List<GlideString> attributes =
             [
@@ -437,12 +436,23 @@ public static partial class Ft
 
             if (InitialCap.HasValue)
             {
-                attributes.Add(ValkeyLiterals.INITIAL_CAP);
-                attributes.Add(InitialCap.Value.ToGlideString());
+                attributes.AddRange([ValkeyLiterals.INITIAL_CAP, InitialCap.Value.ToGlideString()]);
             }
 
-            return [.. base.ToArgs(), ValkeyLiterals.VECTOR, ValkeyLiterals.FLAT, attributes.Count.ToGlideString(), .. attributes];
+            attributes.AddRange(algorithmArgs);
+
+            return [.. base.ToArgs(), ValkeyLiterals.VECTOR, algorithm, attributes.Count.ToGlideString(), .. attributes];
         }
+    }
+
+    /// <summary>
+    /// A new vector search index field using the brute-force algorithm (<c>VECTOR FLAT</c>).
+    /// </summary>
+    /// <seealso href="https://valkey.io/commands/ft.create/">Valkey commands – FT.CREATE</seealso>
+    public sealed class CreateVectorFieldFlat : CreateVectorField
+    {
+        /// <inheritdoc/>
+        internal override GlideString[] ToArgs() => ToArgs(ValkeyLiterals.FLAT);
     }
 
     /// <summary>
@@ -472,38 +482,24 @@ public static partial class Ft
         /// <inheritdoc/>
         internal override GlideString[] ToArgs()
         {
-            List<GlideString> attributes =
-            [
-                ValkeyLiterals.DIM, Dimensions.ToGlideString(),
-                ValkeyLiterals.DISTANCE_METRIC, .. DistanceMetric.ToArgs(),
-                ValkeyLiterals.TYPE, .. Type.ToArgs(),
-            ];
-
-            if (InitialCap.HasValue)
-            {
-                attributes.Add(ValkeyLiterals.INITIAL_CAP);
-                attributes.Add(InitialCap.Value.ToGlideString());
-            }
+            List<GlideString> attributes = [];
 
             if (NumberOfEdges.HasValue)
             {
-                attributes.Add(ValkeyLiterals.M);
-                attributes.Add(NumberOfEdges.Value.ToGlideString());
+                attributes.AddRange([ValkeyLiterals.M, NumberOfEdges.Value.ToGlideString()]);
             }
 
             if (VectorsExaminedOnConstruction.HasValue)
             {
-                attributes.Add(ValkeyLiterals.EF_CONSTRUCTION);
-                attributes.Add(VectorsExaminedOnConstruction.Value.ToGlideString());
+                attributes.AddRange([ValkeyLiterals.EF_CONSTRUCTION, VectorsExaminedOnConstruction.Value.ToGlideString()]);
             }
 
             if (VectorsExaminedOnRuntime.HasValue)
             {
-                attributes.Add(ValkeyLiterals.EF_RUNTIME);
-                attributes.Add(VectorsExaminedOnRuntime.Value.ToGlideString());
+                attributes.AddRange([ValkeyLiterals.EF_RUNTIME, VectorsExaminedOnRuntime.Value.ToGlideString()]);
             }
 
-            return [.. base.ToArgs(), ValkeyLiterals.VECTOR, ValkeyLiterals.HNSW, attributes.Count.ToGlideString(), .. attributes];
+            return ToArgs(ValkeyLiterals.HNSW, [.. attributes]);
         }
     }
 
