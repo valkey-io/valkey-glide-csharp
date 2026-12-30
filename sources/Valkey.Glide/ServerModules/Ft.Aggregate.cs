@@ -656,9 +656,7 @@ public static partial class Ft
 
             if (entriesSet && plainFieldsSet)
             {
-                throw new ArgumentException(
-                    $"{nameof(LoadFields)} and {nameof(LoadFieldEntries)} cannot both be set.",
-                    nameof(LoadFieldEntries));
+                throw new ArgumentException($"{nameof(LoadFields)} and {nameof(LoadFieldEntries)} cannot both be set.");
             }
 
             args.AddRange(plainFieldsSet
