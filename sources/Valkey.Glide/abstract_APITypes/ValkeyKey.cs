@@ -58,6 +58,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
         }
     }
 
+    // TODO #782: Store a single value instead of separate prefix and value parts.
     internal byte[]? KeyPrefix { get; }
     internal object? KeyValue { get; }
 
@@ -271,6 +272,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
     /// <inheritdoc/>
     public override int GetHashCode()
     {
+        // TODO #782: Hash the single stored value directly, without copying.
         // note that we need need eaulity-like behavior, regardless of whether the
         // parts look like bytes or strings, and with/without prefix
 
