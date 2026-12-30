@@ -159,17 +159,46 @@ jobs:
             - name: Pack the client
               working-directory: sources/Valkey.Glide
               run: |
-                  dotnet build Valkey.Glide.csproj \
-                    --configuration Release \
-                    "/property:Version=$RELEASE_VERSION"
                   dotnet pack Valkey.Glide.csproj \
                     --configuration Release \
-                    "-p:NuspecProperties=version=$RELEASE_VERSION;commit=${{ github.sha }}"
+                    "--property:Version=$RELEASE_VERSION" \
+                    "--property:NuspecProperties=\"version=$RELEASE_VERSION;commit=${{ github.sha }}\""
+                  # List the files in the output folder, the NuGet package, and the symbols package.
                   tree -h bin/Release
                   unzip -l "bin/Release/Valkey.Glide.$RELEASE_VERSION.nupkg"
                   unzip -l "bin/Release/Valkey.Glide.$RELEASE_VERSION.snupkg"
               env:
                   SkipCargo: true
+
+            # The DLL in the package must report the release version, not the
+            # 255.255.255 placeholder from the csproj.
+            - name: Check the packed DLL version
+              shell: pwsh
+              working-directory: sources/Valkey.Glide
+              run: |
+                  unzip -q -o "bin/Release/Valkey.Glide.$env:RELEASE_VERSION.nupkg" 'lib/*/Valkey.Glide.dll' -d "$env:RUNNER_TEMP/pkg"
+                  $dll = (Get-Item "$env:RUNNER_TEMP/pkg/lib/*/Valkey.Glide.dll").FullName
+                  $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($dll)
+
+                  # TODO #776: Remove once AssemblyVersion is set from Version.
+                  $assemblyVersion = [Reflection.AssemblyName]::GetAssemblyName($dll).Version
+                  if ($assemblyVersion -ne [version]'255.255.255.0') {
+                      Write-Output "::error::Valkey.Glide.dll has AssemblyVersion $assemblyVersion, expected 255.255.255.0"
+                      exit 1
+                  }
+
+                  # TODO #776: Remove once FileVersion is set from Version.
+                  $expectedFileVersion = $env:RELEASE_VERSION -replace '-.*$'
+                  if ($info.FileVersion -ne $expectedFileVersion) {
+                      Write-Output "::error::Valkey.Glide.dll has FileVersion $($info.FileVersion), expected $expectedFileVersion"
+                      exit 1
+                  }
+
+                  $pattern = "^$([regex]::Escape($env:RELEASE_VERSION))(\+|$)"
+                  if ($info.ProductVersion -notmatch $pattern) {
+                      Write-Output "::error::Valkey.Glide.dll has InformationalVersion $($info.ProductVersion), expected $env:RELEASE_VERSION"
+                      exit 1
+                  }
 
             - name: Upload artifacts to publish
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

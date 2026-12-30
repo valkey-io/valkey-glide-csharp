@@ -3,6 +3,8 @@
 using System.Globalization;
 using System.Text;
 
+using Valkey.Glide.Internals;
+
 namespace Valkey.Glide;
 
 /// <summary>
@@ -193,39 +195,40 @@ public readonly struct ValkeyChannel : IEquatable<ValkeyChannel>
     /// </summary>
     /// <param name="x">The first channel name.</param>
     /// <param name="y">The second channel name.</param>
-    public static bool operator ==(ValkeyChannel x, ValkeyChannel y) =>
-        (x.Options == y.Options)
-            && ValkeyValue.Equals(x.Value, y.Value);
+    public static bool operator ==(ValkeyChannel x, ValkeyChannel y)
+        => (x.Options == y.Options) && Bytes.Equal(x.Value, y.Value);
 
     /// <summary>
     /// Indicate whether two channel names are equal.
     /// </summary>
     /// <param name="x">The first channel name string.</param>
     /// <param name="y">The second channel name.</param>
-    public static bool operator ==(string x, ValkeyChannel y) =>
-        ValkeyValue.Equals(x is null ? null : Encoding.UTF8.GetBytes(x), y.Value);
+    public static bool operator ==(string x, ValkeyChannel y)
+        => x is null ? y.IsNull : Bytes.Equal(Encoding.UTF8.GetBytes(x), y.Value);
 
     /// <summary>
     /// Indicate whether two channel names are equal.
     /// </summary>
     /// <param name="x">The first channel name bytes.</param>
     /// <param name="y">The second channel name.</param>
-    public static bool operator ==(byte[] x, ValkeyChannel y) => ValkeyValue.Equals(x, y.Value);
+    public static bool operator ==(byte[] x, ValkeyChannel y)
+        => Bytes.Equal(x, y.Value);
 
     /// <summary>
     /// Indicate whether two channel names are equal.
     /// </summary>
     /// <param name="x">The first channel name.</param>
     /// <param name="y">The second channel name string.</param>
-    public static bool operator ==(ValkeyChannel x, string y) =>
-        ValkeyValue.Equals(x.Value, y is null ? null : Encoding.UTF8.GetBytes(y));
+    public static bool operator ==(ValkeyChannel x, string y)
+        => y is null ? x.IsNull : Bytes.Equal(x.Value, Encoding.UTF8.GetBytes(y));
 
     /// <summary>
     /// Indicate whether two channel names are equal.
     /// </summary>
     /// <param name="x">The first channel name.</param>
     /// <param name="y">The second channel name bytes.</param>
-    public static bool operator ==(ValkeyChannel x, byte[] y) => ValkeyValue.Equals(x.Value, y);
+    public static bool operator ==(ValkeyChannel x, byte[] y)
+        => Bytes.Equal(x.Value, y);
 
     #endregion
     #region Public Methods
@@ -362,9 +365,9 @@ public readonly struct ValkeyChannel : IEquatable<ValkeyChannel>
     /// <inheritdoc/>
     public override bool Equals(object? obj) => obj switch
     {
-        ValkeyChannel rcObj => ValkeyValue.Equals(Value, rcObj.Value),
-        string sObj => ValkeyValue.Equals(Value, Encoding.UTF8.GetBytes(sObj)),
-        byte[] bObj => ValkeyValue.Equals(Value, bObj),
+        ValkeyChannel rcObj => Bytes.Equal(Value, rcObj.Value),
+        string sObj => Bytes.Equal(Value, Encoding.UTF8.GetBytes(sObj)),
+        byte[] bObj => Bytes.Equal(Value, bObj),
         _ => false,
     };
 
@@ -372,12 +375,12 @@ public readonly struct ValkeyChannel : IEquatable<ValkeyChannel>
     /// Indicate whether two channel names are equal.
     /// </summary>
     /// <param name="other">The channel name to compare.</param>
-    public bool Equals(ValkeyChannel other) =>
-        (Options == other.Options)
-            && ValkeyValue.Equals(Value, other.Value);
+    public bool Equals(ValkeyChannel other)
+        => (Options == other.Options) && Bytes.Equal(Value, other.Value);
 
     /// <inheritdoc/>
-    public override int GetHashCode() => ValkeyValue.GetHashCode(Value) ^ (int)Options;
+    public override int GetHashCode()
+        => Bytes.GetHashCode(Value) ^ (int)Options;
 
     /// <summary>
     /// Obtains a string representation of the channel name.
