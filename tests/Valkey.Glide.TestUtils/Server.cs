@@ -1,6 +1,7 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 
 using Valkey.Glide.Commands.Options;
 
@@ -80,7 +81,7 @@ public abstract class Server : IDisposable
         {
             CertificatePath = ServerManager.ServerCertificatePath;
             CertificateData = File.ReadAllBytes(CertificatePath);
-            Certificate = X509Certificate2.CreateFromPem(File.ReadAllText(CertificatePath));
+            Certificate = X509Certificate2.CreateFromPem(Encoding.ASCII.GetString(CertificateData));
         }
     }
 
