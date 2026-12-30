@@ -288,11 +288,6 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
         }
 
         var len = TotalLength();
-        if (len == 0)
-        {
-            return 0;
-        }
-
         if (len <= 256)
         {
             Span<byte> span = stackalloc byte[len];
