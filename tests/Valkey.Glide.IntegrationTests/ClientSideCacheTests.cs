@@ -370,7 +370,6 @@ public class ClientSideCacheTests(ServerFixture fixture) : IClassFixture<ServerF
         // Verify that key is cached on get.
         // In cluster mode, the key's replica sends its own, later invalidation of
         // the client's write, which cancels or evicts a fill that started before it.
-        // See `fast_path_connection` in valkey-glide/glide-core/redis-rs/redis/src/cluster_async/mod.rs.
         await Polling.WaitForAsync(
             async () =>
             {
