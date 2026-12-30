@@ -2,7 +2,6 @@
 
 using System.Text;
 using System.Text.Json;
-using System.Text.Unicode;
 
 using Valkey.Glide.ServerModules;
 
@@ -315,13 +314,8 @@ internal static partial class Request
                 writer.WriteNumberValue(l);
                 break;
             default:
-                var bytes = ((GlideString)value).Bytes;
-                if (!Utf8.IsValid(bytes))
-                {
-                    throw new RequestException("FT.AGGREGATE array value is not valid UTF-8 and cannot be written as JSON");
-                }
-
-                writer.WriteStringValue(bytes);
+                // TODO #786: Throw for values that are not valid UTF-8.
+                writer.WriteStringValue(((GlideString)value).ToString());
                 break;
         }
     }
