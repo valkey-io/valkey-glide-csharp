@@ -8,6 +8,8 @@ namespace Valkey.Glide;
 /// </summary>
 public interface IDatabase : IDatabaseAsync
 {
+    // TODO #781: Support StackExchange.Redis key prefixing (WithKeyPrefix).
+
     /// <summary>
     /// Allows creation of a group of operations that will be sent to the server as a single unit,
     /// but which may or may not be processed on the server contiguously.
