@@ -8,26 +8,6 @@ namespace Valkey.Glide.ServerModules;
 
 public static partial class Ft
 {
-    #region Nested Enums
-
-    /// <summary>
-    /// Controls how a VSIM pre-filter (see <see cref="HybridVsimFilter"/>) is applied against the vector search.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
-    public enum HybridFilterPolicy
-    {
-        /// <summary>
-        /// Applies the filter to each candidate as it is produced (<c>ADHOC</c>).
-        /// </summary>
-        Adhoc,
-
-        /// <summary>
-        /// Applies the filter to batches of candidates drawn from the vector index (<c>BATCHES</c>).
-        /// </summary>
-        Batches,
-    }
-
-    #endregion
     #region Public Methods
 
     /// <summary>
@@ -112,21 +92,6 @@ public static partial class Ft
     /// </remarks>
     public static Task<AggregateCursorResult> HybridAsync(BaseClient client, ValkeyKey index, HybridOptions options, CursorOptions cursorOptions)
         => client.Command(Request.FtHybridWithCursor(index, options, cursorOptions));
-
-    #endregion
-    #region Internal Methods
-
-    /// <summary>
-    /// Converts the given <see cref="HybridFilterPolicy"/> to the corresponding command arguments.
-    /// </summary>
-    /// <param name="policy">The filter policy to convert.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="policy"/> is not a supported <see cref="HybridFilterPolicy"/> value.</exception>
-    internal static GlideString[] ToArgs(this HybridFilterPolicy policy) => policy switch
-    {
-        HybridFilterPolicy.Adhoc => [ValkeyLiterals.ADHOC],
-        HybridFilterPolicy.Batches => [ValkeyLiterals.BATCHES],
-        _ => throw new ArgumentOutOfRangeException(nameof(policy)),
-    };
 
     #endregion
     #region Nested Types

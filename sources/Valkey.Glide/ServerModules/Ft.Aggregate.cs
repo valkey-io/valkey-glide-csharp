@@ -8,67 +8,6 @@ namespace Valkey.Glide.ServerModules;
 
 public static partial class Ft
 {
-    #region Nested Enums
-
-    /// <summary>
-    /// Reducer functions for an aggregate command.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
-    public enum ReducerFunction
-    {
-        /// <summary>
-        /// Counts the number of records in each group (<c>COUNT</c>).
-        /// </summary>
-        Count,
-
-        /// <summary>
-        /// Counts the number of distinct values of an expression (<c>COUNT_DISTINCT</c>).
-        /// </summary>
-        CountDistinct,
-
-        /// <summary>
-        /// Sums the values of an expression (<c>SUM</c>).
-        /// </summary>
-        Sum,
-
-        /// <summary>
-        /// Returns the minimum value of an expression (<c>MIN</c>).
-        /// </summary>
-        Min,
-
-        /// <summary>
-        /// Returns the maximum value of an expression (<c>MAX</c>).
-        /// </summary>
-        Max,
-
-        /// <summary>
-        /// Returns the average value of an expression (<c>AVG</c>).
-        /// </summary>
-        Avg,
-
-        /// <summary>
-        /// Returns the standard deviation of the values of an expression (<c>STDDEV</c>).
-        /// </summary>
-        Stddev,
-
-        /// <summary>
-        /// Returns all values of an expression as a list (<c>TOLIST</c>).
-        /// </summary>
-        ToList,
-
-        /// <summary>
-        /// Returns the value of an expression from a single record, optionally the first when ordered by
-        /// another expression (<c>FIRST_VALUE</c>).
-        /// </summary>
-        FirstValue,
-
-        /// <summary>
-        /// Returns a random sample of the values of an expression (<c>RANDOM_SAMPLE</c>).
-        /// </summary>
-        RandomSample,
-    }
-
-    #endregion
     #region Nested Interfaces
 
     // TODO #725: Replace with an abstract AggregateClause base class.
@@ -221,29 +160,6 @@ public static partial class Ft
     /// </remarks>
     public static Task<AggregateCursorResult> AggregateAsync(BaseClient client, ValkeyKey index, ValkeyValue query, AggregateOptions options, CursorOptions cursorOptions)
         => client.Command(Request.FtAggregateWithCursor(index, query, options, cursorOptions));
-
-    #endregion
-    #region Internal Methods
-
-    /// <summary>
-    /// Converts the given <see cref="ReducerFunction"/> to the corresponding command arguments.
-    /// </summary>
-    /// <param name="function">The reducer function to convert.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="function"/> is not a supported <see cref="ReducerFunction"/> value.</exception>
-    internal static GlideString[] ToArgs(this ReducerFunction function) => function switch
-    {
-        ReducerFunction.Count => [ValkeyLiterals.COUNT],
-        ReducerFunction.CountDistinct => [ValkeyLiterals.COUNT_DISTINCT],
-        ReducerFunction.Sum => [ValkeyLiterals.SUM],
-        ReducerFunction.Min => [ValkeyLiterals.MIN],
-        ReducerFunction.Max => [ValkeyLiterals.MAX],
-        ReducerFunction.Avg => [ValkeyLiterals.AVG],
-        ReducerFunction.Stddev => [ValkeyLiterals.STDDEV],
-        ReducerFunction.ToList => [ValkeyLiterals.TOLIST],
-        ReducerFunction.FirstValue => [ValkeyLiterals.FIRST_VALUE],
-        ReducerFunction.RandomSample => [ValkeyLiterals.RANDOM_SAMPLE],
-        _ => throw new ArgumentOutOfRangeException(nameof(function)),
-    };
 
     #endregion
     #region Nested Types

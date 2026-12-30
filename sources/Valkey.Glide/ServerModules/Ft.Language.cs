@@ -4,8 +4,8 @@ using static Valkey.Glide.Errors;
 
 namespace Valkey.Glide.ServerModules;
 
-// CS1109 and CS9283 prohibit nested extension members. Disable SA1402 so that we can group
-// all Language-related logic together instead of separating it across multiple files.
+// Extension members must be in a top-level static class (CS1109, CS9283), so this file has two
+// top-level types. Disable SA1402 to keep the enum and its conversions together in one file.
 #pragma warning disable SA1402
 
 public static partial class Ft
