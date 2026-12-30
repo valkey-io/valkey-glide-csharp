@@ -321,6 +321,34 @@ public class TlsTests(ServerFixture serverFixture, TlsServerFixture tlsServerFix
 
     [Theory]
     [MemberData(nameof(ClusterMode), MemberType = typeof(Data))]
+    public async Task ConnectionMultiplexer_NoCertificate_TlsServer_Throws(bool useCluster)
+    {
+        Server server = useCluster ? tlsServerFixture.ClusterServer : tlsServerFixture.StandaloneServer;
+
+        var config = new ConfigurationOptions { Ssl = true };
+        config.EndPoints.Add(server.Address.Host, server.Address.Port);
+
+        _ = await Assert.ThrowsAsync<ConnectionException>(async ()
+            => await ConnectionMultiplexer.ConnectAsync(config));
+    }
+
+    [Theory]
+    [MemberData(nameof(ClusterMode), MemberType = typeof(Data))]
+    public async Task ConnectionMultiplexer_WithCertificate_NonTlsServer_Throws(bool useCluster)
+    {
+        Server server = useCluster ? serverFixture.ClusterServer : serverFixture.StandaloneServer;
+        Server tlsServer = useCluster ? tlsServerFixture.ClusterServer : tlsServerFixture.StandaloneServer;
+
+        var config = new ConfigurationOptions { Ssl = true };
+        config.EndPoints.Add(server.Address.Host, server.Address.Port);
+        config.TrustIssuer(tlsServer.Certificate!);
+
+        _ = await Assert.ThrowsAsync<ConnectionException>(async ()
+            => await ConnectionMultiplexer.ConnectAsync(config));
+    }
+
+    [Theory]
+    [MemberData(nameof(ClusterMode), MemberType = typeof(Data))]
     public async Task ConnectionMultiplexer_TrustIssuerWithCertificate_Succeeds(bool useCluster)
     {
         Server server = useCluster ? tlsServerFixture.ClusterServer : tlsServerFixture.StandaloneServer;
