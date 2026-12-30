@@ -409,8 +409,6 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
         return result;
     }
 
-    internal ValkeyKey AsPrefix() => new((byte[]?)this, null);
-
     internal ValkeyValue AsValkeyValue()
     {
         if (KeyPrefix == null && KeyValue is string keyString)
