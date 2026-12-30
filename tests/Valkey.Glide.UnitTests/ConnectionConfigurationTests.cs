@@ -263,6 +263,14 @@ public class ConnectionConfigurationTests
         Assert.False(builder.Build().Request.RefreshTopologyFromInitialNodes);
     }
 
+    [Fact]
+    public void WithRefreshTopologyFromInitialNodes_NoArgument_EnablesRefreshTopologyFromInitialNodes()
+    {
+        var builder = new ClusterClientConfigurationBuilder()
+            .WithRefreshTopologyFromInitialNodes();
+        Assert.True(builder.Build().Request.RefreshTopologyFromInitialNodes);
+    }
+
     #endregion
     #region Search Coordinator Configuration Tests
 
