@@ -16,6 +16,7 @@
     <NuspecFile>Valkey.Glide.nuspec</NuspecFile>
     <IncludeBuildOutput>true</IncludeBuildOutput>
     <Version>255.255.255</Version>
+    <!-- TODO #776: Remove AssemblyVersion and FileVersion -->
     <AssemblyVersion>255.255.255.0</AssemblyVersion>
     <FileVersion>$(Version.Split('-')[0])</FileVersion>
     <GenerateAssemblyFileVersionAttribute>true</GenerateAssemblyFileVersionAttribute>
