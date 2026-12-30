@@ -25,7 +25,7 @@ public abstract partial class BaseClient : IBaseClient
     #region Internal Fields
 
     /// <summary>
-    /// Handle to the underlying native client. Invalid until the client is created.
+    /// Safe handle for the Rust client. Invalid until the client is created.
     /// </summary>
     internal ClientHandle ClientHandle = new();
     internal readonly MessageContainer MessageContainer;
@@ -181,7 +181,7 @@ public abstract partial class BaseClient : IBaseClient
     #region Private Properties
 
     /// <summary>
-    /// Raw pointer to the native client, or zero if the client is not created or disposed.
+    /// Raw pointer to the Rust client, or zero if the client is not created or disposed.
     /// </summary>
     private IntPtr ClientPointer => ClientHandle.IsClosed ? IntPtr.Zero : ClientHandle.DangerousGetHandle();
 
