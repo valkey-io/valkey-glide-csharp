@@ -349,6 +349,38 @@ public class FtAggregateTests(TestConfiguration config)
         Assert.Equal(new HashSet<string> { "10", "30" }, [.. prices]);
     }
 
+    // TODO #704: Remove test for special case once UTF-8 values are supported.
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task Aggregate_ToListReducerWithNonUtf8Value_Throws(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
+        var index = FtUtils.NewIndexName();
+        await Ft.CreateAsync(
+            client,
+            index,
+            [new Ft.CreateTagField("category"), new Ft.CreateTextField("color")],
+            new Ft.CreateOptions { Prefixes = [$"{index}:"] });
+
+        _ = await client.HashSetAsync($"{index}:doc1", [new("category", "a"), new("color", "red")]);
+        _ = await client.HashSetAsync($"{index}:doc2", [new("category", "a"), new("color", new byte[] { 0xFF })]);
+        await FtUtils.WaitForIndexingAsync(client, index);
+
+        var options = new Ft.AggregateOptions
+        {
+            Clauses =
+            [
+                new Ft.AggregateGroupBy
+                {
+                    Fields = ["@category"],
+                    Reducers = [Ft.AggregateReducer.ToList("@color").As("colors")],
+                },
+            ],
+        };
+
+        _ = await Assert.ThrowsAsync<Errors.RequestException>(() => Ft.AggregateAsync(client, index, "*", options));
+    }
+
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task AggregateAsync_ToListReducerWithCursor_ReturnsArray(BaseClient client)

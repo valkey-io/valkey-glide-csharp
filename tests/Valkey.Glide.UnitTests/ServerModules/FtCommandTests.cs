@@ -635,6 +635,21 @@ public class FtCommandTests
         Assert.Equal("nested", array[3][1].GetString());
     }
 
+    // TODO #704: Remove test for special case once UTF-8 values are supported.
+    [Fact]
+    public void FtAggregate_ArrayValuedReducerWithNonUtf8Value_Throws()
+    {
+        object[] rows =
+        [
+            new Dictionary<GlideString, object>
+            {
+                [(GlideString)"colors"] = new object[] { (GlideString)"red", new object[] { new GlideString([0xFF]) } },
+            },
+        ];
+
+        _ = Assert.Throws<Errors.RequestException>(() => Request.FtAggregate("idx", "*").Converter(rows));
+    }
+
     [Fact]
     public void FtAggregate_ScalarReplyTypes_AreConvertedToValkeyValues()
     {

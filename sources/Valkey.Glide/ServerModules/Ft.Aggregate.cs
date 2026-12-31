@@ -318,7 +318,6 @@ public static partial class Ft
             => new() { Function = ReducerFunction.Stddev, Expressions = [expression] };
 
         // TODO #704: Remove the AggregateAsync JSON array note.
-        // TODO #786: Document that AggregateAsync throws for values that are not valid UTF-8.
         /// <summary>
         /// Creates a reducer that returns all values of an expression as a list (<c>TOLIST</c>).
         /// </summary>
@@ -330,6 +329,12 @@ public static partial class Ft
         /// rows of <see cref="ValkeyValue"/>, which cannot hold an array, so it returns the values as a JSON array string
         /// that must be deserialized to read them (e.g. for <c>ToList("@color").As("colors")</c>,
         /// <c>JsonSerializer.Deserialize&lt;string[]&gt;(row["colors"].ToString())</c>).
+        /// </para>
+        /// <para>
+        /// As a result, it does not support values that are not valid UTF-8 (such as binary data), and throws
+        /// <see cref="Errors.RequestException"/> if any value is not valid UTF-8. To read binary values, use
+        /// <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, AggregateOptions, CursorOptions)"/>,
+        /// which returns the values as an array instead (e.g. <c>(byte[][])row["colors"]!</c>).
         /// </para>
         /// </remarks>
         public static AggregateReducer ToList(ValkeyValue expression)
@@ -354,7 +359,6 @@ public static partial class Ft
             => new() { Function = ReducerFunction.FirstValue, Expressions = [expression, ValkeyLiterals.BY, .. by.ToArgs().Select(arg => (ValkeyValue)arg)] };
 
         // TODO #704: Remove the AggregateAsync JSON array note.
-        // TODO #786: Document that AggregateAsync throws for values that are not valid UTF-8.
         /// <summary>
         /// Creates a reducer that returns a uniform random sample of the values of an expression (<c>RANDOM_SAMPLE</c>).
         /// </summary>
@@ -367,6 +371,12 @@ public static partial class Ft
         /// rows of <see cref="ValkeyValue"/>, which cannot hold an array, so it returns the values as a JSON array string
         /// that must be deserialized to read them (e.g. for <c>RandomSample("@color", 3).As("colors")</c>,
         /// <c>JsonSerializer.Deserialize&lt;string[]&gt;(row["colors"].ToString())</c>).
+        /// </para>
+        /// <para>
+        /// As a result, it does not support values that are not valid UTF-8 (such as binary data), and throws
+        /// <see cref="Errors.RequestException"/> if any value is not valid UTF-8. To read binary values, use
+        /// <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, AggregateOptions, CursorOptions)"/>,
+        /// which returns the values as an array instead (e.g. <c>(byte[][])row["colors"]!</c>).
         /// </para>
         /// </remarks>
         public static AggregateReducer RandomSample(ValkeyValue expression, long size)
