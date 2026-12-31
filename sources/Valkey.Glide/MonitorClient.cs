@@ -4,6 +4,8 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading.Channels;
 
+using Valkey.Glide.Internals;
+
 using static Valkey.Glide.Errors;
 using static Valkey.Glide.Internals.FFI;
 
@@ -70,8 +72,11 @@ public sealed class MonitorClient : IAsyncDisposable, IDisposable
     /// <param name="config">The configuration for the monitor client.</param>
     /// <returns>A connected <see cref="MonitorClient"/> instance.</returns>
     /// <exception cref="ConnectionException">Thrown if the client fails to connect to the server.</exception>
+    /// <exception cref="InvalidOperationException">Thrown if the native library is from a different release than this assembly.</exception>
     public static Task<MonitorClient> CreateClient(MonitorConfig config)
     {
+        NativeVersion.Verify();
+
         var client = new MonitorClient(IntPtr.Zero);
 
         MonitorConfigFfi monitorConfig = new()

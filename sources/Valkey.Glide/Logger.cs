@@ -3,6 +3,8 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 
+using Valkey.Glide.Internals;
+
 namespace Valkey.Glide;
 
 /// <summary>
@@ -81,6 +83,7 @@ public static class Logger
     /// If provided the target of the logs will be the file mentioned.<br />
     /// Otherwise, logs will be printed to the console.
     /// </param>
+    /// <exception cref="InvalidOperationException">Thrown if the native logger fails to initialize, or the native library is from a different release than this assembly.</exception>
     public static void Init(Level level, string? filename = null) => SetLoggerConfig(level, filename);
 
     /// <summary>
@@ -102,6 +105,7 @@ public static class Logger
             message += $": {error}";
         }
 
+        // No NativeVersion.Verify() here: this passes no structs, and catch blocks and finalizers call it.
         log(Convert.ToInt32(logLevel, CultureInfo.InvariantCulture), logIdentifier, message);
     }
 
@@ -117,9 +121,11 @@ public static class Logger
     /// If provided the target of the logs will be the file mentioned.<br />
     /// Otherwise, logs will be printed to the console.
     /// </param>
-    /// <exception cref="InvalidOperationException">Thrown if the native logger fails to initialize.</exception>
+    /// <exception cref="InvalidOperationException">Thrown if the native logger fails to initialize, or the native library is from a different release than this assembly.</exception>
     public static void SetLoggerConfig(Level level, string? filename = null)
     {
+        NativeVersion.Verify();
+
         IntPtr errorPtr = InitInternalLogger(Convert.ToInt32(level, CultureInfo.InvariantCulture), filename, out Level resolvedLevel);
         if (errorPtr != IntPtr.Zero)
         {

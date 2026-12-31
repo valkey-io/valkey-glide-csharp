@@ -29,12 +29,16 @@ public static class OpenTelemetry
     /// </summary>
     /// <param name="config">The OpenTelemetry configuration.</param>
     /// <exception cref="ArgumentNullException">Thrown if config is null.</exception>
+    /// <exception cref="InvalidOperationException">Thrown if the native library is from a different release than this assembly.</exception>
     public static void Init(OpenTelemetryConfig config)
     {
         if (config == null)
         {
             throw new ArgumentNullException(nameof(config));
         }
+
+        // Before the lock, so a mismatch does not leave OpenTelemetry marked as initialized.
+        NativeVersion.Verify();
 
         lock (Lock)
         {

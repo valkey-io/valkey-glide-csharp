@@ -77,11 +77,17 @@
     </PackageReference>
   </ItemGroup>
 
+  <!-- The client rejects a native library of another version, so build it with this one. -->
+  <PropertyGroup>
+    <CargoEnvironment>CARGO_TERM_COLOR=always</CargoEnvironment>
+    <CargoEnvironment Condition="'$(Version)' != '255.255.255'">$(CargoEnvironment);GLIDE_VERSION=$(Version)</CargoEnvironment>
+  </PropertyGroup>
+
   <Target Name="PreBuild" BeforeTargets="PreBuildEvent" Condition="'$(SkipCargo)' != 'true'">
-    <Exec Condition="'$(Configuration)' == 'Debug'" Command="cargo build" EnvironmentVariables="CARGO_TERM_COLOR=always" ConsoleToMSBuild="true" WorkingDirectory="$(MSBuildThisFileDirectory)../../rust">
+    <Exec Condition="'$(Configuration)' == 'Debug'" Command="cargo build" EnvironmentVariables="$(CargoEnvironment)" ConsoleToMSBuild="true" WorkingDirectory="$(MSBuildThisFileDirectory)../../rust">
       <Output TaskParameter="ConsoleOutput" PropertyName="OutputOfExec" />
     </Exec>
-    <Exec Condition="'$(Configuration)' == 'Release'" Command="cargo build --release" EnvironmentVariables="CARGO_TERM_COLOR=always" ConsoleToMSBuild="true" WorkingDirectory="$(MSBuildThisFileDirectory)../../rust">
+    <Exec Condition="'$(Configuration)' == 'Release'" Command="cargo build --release" EnvironmentVariables="$(CargoEnvironment)" ConsoleToMSBuild="true" WorkingDirectory="$(MSBuildThisFileDirectory)../../rust">
       <Output TaskParameter="ConsoleOutput" PropertyName="OutputOfExec" />
     </Exec>
   </Target>
