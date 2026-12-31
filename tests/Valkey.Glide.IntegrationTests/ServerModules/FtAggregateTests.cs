@@ -349,6 +349,7 @@ public class FtAggregateTests(TestConfiguration config)
         Assert.Equal(new HashSet<string> { "10", "30" }, [.. prices]);
     }
 
+    // TODO #704: Remove test for special case once UTF-8 values are supported.
     [Theory(DisableDiscoveryEnumeration = true)]
     [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
     public async Task Aggregate_ToListReducerWithNonUtf8Value_Throws(BaseClient client)

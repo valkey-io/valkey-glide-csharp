@@ -635,6 +635,7 @@ public class FtCommandTests
         Assert.Equal("nested", array[3][1].GetString());
     }
 
+    // TODO #704: Remove test for special case once UTF-8 values are supported.
     [Fact]
     public void FtAggregate_ArrayValuedReducerWithNonUtf8Value_Throws()
     {
