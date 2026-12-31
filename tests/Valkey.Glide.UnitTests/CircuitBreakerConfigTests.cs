@@ -1,5 +1,7 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
+using static Valkey.Glide.TestUtils.Data;
+
 namespace Valkey.Glide.UnitTests;
 
 /// <summary>
@@ -7,11 +9,6 @@ namespace Valkey.Glide.UnitTests;
 /// </summary>
 public class CircuitBreakerConfigTests
 {
-    #region Constants
-
-    private static readonly TimeSpan TooLarge = TimeSpan.FromMilliseconds((double)uint.MaxValue + 1);
-
-    #endregion
     #region Default Values
 
     [Fact]
@@ -57,7 +54,7 @@ public class CircuitBreakerConfigTests
     public void WithWindowSize_ExceedsMax_Throws()
     {
         var config = new CircuitBreakerConfig();
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => config.WithWindowSize(TooLarge));
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => config.WithWindowSize(GreaterThanMaxUintMs));
     }
 
     #endregion
@@ -144,7 +141,7 @@ public class CircuitBreakerConfigTests
     public void WithOpenTimeout_ExceedsMax_Throws()
     {
         var config = new CircuitBreakerConfig();
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => config.WithOpenTimeout(TooLarge));
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => config.WithOpenTimeout(GreaterThanMaxUintMs));
     }
 
     #endregion

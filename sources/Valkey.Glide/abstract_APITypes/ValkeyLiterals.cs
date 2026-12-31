@@ -267,7 +267,6 @@ internal static class ValkeyLiterals
         NOOFFSETS = "NOOFFSETS",
         NOSTEM = "NOSTEM",
         NOSTOPWORDS = "NOSTOPWORDS",
-        NOSUFFIXTRIE = "NOSUFFIXTRIE",
         NUMERIC = "NUMERIC",
         ON = "ON",
         PARAMS = "PARAMS",

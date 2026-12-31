@@ -6,6 +6,7 @@ using System.Net;
 using Valkey.Glide.Commands.Options;
 using Valkey.Glide.TestUtils;
 
+using static Valkey.Glide.Errors;
 using static Valkey.Glide.TestUtils.Builders;
 
 namespace Valkey.Glide.IntegrationTests;
@@ -324,6 +325,42 @@ public class ConnectionManagementCommandTests(ServerFixture fixture) : IClassFix
         // Verify tracking is disabled after reset.
         var infoAfter = await client.ClientTrackingInfoAsync();
         Assert.Contains("off", infoAfter.Flags);
+    }
+
+    #endregion
+    #region SelectAsync
+
+    [Theory]
+    [MemberData(nameof(Data.ClusterMode), MemberType = typeof(Data))]
+    public async Task SelectAsync_ChangesDatabase(bool clusterMode)
+    {
+        if (clusterMode)
+        {
+            Version.SkipIfLessThan(Version.Valkey9_0);
+        }
+
+        await using var client = await fixture.GetServer(clusterMode).CreateClientAsync();
+
+        var key = Data.BuildKey();
+        await client.SetAsync(key, "db0");
+
+        await client.SelectAsync(1);
+        Assert.Equal(ValkeyValue.Null, await client.GetAsync(key));
+
+        await client.SelectAsync(0);
+        Assert.Equal("db0", await client.GetAsync(key));
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task SelectAsync_InvalidDatabase_Throws(IBaseClient client)
+    {
+        if (client is IGlideClusterClient)
+        {
+            Version.SkipIfLessThan(Version.Valkey9_0);
+        }
+
+        _ = await Assert.ThrowsAsync<RequestException>(() => client.SelectAsync(-1));
     }
 
     #endregion

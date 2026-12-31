@@ -1,6 +1,5 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
-using Valkey.Glide.Commands;
 using Valkey.Glide.Commands.Options;
 using Valkey.Glide.Internals;
 
@@ -21,14 +20,6 @@ public partial class GlideClient
     /// <inheritdoc cref="IGlideClient.ScanAsync(ScanOptions?)"/>
     public IAsyncEnumerable<ValkeyKey> ScanAsync(ScanOptions? options = null)
         => ScanKeysAsync("0", options);
-
-    /// <inheritdoc cref="ITransactionCommands.UnwatchAsync()"/>
-    public async Task UnwatchAsync()
-        => _ = await Command(Request.Unwatch());
-
-    /// <inheritdoc cref="ITransactionBaseCommands.WatchAsync(IEnumerable{ValkeyKey})"/>
-    public async Task WatchAsync(IEnumerable<ValkeyKey> keys)
-        => _ = await Command(Request.Watch(keys));
 
     #endregion
     #region Internal Methods

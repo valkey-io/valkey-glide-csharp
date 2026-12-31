@@ -1,6 +1,7 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
 using static Valkey.Glide.Internals.FFI;
+using static Valkey.Glide.TestUtils.Data;
 
 namespace Valkey.Glide.UnitTests;
 
@@ -40,6 +41,17 @@ public class PubSubCommandTests
 
     #endregion
     #region SubscribeCommands
+
+    [Fact]
+    public void BlockingSubscribeCommands_TimeoutLessThanOneMs_RoundsUp()
+    {
+        CmdAssert.Equal(RequestType.SubscribeBlocking, [Channel1, "1"], Request.SubscribeBlocking([Channel1], LessThanOneMs));
+        CmdAssert.Equal(RequestType.PSubscribeBlocking, [Pattern1, "1"], Request.PSubscribeBlocking([Pattern1], LessThanOneMs));
+        CmdAssert.Equal(RequestType.SSubscribeBlocking, [Channel1, "1"], Request.SSubscribeBlocking([Channel1], LessThanOneMs));
+        CmdAssert.Equal(RequestType.UnsubscribeBlocking, [Channel1, "1"], Request.UnsubscribeBlocking([Channel1], LessThanOneMs));
+        CmdAssert.Equal(RequestType.PUnsubscribeBlocking, [Pattern1, "1"], Request.PUnsubscribeBlocking([Pattern1], LessThanOneMs));
+        CmdAssert.Equal(RequestType.SUnsubscribeBlocking, [Channel1, "1"], Request.SUnsubscribeBlocking([Channel1], LessThanOneMs));
+    }
 
     [Fact]
     public void Subscribe_BuildsCorrectCommand()

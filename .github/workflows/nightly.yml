@@ -13,4 +13,3 @@ jobs:
         uses: ./.github/workflows/test.yml
         with:
             profile: full
-        secrets: inherit

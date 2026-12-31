@@ -125,7 +125,12 @@ public static partial class Ft
         /// <summary>
         /// Module timeout override, or <see langword="null"/> for server default (<c>TIMEOUT</c>).
         /// </summary>
-        public TimeSpan? Timeout { get; init; }
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is negative.</exception>
+        public TimeSpan? Timeout
+        {
+            get => TimeoutMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
+            init => TimeoutMs = value.HasValue ? TimeUtils.ToULongMs(value.Value, nameof(Timeout)) : null;
+        }
 
         /// <summary>
         /// Whether to disable stemming on query terms (<c>VERBATIM</c>).
@@ -142,6 +147,14 @@ public static partial class Ft
         /// The score is populated in <see cref="SearchDocument.Score"/>.
         /// </summary>
         public bool WithScores { get; init; }
+
+        #endregion
+        #region Internal Properties
+
+        /// <summary>
+        /// The timeout in milliseconds.
+        /// </summary>
+        internal ulong? TimeoutMs { get; private init; }
 
         #endregion
     }

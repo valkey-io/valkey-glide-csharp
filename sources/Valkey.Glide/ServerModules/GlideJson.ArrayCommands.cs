@@ -200,6 +200,7 @@ public static partial class GlideJson
         return ToValkeyValue(result);
     }
 
+    // TODO #756: Return ValkeyValue[] and use ValkeyValue.Null when nothing is popped.
     /// <summary>
     /// Pops an element from the array at the specified path and index in the JSON document stored at the key.
     /// </summary>
@@ -279,6 +280,7 @@ public static partial class GlideJson
         return [.. args];
     }
 
+    // TODO #756: Remove once ArrPopAsync returns ValkeyValue[].
     private static ValkeyValue?[]? ConvertToNullableValkeyValueArray(object? result)
     {
         if (result is null)

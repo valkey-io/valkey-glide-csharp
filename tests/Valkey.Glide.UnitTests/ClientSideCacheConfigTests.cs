@@ -1,5 +1,7 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
+using static Valkey.Glide.TestUtils.Data;
+
 namespace Valkey.Glide.UnitTests;
 
 public class ClientSideCacheConfigTests
@@ -18,6 +20,10 @@ public class ClientSideCacheConfigTests
         var config = BuildConfig(entryTtl: TimeSpan.Zero);
         Assert.Equal(TimeSpan.Zero, config.EntryTtl);
     }
+
+    [Fact]
+    public void ClientSideCacheConfig_EntryTtlLessThanOneMs_RoundsUp()
+        => Assert.Equal(OneMs, BuildConfig(entryTtl: LessThanOneMs).EntryTtl);
 
     [Fact]
     public void ClientSideCacheConfig_FluentBuilderChaining()

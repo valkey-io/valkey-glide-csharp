@@ -145,7 +145,7 @@ internal partial class Database
     public async Task KeyRestoreAsync(ValkeyKey key, byte[] value, TimeSpan? expiry = null, CommandFlags flags = CommandFlags.None)
     {
         GuardClauses.ThrowIfCommandFlags(flags);
-        await RestoreAsync(key, value, expiry.HasValue ? new RestoreOptions { Ttl = expiry } : null);
+        await RestoreAsync(key, value, expiry.HasValue && expiry.Value != TimeSpan.MaxValue ? new RestoreOptions { Ttl = expiry } : null);
     }
 
     /// <inheritdoc cref="IDatabaseAsync.KeyRestoreAsync(ValkeyKey, byte[], DateTime?, CommandFlags)"/>

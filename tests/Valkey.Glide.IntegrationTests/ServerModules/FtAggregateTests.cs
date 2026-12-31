@@ -1,6 +1,7 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
 using Valkey.Glide.ServerModules;
+using Valkey.Glide.TestUtils;
 
 namespace Valkey.Glide.IntegrationTests.ServerModules;
 
@@ -346,6 +347,33 @@ public class FtAggregateTests(TestConfiguration config)
         var pricesJson = rows[0][(ValkeyValue)"prices"].ToString();
         var prices = System.Text.Json.JsonSerializer.Deserialize<string[]>(pricesJson!)!;
         Assert.Equal(new HashSet<string> { "10", "30" }, [.. prices]);
+    }
+
+    [Theory(DisableDiscoveryEnumeration = true)]
+    [MemberData(nameof(TestConfiguration.TestClients), MemberType = typeof(TestConfiguration))]
+    public async Task AggregateAsync_ToListReducerWithCursor_ReturnsArray(BaseClient client)
+    {
+        await ModuleUtils.SkipIfSearchModuleNotAvailableAsync(client);
+        (string index, _, _) = await FtUtils.CreateSearchIndexAsync(client);
+
+        var page = await Ft.AggregateAsync(
+            client,
+            index,
+            "@category:{electronics}",
+            new Ft.AggregateOptions
+            {
+                Clauses =
+                [
+                    new Ft.AggregateGroupBy
+                    {
+                        Fields = ["@category"],
+                        Reducers = [Ft.AggregateReducer.ToList("@price").As("prices")],
+                    },
+                ],
+            },
+            new Ft.CursorOptions());
+
+        Assert.Equal(new HashSet<string> { "10", "25" }, Assert.Single(page.Rows)["prices"]);
     }
 
     [Theory(DisableDiscoveryEnumeration = true)]

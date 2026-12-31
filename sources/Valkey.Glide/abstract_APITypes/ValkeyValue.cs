@@ -601,14 +601,7 @@ public readonly struct ValkeyValue : IEquatable<ValkeyValue>, IComparable<Valkey
                     return "OK"; // frequent special-case
                 }
 
-                try
-                {
-                    return Format.GetString(span);
-                }
-                catch
-                {
-                    return ToHex(span);
-                }
+                return Encoding.UTF8.GetString(span);
             default:
                 throw new InvalidOperationException();
         }
@@ -723,6 +716,7 @@ public readonly struct ValkeyValue : IEquatable<ValkeyValue>, IComparable<Valkey
             {
                 StorageType.UInt64 or StorageType.Int64 or StorageType.Double => false,
                 // otherwise, compare as strings
+                // TODO #780: Compare UTF-8 bytes instead of decoded text.
                 StorageType.Null or StorageType.Raw or StorageType.String or _ => (string?)x == (string?)y,
             },
         };
@@ -1130,79 +1124,6 @@ public readonly struct ValkeyValue : IEquatable<ValkeyValue>, IComparable<Valkey
     #endregion
     #region Internal Methods
 
-    internal static unsafe bool Equals(byte[]? x, byte[]? y)
-    {
-        if (x == y)
-        {
-            return true; // ref equals
-        }
-
-        if (x == null || y == null)
-        {
-            return false;
-        }
-
-        int len = x.Length;
-        if (len != y.Length)
-        {
-            return false;
-        }
-
-        int octets = len / 8, spare = len % 8;
-        fixed (byte* x8 = x, y8 = y)
-        {
-            long* x64 = (long*)x8, y64 = (long*)y8;
-            for (int i = 0; i < octets; i++)
-            {
-                if (x64[i] != y64[i])
-                {
-                    return false;
-                }
-            }
-
-            int offset = len - spare;
-            while (spare-- != 0)
-            {
-                if (x8[offset] != y8[offset++])
-                {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
-    internal static int GetHashCode(ReadOnlySpan<byte> span)
-    {
-        unchecked
-        {
-            int len = span.Length;
-            if (len == 0)
-            {
-                return 0;
-            }
-
-            int acc = 728271210;
-
-            var span64 = MemoryMarshal.Cast<byte, long>(span);
-            for (int i = 0; i < span64.Length; i++)
-            {
-                var val = span64[i];
-                int valHash = ((int)val) ^ ((int)(val >> 32));
-                acc = ((acc << 5) + acc) ^ valHash;
-            }
-
-            int spare = len % 8, offset = len - spare;
-            while (spare-- != 0)
-            {
-                acc = ((acc << 5) + acc) ^ span[offset++];
-            }
-
-            return acc;
-        }
-    }
-
     internal static ValkeyValue TryParse(object? obj, out bool valid)
     {
         valid = true;
@@ -1322,6 +1243,7 @@ public readonly struct ValkeyValue : IEquatable<ValkeyValue>, IComparable<Valkey
             StorageType.Null => -1,
             StorageType.Double => x.OverlappedValueDouble.GetHashCode(),
             StorageType.Int64 or StorageType.UInt64 => x._overlappedBits64.GetHashCode(),
+            // TODO #780: Hash UTF-8 bytes instead of decoded text.
             StorageType.Raw => ((string)x!).GetHashCode(), // to match equality
             StorageType.String or _ => x._objectOrSentinel!.GetHashCode(),
         };
@@ -1409,6 +1331,7 @@ public readonly struct ValkeyValue : IEquatable<ValkeyValue>, IComparable<Valkey
         }
 
         // otherwise, compare as strings
+        // TODO #780: Compare UTF-8 bytes instead of decoded text.
         return string.CompareOrdinal((string?)x, (string?)y);
     }
 
@@ -1422,36 +1345,6 @@ public readonly struct ValkeyValue : IEquatable<ValkeyValue>, IComparable<Valkey
         }
 
         return Format.TryParseDouble(blob, out value);
-    }
-
-    private static string ToHex(ReadOnlySpan<byte> src)
-    {
-        const string hexValues = "0123456789ABCDEF";
-
-        if (src.IsEmpty)
-        {
-            return "";
-        }
-
-        var s = new string((char)0, (src.Length * 3) - 1);
-        var dst = MemoryMarshal.AsMemory(s.AsMemory()).Span;
-
-        int i = 0;
-        int j = 0;
-
-        byte b = src[i++];
-        dst[j++] = hexValues[b >> 4];
-        dst[j++] = hexValues[b & 0xF];
-
-        while (i < src.Length)
-        {
-            b = src[i++];
-            dst[j++] = '-';
-            dst[j++] = hexValues[b >> 4];
-            dst[j++] = hexValues[b & 0xF];
-        }
-
-        return s;
     }
 
     private static bool ReflectionTryGetBuffer(MemoryStream ms, out ArraySegment<byte> buffer)
