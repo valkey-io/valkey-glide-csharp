@@ -636,6 +636,20 @@ public class FtCommandTests
     }
 
     [Fact]
+    public void FtAggregate_ArrayValuedReducerWithNonUtf8Value_Throws()
+    {
+        object[] rows =
+        [
+            new Dictionary<GlideString, object>
+            {
+                [(GlideString)"colors"] = new object[] { (GlideString)"red", new object[] { new GlideString([0xFF]) } },
+            },
+        ];
+
+        _ = Assert.Throws<Errors.RequestException>(() => Request.FtAggregate("idx", "*").Converter(rows));
+    }
+
+    [Fact]
     public void FtAggregate_ScalarReplyTypes_AreConvertedToValkeyValues()
     {
         object[] rows =

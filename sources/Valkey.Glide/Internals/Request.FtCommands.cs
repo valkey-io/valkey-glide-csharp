@@ -628,6 +628,12 @@ internal static partial class Request
     }
 
     // TODO #704: Remove in the next major release, once FT.AGGREGATE array values are returned as arrays.
+    /// <summary>
+    /// Writes an FT.AGGREGATE array value as JSON.
+    /// </summary>
+    /// <param name="writer">The JSON writer.</param>
+    /// <param name="value">The value to write.</param>
+    /// <exception cref="RequestException">Thrown if a value is not valid UTF-8.</exception>
     private static void WriteJsonValue(Utf8JsonWriter writer, object? value)
     {
         switch (value)
@@ -654,6 +660,11 @@ internal static partial class Request
                 writer.WriteBooleanValue(b);
                 break;
             case GlideString gs:
+                if (!gs.CanConvertToString())
+                {
+                    throw new RequestException("FT.AGGREGATE array value is not valid UTF-8.");
+                }
+
                 writer.WriteStringValue(gs.ToString());
                 break;
             default:
