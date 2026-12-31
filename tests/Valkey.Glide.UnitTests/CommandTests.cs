@@ -914,7 +914,7 @@ public class CommandTests
     public void ValidateHashCommandConverters()
     {
         // Test for HashGetAsync with multiple fields
-        List<object?> testList =
+        List<object> testList =
         [
             new GlideString("value1"),
             new GlideString("value2"),
@@ -947,7 +947,7 @@ public class CommandTests
             // Test HashGetAsync with multiple fields
             () =>
             {
-                var result = Request.HashGet("key", ["field1", "field2", "field3"]).Converter((object[])testList.ToArray()!);
+                var result = Request.HashGet("key", ["field1", "field2", "field3"]).Converter([.. testList]);
                 Assert.Equal(3, result.Length);
                 Assert.Equal("value1", result[0]);
                 Assert.Equal("value2", result[1]);

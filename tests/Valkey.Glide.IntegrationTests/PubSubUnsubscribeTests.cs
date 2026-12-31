@@ -179,7 +179,7 @@ public class PubSubUnsubscribeTests
         if (IsShardedSupported(isCluster))
         {
             var shardedChannelMessages = Enumerable.Range(0, messagesPerChannelMode).Select(_ => BuildMessage(PubSubChannelMode.Sharded)).ToArray();
-            messages.AddRange(shardedChannelMessages!);
+            messages.AddRange(shardedChannelMessages);
         }
 
         // Build subscriber and verify it's active.

@@ -1106,6 +1106,7 @@ dotnet_diagnostic.IDE0130.severity = none
 [tests/**.cs]
 
 # Disable documentation rules for tests
+dotnet_diagnostic.CS1591.severity = none
 dotnet_diagnostic.RCS1140.severity = none
 dotnet_diagnostic.RCS1141.severity = none
 dotnet_diagnostic.RCS1142.severity = none

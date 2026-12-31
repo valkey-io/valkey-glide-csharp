@@ -527,7 +527,7 @@ public class FtAggregateTests(TestConfiguration config)
             new Ft.CursorOptions { Count = 2 });
         foreach (var row in page.Rows)
         {
-            _ = seenKeys.Add(row[(ValkeyValue)"__key"].ToString()!);
+            _ = seenKeys.Add(row["__key"].ToString());
         }
 
         while (!page.Cursor.IsFinished)
@@ -535,7 +535,7 @@ public class FtAggregateTests(TestConfiguration config)
             page = await Ft.CursorReadAsync(client, page.Cursor);
             foreach (var row in page.Rows)
             {
-                _ = seenKeys.Add(row[(ValkeyValue)"__key"].ToString()!);
+                _ = seenKeys.Add(row["__key"].ToString());
             }
         }
 

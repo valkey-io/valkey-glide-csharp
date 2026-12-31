@@ -138,17 +138,14 @@ jobs:
                   dotnet nuget add source "$GITHUB_WORKSPACE/nuget.local"
                   dotnet nuget config paths
 
-            - name: Patch project references to NuGet package
+            # Switches the test projects from the Valkey.Glide project to the NuGet package.
+            # See tests/Directory.Build.props
+            - name: Test against NuGet package
               if: ${{ inputs.package-version != '' }}
               shell: bash
               env:
                   PACKAGE_VERSION: ${{ inputs.package-version }}
-              run: |
-                  dotnet remove tests/Valkey.Glide.TestUtils reference sources/Valkey.Glide/Valkey.Glide.csproj
-                  dotnet remove tests/Valkey.Glide.IntegrationTests reference sources/Valkey.Glide/Valkey.Glide.csproj
-                  dotnet add tests/Valkey.Glide.TestUtils package Valkey.Glide --version "$PACKAGE_VERSION"
-                  dotnet add tests/Valkey.Glide.IntegrationTests package Valkey.Glide --version "$PACKAGE_VERSION"
-                  git diff
+              run: echo "ValkeyGlidePackageVersion=$PACKAGE_VERSION" >> "$GITHUB_ENV"
 
             - name: Install shared software dependencies
               uses: ./.github/actions/install-shared-dependencies
