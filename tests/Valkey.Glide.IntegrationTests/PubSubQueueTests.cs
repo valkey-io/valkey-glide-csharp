@@ -2,6 +2,8 @@
 
 using Valkey.Glide.TestUtils;
 
+using static Valkey.Glide.ConnectionConfiguration;
+using static Valkey.Glide.Errors;
 using static Valkey.Glide.IntegrationTests.PubSubUtils;
 using static Valkey.Glide.TestUtils.Data;
 
@@ -62,5 +64,69 @@ public class PubSubQueueTests
             interval: RetryInterval);
 
         Assert.Equal(messageCount, queue.Count);
+    }
+
+    [Fact]
+    public static async Task Queue_IsAvailableWhileClientConnects()
+    {
+        // The native client delivers messages as soon as the subscription is confirmed, before the create call returns.
+        // The address resolver runs inside that same call, so the queue must already exist when it is invoked.
+        CapturingClient? client = null;
+        PubSubMessageQueue? queueWhileConnecting = null;
+
+        var config = TestConfiguration.DefaultClientConfig()
+            .WithAddressResolver((host, port) =>
+            {
+                queueWhileConnecting ??= client!.PubSubQueue;
+                return (host, port);
+            })
+            .WithPubSubSubscriptions(new StandalonePubSubSubscriptionConfig().WithChannel(BuildChannel()))
+            .Build();
+
+        await using var subscriber = await CapturingClient.CreateAsync(config, c => client = c);
+
+        Assert.NotNull(queueWhileConnecting);
+        Assert.Same(subscriber.PubSubQueue, queueWhileConnecting);
+    }
+
+    [Fact]
+    public static async Task Queue_IsDisposedWhenClientCreationFails()
+    {
+        CapturingClient? client = null;
+        PubSubMessageQueue? queueWhileConnecting = null;
+
+        // Nothing listens on port 42, so creation fails after the address resolver has run.
+        var config = new StandaloneClientConfigurationBuilder()
+            .WithAddress(null, 42)
+            .WithAddressResolver((host, port) =>
+            {
+                queueWhileConnecting ??= client!.PubSubQueue;
+                return (host, port);
+            })
+            .WithPubSubSubscriptions(new StandalonePubSubSubscriptionConfig().WithChannel(BuildChannel()))
+            .Build();
+
+        _ = await Assert.ThrowsAsync<ConnectionException>(() => CapturingClient.CreateAsync(config, c => client = c));
+
+        Assert.NotNull(queueWhileConnecting);
+        _ = Assert.Throws<ObjectDisposedException>(() => queueWhileConnecting.TryGetMessage(out _));
+    }
+
+    /// <summary>
+    /// A standalone client that is handed to the test as soon as it is constructed, before it connects.
+    /// </summary>
+    private sealed class CapturingClient : GlideClient
+    {
+        public static Task<CapturingClient> CreateAsync(StandaloneClientConfiguration config, Action<CapturingClient> onConstructed)
+        {
+            CapturingClient Construct()
+            {
+                CapturingClient client = new();
+                onConstructed(client);
+                return client;
+            }
+
+            return CreateClient(config, Construct);
+        }
     }
 }
