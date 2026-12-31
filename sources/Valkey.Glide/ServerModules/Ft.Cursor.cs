@@ -106,6 +106,7 @@ public static partial class Ft
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public sealed class CursorOptions
     {
+        /// <inheritdoc cref="MaxIdle" path="/summary"/>
         private readonly ulong? _maxIdleMs;
 
         /// <summary>
@@ -149,6 +150,11 @@ public static partial class Ft
     /// <seealso href="https://valkey.io/commands/ft.cursor/">Valkey commands – FT.CURSOR</seealso>
     public abstract class Cursor
     {
+        /// <summary>
+        /// The cursor ID the server returns once the cursor has no further pages.
+        /// </summary>
+        private const long FinishedId = 0;
+
         private protected Cursor(ValkeyKey index, long id)
         {
             Index = index;
@@ -159,10 +165,16 @@ public static partial class Ft
         /// Whether the cursor is exhausted and has no further pages.
         /// A finished cursor cannot be read or deleted.
         /// </summary>
-        public bool IsFinished => Id == 0;
+        public bool IsFinished => Id == FinishedId;
 
+        /// <summary>
+        /// The index the cursor was opened on.
+        /// </summary>
         internal ValkeyKey Index { get; }
 
+        /// <summary>
+        /// The server's cursor ID.
+        /// </summary>
         internal long Id { get; }
     }
 
@@ -172,9 +184,7 @@ public static partial class Ft
     /// </summary>
     public sealed class AggregateCursor : Cursor
     {
-        internal AggregateCursor(ValkeyKey index, long id) : base(index, id)
-        {
-        }
+        internal AggregateCursor(ValkeyKey index, long id) : base(index, id) { }
     }
 
     /// <summary>

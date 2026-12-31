@@ -5,6 +5,8 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
+using Valkey.Glide.Internals;
+
 namespace Valkey.Glide;
 
 /// <summary>
@@ -56,6 +58,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
         }
     }
 
+    // TODO #782: Store a single value instead of separate prefix and value parts.
     internal byte[]? KeyPrefix { get; }
     internal object? KeyValue { get; }
 
@@ -269,6 +272,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
     /// <inheritdoc/>
     public override int GetHashCode()
     {
+        // TODO #782: Hash the single stored value directly, without copying.
         // note that we need need eaulity-like behavior, regardless of whether the
         // parts look like bytes or strings, and with/without prefix
 
@@ -280,21 +284,16 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
 
         if (TryGetSimpleBuffer(out var buffer))
         {
-            return ValkeyValue.GetHashCode(buffer);
+            return Bytes.GetHashCode(buffer);
         }
 
         var len = TotalLength();
-        if (len == 0)
-        {
-            return 0;
-        }
-
         if (len <= 256)
         {
             Span<byte> span = stackalloc byte[len];
             var written = CopyTo(span);
             Debug.Assert(written == len);
-            return ValkeyValue.GetHashCode(span);
+            return Bytes.GetHashCode(span);
         }
         else
         {
@@ -302,7 +301,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
             var span = new Span<byte>(arr, 0, len);
             var written = CopyTo(span);
             Debug.Assert(written == len);
-            var result = ValkeyValue.GetHashCode(span);
+            var result = Bytes.GetHashCode(span);
             ArrayPool<byte>.Shared.Return(arr);
             return result;
         }
@@ -407,8 +406,6 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
         return result;
     }
 
-    internal ValkeyKey AsPrefix() => new((byte[]?)this, null);
-
     internal ValkeyValue AsValkeyValue()
     {
         if (KeyPrefix == null && KeyValue is string keyString)
@@ -459,20 +456,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
             case string s:
                 if (s.Length != 0)
                 {
-#if NETCOREAPP
                     written += Encoding.UTF8.GetBytes(s, destination);
-#else
-                    unsafe
-                    {
-                        fixed (byte* bPtr = destination)
-                        {
-                            fixed (char* cPtr = s)
-                            {
-                                written += Encoding.UTF8.GetBytes(cPtr, s.Length, bPtr, destination.Length);
-                            }
-                        }
-                    }
-#endif
                 }
 
                 break;
@@ -501,7 +485,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
         }
 
         // if there's no prefix, we might be able to do a simple compare
-        if (ValkeyValue.Equals(KeyPrefix, other.KeyPrefix))
+        if (Bytes.Equal(KeyPrefix, other.KeyPrefix))
         {
             if (KeyValue == other.KeyValue)
             {
@@ -515,7 +499,7 @@ public readonly struct ValkeyKey : IEquatable<ValkeyKey>
 
             if (KeyValue is byte[] keyBytes1 && other.KeyValue is byte[] keyBytes2)
             {
-                return ValkeyValue.Equals(keyBytes1, keyBytes2);
+                return Bytes.Equal(keyBytes1, keyBytes2);
             }
         }
 
