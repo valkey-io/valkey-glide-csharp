@@ -8,69 +8,9 @@ namespace Valkey.Glide.ServerModules;
 
 public static partial class Ft
 {
-    #region Nested Enums
-
-    /// <summary>
-    /// Reducer functions for an aggregate command.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
-    public enum ReducerFunction
-    {
-        /// <summary>
-        /// Counts the number of records in each group (<c>COUNT</c>).
-        /// </summary>
-        Count,
-
-        /// <summary>
-        /// Counts the number of distinct values of an expression (<c>COUNT_DISTINCT</c>).
-        /// </summary>
-        CountDistinct,
-
-        /// <summary>
-        /// Sums the values of an expression (<c>SUM</c>).
-        /// </summary>
-        Sum,
-
-        /// <summary>
-        /// Returns the minimum value of an expression (<c>MIN</c>).
-        /// </summary>
-        Min,
-
-        /// <summary>
-        /// Returns the maximum value of an expression (<c>MAX</c>).
-        /// </summary>
-        Max,
-
-        /// <summary>
-        /// Returns the average value of an expression (<c>AVG</c>).
-        /// </summary>
-        Avg,
-
-        /// <summary>
-        /// Returns the standard deviation of the values of an expression (<c>STDDEV</c>).
-        /// </summary>
-        Stddev,
-
-        /// <summary>
-        /// Returns all values of an expression as a list (<c>TOLIST</c>).
-        /// </summary>
-        ToList,
-
-        /// <summary>
-        /// Returns the value of an expression from a single record, optionally the first when ordered by
-        /// another expression (<c>FIRST_VALUE</c>).
-        /// </summary>
-        FirstValue,
-
-        /// <summary>
-        /// Returns a random sample of the values of an expression (<c>RANDOM_SAMPLE</c>).
-        /// </summary>
-        RandomSample,
-    }
-
-    #endregion
     #region Nested Interfaces
 
+    // TODO #725: Replace with an abstract AggregateClause base class.
     /// <summary>
     /// Base interface for all aggregate command clauses.
     /// </summary>
@@ -222,26 +162,7 @@ public static partial class Ft
         => client.Command(Request.FtAggregateWithCursor(index, query, options, cursorOptions));
 
     #endregion
-    #region Private Methods
-
-    private static GlideString ToLiteral(ReducerFunction function)
-        => function switch
-        {
-            ReducerFunction.Count => ValkeyLiterals.COUNT,
-            ReducerFunction.CountDistinct => ValkeyLiterals.COUNT_DISTINCT,
-            ReducerFunction.Sum => ValkeyLiterals.SUM,
-            ReducerFunction.Min => ValkeyLiterals.MIN,
-            ReducerFunction.Max => ValkeyLiterals.MAX,
-            ReducerFunction.Avg => ValkeyLiterals.AVG,
-            ReducerFunction.Stddev => ValkeyLiterals.STDDEV,
-            ReducerFunction.ToList => ValkeyLiterals.TOLIST,
-            ReducerFunction.FirstValue => ValkeyLiterals.FIRST_VALUE,
-            ReducerFunction.RandomSample => ValkeyLiterals.RANDOM_SAMPLE,
-            _ => throw new ArgumentOutOfRangeException(nameof(function)),
-        };
-
-    #endregion
-    #region Nested Classes
+    #region Nested Types
 
     /// <summary>
     /// Limit results for an aggregate command (<c>LIMIT</c>).
@@ -256,11 +177,18 @@ public static partial class Ft
 
         /// <summary>
         /// Number of results to skip (<c>offset</c>).
+        /// By default, no results are skipped.
         /// </summary>
         public long Offset { get; init; } = 0;
 
+        // TODO #725: Remove this forwarder once clauses derive from an abstract AggregateClause.
         /// <inheritdoc cref="IAggregateClause.ToArgs"/>
-        GlideString[] IAggregateClause.ToArgs()
+        GlideString[] IAggregateClause.ToArgs() => ToArgs();
+
+        /// <summary>
+        /// Converts this clause to command arguments.
+        /// </summary>
+        internal GlideString[] ToArgs()
             => [ValkeyLiterals.LIMIT, Offset.ToGlideString(), Count.ToGlideString()];
     }
 
@@ -280,8 +208,14 @@ public static partial class Ft
         /// </summary>
         public IEnumerable<AggregateReducer> Reducers { get; init; } = [];
 
+        // TODO #725: Remove this forwarder once clauses derive from an abstract AggregateClause.
         /// <inheritdoc cref="IAggregateClause.ToArgs"/>
-        GlideString[] IAggregateClause.ToArgs()
+        GlideString[] IAggregateClause.ToArgs() => ToArgs();
+
+        /// <summary>
+        /// Converts this clause to command arguments.
+        /// </summary>
+        internal GlideString[] ToArgs()
         {
             List<GlideString> args = [ValkeyLiterals.GROUPBY];
 
@@ -306,6 +240,8 @@ public static partial class Ft
     /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
     public sealed class AggregateReducer
     {
+        #region Public Properties
+
         // TODO #685: Remove ReducerFunction and the public Function, Expressions and Name.
         // TODO #686: Add the COUNT_DISTINCTISH and QUANTILE reducers.
         /// <summary>
@@ -322,6 +258,9 @@ public static partial class Ft
         /// An optional output property name (<c>AS</c>).
         /// </summary>
         public ValkeyValue Name { get; init; }
+
+        #endregion
+        #region Public Methods
 
         /// <summary>
         /// Creates a reducer that counts the records in each group (<c>COUNT</c>).
@@ -451,12 +390,15 @@ public static partial class Ft
         public AggregateReducer As(ValkeyValue name)
             => new() { Function = Function, Expressions = Expressions, Name = name };
 
+        #endregion
+        #region Internal Methods
+
         /// <summary>
         /// Converts to command arguments.
         /// </summary>
         internal GlideString[] ToArgs()
         {
-            List<GlideString> args = [ValkeyLiterals.REDUCE, ToLiteral(Function)];
+            List<GlideString> args = [ValkeyLiterals.REDUCE, .. Function.ToArgs()];
 
             args.Add(Expressions.Count().ToGlideString());
             foreach (var expr in Expressions)
@@ -472,6 +414,8 @@ public static partial class Ft
 
             return [.. args];
         }
+
+        #endregion
     }
 
     /// <summary>
@@ -491,11 +435,17 @@ public static partial class Ft
         /// </summary>
         public long? Max { get; init; }
 
+        // TODO #725: Remove this forwarder once clauses derive from an abstract AggregateClause.
         /// <inheritdoc cref="IAggregateClause.ToArgs"/>
-        GlideString[] IAggregateClause.ToArgs()
+        GlideString[] IAggregateClause.ToArgs() => ToArgs();
+
+        /// <summary>
+        /// Converts this clause to command arguments.
+        /// </summary>
+        internal GlideString[] ToArgs()
         {
             GlideString[] expressionArgs = [.. Expressions.SelectMany(expression => expression.ToArgs())];
-            List<GlideString> args = [ValkeyLiterals.SORTBY, expressionArgs.Length.ToGlideString(), .. expressionArgs];
+            List<GlideString> args = [.. Request.ToKeywordCountArgs(ValkeyLiterals.SORTBY, expressionArgs)];
 
             if (Max.HasValue)
             {
@@ -520,6 +470,7 @@ public static partial class Ft
 
         /// <summary>
         /// The sort direction (<c>ASC</c>/<c>DESC</c>).
+        /// By default, sorts in the server's default order.
         /// </summary>
         public SortOrder Order { get; init; } = SortOrder.Default;
 
@@ -554,8 +505,14 @@ public static partial class Ft
         /// </summary>
         public required ValkeyValue Expression { get; init; } = expression;
 
+        // TODO #725: Remove this forwarder once clauses derive from an abstract AggregateClause.
         /// <inheritdoc cref="IAggregateClause.ToArgs"/>
-        GlideString[] IAggregateClause.ToArgs()
+        GlideString[] IAggregateClause.ToArgs() => ToArgs();
+
+        /// <summary>
+        /// Converts this clause to command arguments.
+        /// </summary>
+        internal GlideString[] ToArgs()
             => [ValkeyLiterals.FILTER, Expression];
     }
 
@@ -575,8 +532,14 @@ public static partial class Ft
         /// </summary>
         public required ValkeyValue Name { get; init; }
 
+        // TODO #725: Remove this forwarder once clauses derive from an abstract AggregateClause.
         /// <inheritdoc cref="IAggregateClause.ToArgs"/>
-        GlideString[] IAggregateClause.ToArgs()
+        GlideString[] IAggregateClause.ToArgs() => ToArgs();
+
+        /// <summary>
+        /// Converts this clause to command arguments.
+        /// </summary>
+        internal GlideString[] ToArgs()
             => [ValkeyLiterals.APPLY, Expression, ValkeyLiterals.AS, Name];
     }
 
@@ -601,7 +564,18 @@ public static partial class Ft
         public static readonly IEnumerable<ValkeyValue>? LoadAll = null;
 
         #endregion
+        #region Private Fields
+
+        /// <inheritdoc cref="Timeout" path="/summary"/>
+        private readonly ulong? _timeoutMs;
+
+        #endregion
         #region Public Properties
+
+        /// <summary>
+        /// Whether to expose the relevance score as a pipeline field named <c>__score</c> (<c>ADDSCORES</c>).
+        /// </summary>
+        public bool AddScores { get; init; }
 
         /// <summary>
         /// Requires proximity matching of text terms to be in order (<c>INORDER</c>).
@@ -612,6 +586,8 @@ public static partial class Ft
 
         /// <summary>
         /// Fields to load from the document hash.
+        /// Use <see cref="LoadAll"/> to load all fields or <see cref="LoadNone"/> to load none.
+        /// Defaults to <see cref="LoadNone"/>.
         /// Cannot be combined with <see cref="LoadFieldEntries"/>: setting both throws <see cref="ArgumentException"/>.
         /// </summary>
         public IEnumerable<ValkeyValue>? LoadFields { get; init; } = LoadNone;
@@ -619,8 +595,9 @@ public static partial class Ft
         // TODO #689: Remove LoadFieldEntries.
 
         /// <summary>
-        /// Fields to load from the document hash, optionally renamed via <see cref="LoadField.Alias"/>,
-        /// <see cref="Ft.LoadAll"/>, or <see cref="Ft.LoadNone"/> (the default).
+        /// Fields to load from the document hash.
+        /// Use <see cref="Ft.LoadAll"/> to load all fields or <see cref="Ft.LoadNone"/> to load none.
+        /// Defaults to <see cref="Ft.LoadNone"/>.
         /// Cannot be combined with <see cref="LoadFields"/>: setting both throws <see cref="ArgumentException"/>.
         /// </summary>
         public IEnumerable<LoadField>? LoadFieldEntries { get; init; } = Ft.LoadNone;
@@ -643,8 +620,8 @@ public static partial class Ft
         /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is negative.</exception>
         public TimeSpan? Timeout
         {
-            get => TimeoutMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
-            init => TimeoutMs = value.HasValue ? TimeUtils.ToULongMs(value.Value, nameof(Timeout)) : null;
+            get => _timeoutMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
+            init => _timeoutMs = value.HasValue ? TimeUtils.ToULongMs(value.Value, nameof(Timeout)) : null;
         }
 
         /// <summary>
@@ -652,23 +629,73 @@ public static partial class Ft
         /// </summary>
         public bool Verbatim { get; init; }
 
+        // TODO #725: Change to IEnumerable<AggregateClause>.
         /// <summary>
         /// The aggregate clauses to apply.
         /// </summary>
         public IEnumerable<IAggregateClause> Clauses { get; init; } = [];
 
-        /// <summary>
-        /// Whether to expose the relevance score as a pipeline field named <c>__score</c> (<c>ADDSCORES</c>).
-        /// </summary>
-        public bool AddScores { get; init; }
-
         #endregion
-        #region Internal Properties
+        #region Internal Methods
 
+        // TODO #689: Remove the ArgumentException in the next major release, along with LoadFieldEntries.
         /// <summary>
-        /// The timeout in milliseconds.
+        /// Converts these options to command arguments.
         /// </summary>
-        internal ulong? TimeoutMs { get; private init; }
+        /// <exception cref="ArgumentException">Thrown if both <see cref="LoadFields"/> and <see cref="LoadFieldEntries"/> are set.</exception>
+        internal GlideString[] ToArgs()
+        {
+            List<GlideString> args = [];
+
+            if (AddScores)
+            {
+                args.Add(ValkeyLiterals.ADDSCORES);
+            }
+
+            if (InOrder)
+            {
+                args.Add(ValkeyLiterals.INORDER);
+            }
+
+            // TODO #689: Encode only LoadFields in the next major release, once LoadFieldEntries is removed.
+            // Materialize so that each collection is only enumerated once.
+            var loadFieldEntries = LoadFieldEntries?.ToArray();
+            var loadFields = LoadFields?.ToArray();
+            var entriesSet = loadFieldEntries is not { Length: 0 };
+            var plainFieldsSet = loadFields is not { Length: 0 };
+
+            if (entriesSet && plainFieldsSet)
+            {
+                throw new ArgumentException($"{nameof(LoadFields)} and {nameof(LoadFieldEntries)} cannot both be set.");
+            }
+
+            args.AddRange(plainFieldsSet
+                ? LoadField.ToArgs(loadFields?.Select(f => new LoadField(f)))
+                : LoadField.ToArgs(loadFieldEntries));
+
+            args.AddRange(Request.ToParams(Params));
+
+            if (Slop.HasValue)
+            {
+                args.Add(ValkeyLiterals.SLOP);
+                args.Add(Slop.Value.ToGlideString());
+            }
+
+            if (_timeoutMs.HasValue)
+            {
+                args.Add(ValkeyLiterals.TIMEOUT);
+                args.Add(_timeoutMs.Value.ToGlideString());
+            }
+
+            if (Verbatim)
+            {
+                args.Add(ValkeyLiterals.VERBATIM);
+            }
+
+            args.AddRange(Clauses.SelectMany(clause => clause.ToArgs()));
+
+            return [.. args];
+        }
 
         #endregion
     }
