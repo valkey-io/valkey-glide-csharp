@@ -35,7 +35,7 @@
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!--Disable AD0001: see https://github.com/xunit/xunit/issues/3474-->
-    <NoWarn>$(NoWarn);CS1591;CS1573;CS1587;AD0001</NoWarn>
+    <NoWarn>$(NoWarn);CS1591;AD0001</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -69,7 +69,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Meziantou.Analyzer" Version="3.0.355">
+    <PackageReference Include="Meziantou.Analyzer" Version="3.0.359">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>

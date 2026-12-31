@@ -126,13 +126,7 @@ internal partial class FFI
 
         try
         {
-            unsafe
-            {
-                fixed (byte* scriptPtr = scriptBytes)
-                {
-                    hashBufferPtr = StoreScriptFfi((IntPtr)scriptPtr, (UIntPtr)scriptBytes.Length);
-                }
-            }
+            hashBufferPtr = StoreScriptFfi(scriptBytes, (UIntPtr)scriptBytes.Length);
 
             if (hashBufferPtr == IntPtr.Zero)
             {
@@ -178,18 +172,11 @@ internal partial class FFI
 
         try
         {
-            unsafe
-            {
-                fixed (byte* hashPtr = hashBytes)
-                {
-                    errorBuffer = DropScriptFfi((IntPtr)hashPtr, (UIntPtr)hashBytes.Length);
-                }
-            }
+            errorBuffer = DropScriptFfi(hashBytes, (UIntPtr)hashBytes.Length);
 
             if (errorBuffer != IntPtr.Zero)
             {
-                var errorMsg = Marshal.PtrToStringUTF8(errorBuffer);
-                throw new InvalidOperationException($"Failed to drop script: {errorMsg}");
+                throw new InvalidOperationException($"Failed to drop script: {Marshal.PtrToStringUTF8(errorBuffer)}");
             }
         }
         finally

@@ -143,7 +143,7 @@ tasks:
         desc: "Run Rust linting"
         dir: rust
         cmds:
-            - cargo fmt --all -- --check
+            - cargo fmt -- --check
             - cargo clippy --all-features --all-targets -- -D warnings
             - cargo deny check
             - RUSTDOCFLAGS=-Dwarnings cargo doc --no-deps --document-private-items
@@ -181,7 +181,7 @@ tasks:
     format:rust:
         desc: "Run Rust formatting"
         dir: rust
-        cmd: cargo fmt --all
+        cmd: cargo fmt
 
     format:yaml:
         desc: "Run YAML formatting"

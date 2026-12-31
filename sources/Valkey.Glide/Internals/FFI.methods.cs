@@ -77,11 +77,11 @@ internal partial class FFI
 
     [LibraryImport("libglide_rs", EntryPoint = "store_script")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial IntPtr StoreScriptFfi(IntPtr scriptPtr, UIntPtr scriptLen);
+    public static partial IntPtr StoreScriptFfi(ReadOnlySpan<byte> script, UIntPtr scriptLen);
 
     [LibraryImport("libglide_rs", EntryPoint = "drop_script")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial IntPtr DropScriptFfi(IntPtr hashPtr, UIntPtr hashLen);
+    public static partial IntPtr DropScriptFfi(ReadOnlySpan<byte> hash, UIntPtr hashLen);
 
     [LibraryImport("libglide_rs", EntryPoint = "free_script_hash_buffer")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
