@@ -118,7 +118,7 @@ internal static class ModuleUtils
         return unmet.Count == 0
             ? null
             : "Search 1.3 features need search module 1.3.0 or later and search.emulate-release 1.3.0 or later on every server "
-                + $"(see Module Tests in DEVELOPER.md). Unmet: {string.Join("; ", unmet)}";
+                + $"(see Module Tests in docs/developer.md). Unmet: {string.Join("; ", unmet)}";
     }
 
     private static async Task<Dictionary<string, object?>> CustomCommandOnEachServerAsync(BaseClient client, GlideString[] args)

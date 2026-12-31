@@ -52,96 +52,25 @@ Guidelines for using regions:
 
 Some common patterns:
 
-- **Public types** (e.g. `CircuitBreakerConfig.cs`): Match regions to the kind and access level groups in [Members](#members) (e.g. `Public Methods`).
-- **Command partials** (e.g. `BaseClient.*.cs`): one region per command or related commands (e.g. `SubscribeCommands`).
-- **Builders and converters** (e.g. `Request.*.cs`): one region per purpose (e.g. `Command Builders`, `Argument Builders`, `Response Converters`).
-- **Tests** (e.g. `HashCommandTests.cs`): regions for the parts of a test class (e.g. `Constants`, `Test Data`, `Tests`, `Helpers`), or separate regions for each command or feature under test (e.g. `HashSetAsync`).
+- **Instance types**: regions correspond to the kind and access level groups in [Members](#members).
+  For example, `Private Constants` and `Public Properties` in [`CircuitBreakerConfig`](../sources/Valkey.Glide/CircuitBreakerConfig.cs).
+- **Static types**: regions group related methods with a similar purpose.
+  For example, `Command Builders`, `Argument Builders` and `Response Converters` in [`Request.FtCommands`](../sources/Valkey.Glide/Internals/Request.FtCommands.cs).
+- **Tests**: regions separate the test methods from the code that supports them.
+  For example, `Constants`, `Test Data`, `Tests` and `Helpers` in [`DnsTests`](../tests/Valkey.Glide.IntegrationTests/DnsTests.cs).
 
-## Example
+## Server Modules
 
-The following class applies the guidelines from each section:
+Each [server module](https://valkey.io/topics/modules-intro/) is implemented as a static class
+named after its command prefix in `ServerModules/`, so that calls mirror the command syntax.
+Use partials to split the class into one file per command or group of related commands.
 
-- [Lists](#lists): `Commands` uses logical groups and order, and `ReadOnlyCommands` uses alphabetical order.
-- [Members](#members): members are ordered by kind (fields, constructors, properties, methods),
-  then by access level, then by modifier (constants before other fields, and static before instance members).
-  Public methods follow lifecycle order, and overloads are ordered from fewest to most parameters.
-- [Regions](#regions): regions match the kind and access level groups.
+For example, for Valkey Search (`FT`) commands:
 
-```csharp
-public sealed class Subscriber : IDisposable
-{
-    #region Constants
-
-    public const int DefaultTimeoutMs = 1000;
-
-    private const string ChannelPrefix = "glide:";
-
-    #endregion
-    #region Private Fields
-
-    // Logical groups in lifecycle order (subscribe, unsubscribe),
-    // with items in reference order (channel, pattern, shard).
-    private static readonly string[] Commands =
-    [
-        // Subscribe
-        "SUBSCRIBE",
-        "PSUBSCRIBE",
-        "SSUBSCRIBE",
-
-        // Unsubscribe
-        "UNSUBSCRIBE",
-        "PUNSUBSCRIBE",
-        "SUNSUBSCRIBE",
-    ];
-
-    // Alphabetical order, where there is no other logical order.
-    private static readonly string[] ReadOnlyCommands =
-    [
-        "GET",
-        "HGET",
-        "HGETALL",
-        "LRANGE",
-        "STRLEN",
-    ];
-
-    private readonly BaseClient client;
-    private readonly HashSet<string> channels = [];
-
-    #endregion
-    #region Constructors
-
-    public Subscriber(BaseClient client) { ... }
-
-    #endregion
-    #region Public Properties
-
-    public int ChannelCount => channels.Count;
-
-    #endregion
-    #region Public Methods
-
-    public static Subscriber Create(BaseClient client) { ... }
-
-    public Task SubscribeAsync(string channel) { ... }
-
-    public Task SubscribeAsync(string channel, TimeSpan timeout) { ... }
-
-    public Task UnsubscribeAsync(string channel) { ... }
-
-    public void Dispose() { ... }
-
-    #endregion
-    #region Internal Methods
-
-    internal bool IsSubscribed(string channel) { ... }
-
-    #endregion
-    #region Private Methods
-
-    private static string ToKey(string channel) { ... }
-
-    private Task SendAsync(string command, string channel) { ... }
-
-    #endregion
-}
+```text
+ServerModules/
+├── Ft.cs                   // Shared constants and types, FT.DROPINDEX and FT._LIST
+├── Ft.Aggregate.cs         // FT.AGGREGATE commands and types
+├── Ft.Create.cs            // FT.CREATE commands and types
+└── ...
 ```

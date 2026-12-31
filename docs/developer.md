@@ -1,6 +1,6 @@
 # Developer Guide
 
-This document describes how to set up your development environment to build and test the Valkey GLIDE C# wrapper.
+This document is the central guide for developers who work on the Valkey GLIDE C# client. It describes how to set up your development environment, build and test the client, and find the process documents and engineering guidelines.
 
 ## Development Overview
 
@@ -8,7 +8,7 @@ The Valkey GLIDE C# client is released and available for use. Contributions and 
 
 The C# client contains the following parts:
 
-1. Rust part of the C# client located in `rust/src`; it communicates with [GLIDE core rust library](./valkey-glide/glide-core/README.md).
+1. Rust part of the C# client located in `rust/src`; it communicates with [glide-core](../valkey-glide/glide-core/README.md).
 2. C# part of the client located in `sources`; it translates Rust async API into .NET async API.
 3. Tests for the C# client located in `tests` directory.
 
@@ -26,7 +26,7 @@ Valkey GLIDE C# dependencies:
 - [Valkey](https://valkey.io/)
 - [WSL](https://learn.microsoft.com/en-us/windows/wsl/install) (Windows only)
 
-Dependencies for building the [GLIDE core](./valkey-glide/glide-core/README.md):
+Dependencies for building [glide-core](../valkey-glide/glide-core/README.md):
 
 - [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild) (GNU Linux only)
 - [cmake](https://cmake.org/)
@@ -125,7 +125,7 @@ sudo apt install task
 
 #### GNU Linux
 
-To build the Rust core on GNU Linux, additionally install [ziglang](https://ziglang.org/)
+To build the Rust code on GNU Linux, additionally install [ziglang](https://ziglang.org/)
 (via pip) and [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild):
 
 ```bash
@@ -232,11 +232,11 @@ task lint:rust      # Run Rust linter
 task lint:yaml      # Run YAML linter
 ```
 
-C# style and analysis rules are defined in the repository [`.editorconfig`](.editorconfig).
+C# style and analysis rules are defined in the repository [`.editorconfig`](../.editorconfig).
 
 ### Tests
 
-Run unit and integration tests to verify expected behaviour.
+Run unit and integration tests to verify expected behavior. See [Testing](testing.md) for how to write tests.
 
 ```bash
 # Run tests
@@ -257,7 +257,7 @@ existing servers instead, set the endpoint environment variables:
 - `tls=true` — connect over TLS.
 
 Each endpoint variable takes one or more comma-separated `host:port` values. If only
-standalone or cluster endpoint are specified, the other suite is skipped.
+standalone or cluster endpoints are specified, the other suite is skipped.
 
 ```bash
 # Standalone integration tests only.
@@ -289,34 +289,14 @@ Docker and `valkey-cli` must be on `PATH`. On macOS, enable host networking in D
 Network > Enable host networking), or the containers start but their ports stay unreachable.
 
 Before the first module test runs, the suite reads `MODULE LIST` and `CONFIG GET search.emulate-release` from every
-server (each cluster node included). If the search module is absent, its tests skip as before. If the module is
+server (each cluster node included). If the search module is absent, its tests are skipped. If the module is
 present but older than Search 1.3, or `search.emulate-release` is below 1.3.0, every module test fails with a message
 naming the server and the unmet value. The `valkey/valkey-bundle:9.1.3` image ships an older Search, so it fails this
 check by design.
 
-### Test Coverage
+### IAM Authentication Tests
 
-This project includes support for measuring line and branch coverage,
-including a coverage baseline and checks to ensure coverage does not decrease.
-See [docs/coverage.md](docs/coverage.md) for more details.
-
-```bash
-# Run tests with coverage.
-task test coverage=true              # Run all tests with coverage
-task test:unit coverage=true         # Unit tests with coverage
-task test:integration coverage=true  # Integration tests with coverage
-
-# Coverage commands
-task coverage:install # Install coverage reporting tools
-task coverage:report  # Generate HTML + JSON coverage reports
-task coverage:check   # Compare measured coverage against baseline
-task coverage:update  # Update the coverage baseline
-task coverage:clean   # Remove coverage results and reports
-```
-
-#### IAM Authentication Tests
-
-To run [IAM authentication tests](tests/Valkey.Glide.IntegrationTests/IamAuthTests.cs) locally, set the following environment variables:
+To run [IAM authentication tests](../tests/Valkey.Glide.IntegrationTests/IamAuthTests.cs) locally, set the following environment variables:
 
 ```bash
 export AWS_ACCESS_KEY_ID=test_access_key
@@ -328,11 +308,12 @@ If any of these environment variables are not set, IAM authentication tests will
 
 IAM auth requires TLS, so these tests run against the TLS-enabled fixture (`TlsServerFixture`), which starts the TLS test servers and trusts the harness CA automatically. No extra setup or `tls=true` flag is needed.
 
-**Note:** The credential values shown above (`test_access_key`, etc.) are arbitrary placeholder strings. The AWS SDK uses them to generate an authentication token, but the local test server doesn't validate the token. These tests verify that the IAM authentication flow works correctly (token generation, connection establishment, and token refresh), not that the credentials are valid.
+> [!NOTE]
+> The credential values shown above (`test_access_key`, etc.) are arbitrary placeholder strings. The AWS SDK uses them to generate an authentication token, but the local test server doesn't validate the token. These tests verify that the IAM authentication flow works correctly (token generation, connection establishment, and token refresh), not that the credentials are valid.
 
-#### DNS Tests
+### DNS Tests
 
-To run [DNS tests](tests/Valkey.Glide.IntegrationTests/DnsTests.cs) locally:
+To run [DNS tests](../tests/Valkey.Glide.IntegrationTests/DnsTests.cs) locally:
 
 1. Add the following entries to your hosts file:
    - Linux/macOS: `/etc/hosts`
@@ -353,10 +334,55 @@ To run [DNS tests](tests/Valkey.Glide.IntegrationTests/DnsTests.cs) locally:
 
 If the environment variable is not set, DNS tests will be skipped.
 
+### Test Coverage
+
+This project includes support for measuring line and branch coverage,
+including a coverage baseline and checks to ensure coverage does not decrease.
+See [docs/coverage.md](coverage.md) for more details.
+
+```bash
+# Run tests with coverage.
+task test coverage=true              # Run all tests with coverage
+task test:unit coverage=true         # Unit tests with coverage
+task test:integration coverage=true  # Integration tests with coverage
+
+# Coverage commands
+task coverage:install # Install coverage reporting tools
+task coverage:report  # Generate HTML + JSON coverage reports
+task coverage:check   # Compare measured coverage against baseline
+task coverage:update  # Update the coverage baseline
+task coverage:clean   # Remove coverage results and reports
+```
+
 ## Documentation
 
 - [Valkey GLIDE](<https://glide.valkey.io/getting-started/quickstart/?lang=c%23>) – Official Valkey GLIDE documentation for users, including quick start guides, tutorials, and how-to guides.
-- [Guidelines](docs/guidelines.md) – Guidelines for developers, including documentation, structure, and option types.
+- [Contributing](contributing.md) – How to report issues and contribute changes.
+
+## Guidelines
+
+Process:
+
+- [Commits](commits.md) – Requirements for commit messages, signoffs, and pull request titles.
+- [GitHub Labels](github-labels.md) – Label scheme for issues and pull requests.
+- [Reviewing and Merging Pull Requests](reviewing.md) – How pull requests are reviewed, merged, or
+  closed.
+
+Engineering:
+
+- [API](api.md) – General principles for designing the public API.
+- [Architecture](architecture.md) – How command methods send commands through the client to glide-core and back.
+- [CI/CD Test Matrices](ci-cd.md) – How CI/CD test matrices and profiles are configured.
+- [Code Coverage](coverage.md) – How to collect, report, and update test coverage baselines.
+- [Command Methods](commands.md) – Guidelines for adding or changing command methods.
+- [Documentation](documentation.md) – Guidelines for writing and editing documentation.
+- [Glossary](glossary.md) – Definitions of terms to use throughout the codebase.
+- [Options](options.md) – Guidelines for adding or updating options.
+- [StackExchange.Redis Compatibility](stack-exchange.md) – Known differences from StackExchange.Redis.
+- [Structure](structure.md) – Guidelines for organizing code.
+- [Testing](testing.md) – Guidelines for unit tests of options, command builders and response converters.
+- [Time](time.md) – Guidelines for durations and points in time.
+- [TODOs](todos.md) – Format and checks for TODO comments.
 
 ## Benchmarking
 
@@ -367,11 +393,3 @@ Refer to the [resp-bench README](https://github.com/ikolomi/resp-bench/blob/main
 ## Community and Feedback
 
 We encourage you to join our community to support, share feedback, and ask questions. You can approach us for anything on our Valkey Slack: [Join Valkey Slack](https://valkey.io/slack/).
-
-## References
-
-Quick links to important project documentation:
-
-- [Reviewing Pull Requests](docs/reviewing.md) – How pull requests are reviewed and merged.
-- [Guidelines](docs/guidelines.md) – Guidelines for coverage, documentation, option types, StackExchange.Redis compatibility, and structure.
-- [Contributing Guidelines](CONTRIBUTING.md) – Introduction to the contribution process.

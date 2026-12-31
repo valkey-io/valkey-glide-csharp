@@ -3,16 +3,15 @@
 This document contains information and instructions that are specific for agentic tools.
 Generic information for developers and contributors can be found in the corresponding guides:
 
-- [`DEVELOPER.md`](DEVELOPER.md) provides instructions for development work,
-including setup, building, testing, formatting, linting, and checks.
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) provides instruction for contributing to this project,
-including commit requirements like DCO signoff and conventional commits.
+- [`developer.md`](docs/developer.md) provides instructions for development work.
+- [`contributing.md`](docs/contributing.md) provides instructions for contributing to this project.
 
 ## Repository Overview
 
-- Primary language: `C#` with a Rust core (glide-core) accessed via P/Invoke.
+- Primary language: `C#` with a Rust core ([glide-core](docs/glossary.md#glide-core)) accessed via FFI.
 - Solution: `Valkey.Glide.sln` – single-target library (`net8.0`) with an async public API.
-- Commands organized via partials in `BaseClient.*.cs`; cluster features use routing (`Route`, `ClusterValue<T>`).
+- Command methods are declared on interfaces (see [`docs/api.md`](docs/api.md#command-interfaces)) and implemented in
+  `Client/BaseClient.*.cs` partials; cluster features use routing (`Route`, `ClusterValue<T>`).
 
 ## Working Effectively (Agents)
 
@@ -23,7 +22,7 @@ including commit requirements like DCO signoff and conventional commits.
 - `task test:integration` auto-starts throwaway servers; it just needs `python3` and a
   `valkey-server`/`redis-server` binary on `PATH`. A `*-server not found on PATH` error
   means the binary is missing — fix `PATH`, don't treat it as a test failure.
-- Never pass individual `.cs` files to `dotnet test`; use project folders and `filter=`.
+- Scope tests with `task test:unit filter=...` or `task test:integration filter=...`, never by file path.
 - Commit with `git commit -s` (DCO signoff is enforced) using Conventional Commit messages.
 
 ## Guardrails & Policies
@@ -34,40 +33,40 @@ including commit requirements like DCO signoff and conventional commits.
   in the public API surface whenever possible.
 - Documentation: all public and protected members need XML doc comments (`CS1591` should
   produce zero warnings). Follow [`docs/documentation.md`](docs/documentation.md).
-- Guidelines: follow the developer guidelines in [`docs/guidelines.md`](docs/guidelines.md)
-  (coverage, documentation, option types, StackExchange.Redis compatibility, and structure).
+- Guidelines: follow the engineering guidelines listed in [`docs/developer.md`](docs/developer.md#guidelines).
+
+## Common Tasks
+
+- Adding or changing a command method: follow
+  [Adding a New Command Method](docs/commands.md#adding-a-new-command-method).
+- Writing unit tests: follow [`docs/testing.md`](docs/testing.md).
+- Terms used in the docs and code: see [`docs/glossary.md`](docs/glossary.md).
+- How a command method flows to the server and back: see [`docs/architecture.md`](docs/architecture.md).
 
 ## Project Structure (Essential)
 
-- `sources/Valkey.Glide/`
-  - `BaseClient.cs` and partials: `BaseClient.*.cs` for commands (String, Hash, List, Set, SortedSet, Generic)
-  - `GlideClient.cs`, `GlideClusterClient.cs`
-  - `ConnectionConfiguration.cs` (builders), `GlideString.cs` (encoding), `ClusterValue.cs`, `Route.cs`, `Logger.cs`, `Errors.cs`
-  - Folders:
-    - `Abstract/` – base abstractions for clients, pipelines, and shared contracts
-    - `abstract_APITypes/` – public API types (value objects/DTOs) exposed to consumers
-    - `abstract_Enums/` – public enums used across the API surface and routing
-    - `Commands/` – shared command helpers (argument builders, key routing helpers, common utilities)
-    - `Internals/` – interop and low-level glue (P/Invoke to Rust core, marshaling, buffers, utilities)
-    - `Pipeline/` – batching/pipelining primitives and request/response grouping
+- `sources/Valkey.Glide/` – the library. See [Architecture – Layers](docs/architecture.md#layers) for which folder
+  contains each layer (`Client/`, `Abstract/`, `Commands/`, `Internals/`, `Pipeline/`, `ServerModules/`, ...), and
+  [Structure](docs/structure.md) for how to organize code.
+- `rust/` – the FFI layer between C# and glide-core.
 - `tests/`
   - `Valkey.Glide.UnitTests/` – unit-level validation, parsing, API construction
   - `Valkey.Glide.IntegrationTests/` – end-to-end standalone and cluster tests, batching, AZ Affinity, error handling
 
 ## Quality Gates (Agent Checklist)
 
-Run each via `task` (see [DEVELOPER.md](DEVELOPER.md) for the commands):
+Run each via `task` (see [`docs/developer.md`](docs/developer.md) for the commands):
 
-- [ ] [Build](DEVELOPER.md#build)
-- [ ] [Format](DEVELOPER.md#format)
-- [ ] [Lint](DEVELOPER.md#lint)
-- [ ] [Checks](DEVELOPER.md#checks) pass.
-- [ ] [Unit and integration tests](DEVELOPER.md#tests) pass. Use filters to scope to relevant tests only.
+- [ ] [Build](docs/developer.md#build)
+- [ ] [Format](docs/developer.md#format)
+- [ ] [Lint](docs/developer.md#lint)
+- [ ] [Checks](docs/developer.md#checks) pass.
+- [ ] [Unit and integration tests](docs/developer.md#tests) pass. Use filters to scope to relevant tests only.
 - [ ] Public API changes respect StackExchange.Redis compatibility.
-- [ ] All commits include DCO signoff (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+- [ ] All commits include DCO signoff (see [`docs/commits.md`](docs/commits.md)).
 
 ## Quick Facts for Reasoners
 
-- Engines supported (per README): Valkey 7.2, 8.0, 8.1; Redis 6.2–7.2.
+- Engines tested in CI: see [`server-matrix.json`](.github/json_matrices/server-matrix.json).
 - Features include AZ Affinity, PubSub auto-reconnect, sharded PubSub, cluster MGET/MSET/DEL/FLUSHALL, cluster scan, batching, OpenTelemetry.
 - Error handling via typed exceptions; async-first API.
