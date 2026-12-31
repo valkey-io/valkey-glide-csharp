@@ -7,7 +7,6 @@ namespace Valkey.Glide;
 
 // TODO #787: Replace PubSubMessageQueue with ChannelReader<PubSubMessage>.
 // CA1711 bans the "Queue" suffix on types that do not extend Queue.
-// Disable it because renaming this public type would break the public API.
 #pragma warning disable CA1711
 
 /// <summary>
