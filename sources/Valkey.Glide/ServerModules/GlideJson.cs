@@ -630,13 +630,7 @@ public static partial class GlideJson
         result is long l ? l : throw new InvalidOperationException("Unexpected null result from server");
 
     private static GlideString[] BuildSetArgs(GlideString key, GlideString path, GlideString value, SetCondition condition)
-        => condition switch
-        {
-            SetCondition.None => [JsonSet, key, path, value],
-            SetCondition.OnlyIfNotExists => [JsonSet, key, path, value, ValkeyLiterals.NX],
-            SetCondition.OnlyIfExists => [JsonSet, key, path, value, ValkeyLiterals.XX],
-            _ => throw new ArgumentOutOfRangeException(nameof(condition), condition, "Invalid SetCondition value")
-        };
+        => [JsonSet, key, path, value, .. condition.ToArgs()];
 
     private static GlideString[] BuildGetArgs(GlideString key, GlideString[]? paths, GetOptions? options)
     {
@@ -647,7 +641,7 @@ public static partial class GlideJson
             args.AddRange(options.ToArgs());
         }
 
-        if (paths is not null && paths.Length > 0)
+        if (paths is not null)
         {
             args.AddRange(paths);
         }

@@ -1,7 +1,5 @@
 // Copyright Valkey GLIDE Project Contributors - SPDX Identifier: Apache-2.0
 
-using System.ComponentModel;
-
 namespace Valkey.Glide.ServerModules;
 
 /// <summary>
@@ -9,34 +7,6 @@ namespace Valkey.Glide.ServerModules;
 /// </summary>
 public static partial class GlideJson
 {
-    /// <summary>
-    /// Specifies the condition for JSON.SET command execution.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/json.set/">Valkey commands – JSON.SET</seealso>
-    public enum SetCondition
-    {
-        /// <summary>
-        /// Always set the value (default behavior).
-        /// </summary>
-        None,
-
-        /// <summary>
-        /// Only set if the key/path does not already exist (NX).
-        /// </summary>
-        OnlyIfNotExists,
-
-        /// <summary>
-        /// Only set if the key/path already exists (XX).
-        /// </summary>
-        OnlyIfExists,
-
-        // TODO #671: Remove deprecated value.
-        /// <inheritdoc cref="OnlyIfNotExists"/>
-        [Obsolete("Use " + nameof(OnlyIfNotExists) + " instead. See https://github.com/valkey-io/valkey-glide-csharp/issues/671")]
-        [Browsable(false), EditorBrowsable(EditorBrowsableState.Never)]
-        OnlyIfDoesNotExist = OnlyIfNotExists,
-    }
-
     /// <summary>
     /// Options for formatting JSON.GET command output.
     /// </summary>
