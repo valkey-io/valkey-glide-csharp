@@ -39,7 +39,7 @@ internal class ValkeyTransaction : ValkeyBatch, ITransaction
             // current state of the watched keys.
             var batch = new ValkeyTransaction(_client) { _isAtomic = false };
             batch._commands.AddRange(condition.CreateCommands());
-            await batch.ExecuteImpl();
+            await batch.ExecuteCore();
 
             // At least one condition failed — cancel the transaction without
             // submitting the MULTI/EXEC block.
@@ -66,7 +66,7 @@ internal class ValkeyTransaction : ValkeyBatch, ITransaction
             return true;
         }
 
-        await ExecuteImpl();
+        await ExecuteCore();
         return _tcs.Task.Result is not null;
     }
 }

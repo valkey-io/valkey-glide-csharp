@@ -12,7 +12,7 @@ internal class ValkeyBatch(BaseClient client) : Database(false), IBatch
     protected readonly BaseClient _client = client;
     protected bool _isAtomic = false;
 
-    public void Execute() => ExecuteImpl().GetAwaiter().GetResult();
+    public void Execute() => ExecuteCore().GetAwaiter().GetResult();
 
     internal override async Task<T> Command<R, T>(Cmd<R, T> command, Route? route = null)
     {
@@ -32,7 +32,7 @@ internal class ValkeyBatch(BaseClient client) : Database(false), IBatch
                 : (T)batchResult[idx]!;
     }
 
-    protected async Task ExecuteImpl()
+    protected async Task ExecuteCore()
     {
         if (_tcs.Task.Status == TaskStatus.RanToCompletion)
         {

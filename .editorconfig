@@ -573,6 +573,16 @@ dotnet_diagnostic.xUnit3002.severity = error
 dotnet_diagnostic.CS1573.severity = none
 
 # =================================================================================================
+# .NET Code Quality Analyzers
+# =================================================================================================
+
+# See https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/
+
+# CA1711: Identifiers should not have incorrect suffix.
+dotnet_diagnostic.CA1711.severity = error
+dotnet_code_quality.CA1711.api_surface = all
+
+# =================================================================================================
 # Roslynator Analyzers
 # =================================================================================================
 

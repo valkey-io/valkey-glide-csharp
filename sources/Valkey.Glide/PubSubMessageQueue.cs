@@ -5,12 +5,18 @@ using System.Runtime.CompilerServices;
 
 namespace Valkey.Glide;
 
+// TODO #787: Replace PubSubMessageQueue with ChannelReader<PubSubMessage>.
+// CA1711 bans the "Queue" suffix on types that do not extend Queue.
+#pragma warning disable CA1711
+
 /// <summary>
 /// Thread-safe queue for PubSub messages with async support.
 /// Provides both blocking and non-blocking message retrieval methods.
 /// </summary>
 public sealed class PubSubMessageQueue : IDisposable
 {
+#pragma warning restore CA1711
+
     private readonly ConcurrentQueue<PubSubMessage> _messages;
     private readonly SemaphoreSlim _messageAvailable;
     private readonly CancellationTokenSource _disposalCts;

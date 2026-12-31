@@ -28,6 +28,10 @@ public abstract class ConnectionConfiguration
     #endregion
     #region Delegates
 
+    // TODO #785: Rename to AddressResolver.
+    // CA1711 bans the "Delegate" suffix on delegate types.
+#pragma warning disable CA1711
+
     /// <summary>
     /// A callback for resolving server addresses before connection.
     /// </summary>
@@ -45,6 +49,8 @@ public abstract class ConnectionConfiguration
     /// addresses, nodes discovered during topology refreshes, and redirect targets.
     /// </remarks>
     public delegate (string host, ushort port) AddressResolverDelegate(string host, ushort port);
+
+#pragma warning restore CA1711
 
     #endregion
     #region Enums

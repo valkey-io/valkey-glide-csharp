@@ -53,6 +53,10 @@ internal partial class FFI
         PushSSubscribe = 11,
     }
 
+    // CA1711 reserves the "Ex" suffix for extended replacements of an existing member.
+    // Disable it so that names match the corresponding Valkey commands and glide-core (e.g. GetEx).
+#pragma warning disable CA1711
+
     /// <summary>
     /// The Valkey command request type.<p/>
     /// Must match <c>glide_core::request_type::RequestType</c> in glide-core.
@@ -528,6 +532,7 @@ internal partial class FFI
 
         #endregion
     }
+#pragma warning restore CA1711
 
     /// <summary>
     /// The command routing type for cluster clients.<p/>
