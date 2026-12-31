@@ -144,9 +144,9 @@ tasks:
         dir: rust
         cmds:
             - cargo fmt -- --check
-            - cargo clippy --all-features --all-targets -- -D warnings
+            - cargo clippy --locked --all-features --all-targets -- -D warnings
             - cargo deny check
-            - RUSTDOCFLAGS=-Dwarnings cargo doc --no-deps --document-private-items
+            - RUSTDOCFLAGS=-Dwarnings cargo doc --locked --no-deps --document-private-items
 
     lint:yaml:
         desc: "Run YAML linting"

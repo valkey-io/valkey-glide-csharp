@@ -16,6 +16,7 @@ on:
             - valkey-glide
 
 permissions:
+    actions: write
     contents: write
 
 jobs:
@@ -65,3 +66,12 @@ jobs:
                   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
                   git commit -m "chore(deps): update Cargo.lock"
                   git push
+
+            # Re-run Lint, which passes --locked to cargo, since the push above does not
+            # trigger it. workflow_dispatch is allowed with GITHUB_TOKEN.
+            - name: Re-run Lint
+              if: steps.check.outputs.changed == 'true'
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  HEAD_REF: ${{ github.head_ref }}
+              run: gh workflow run lint.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF"
