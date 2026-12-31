@@ -2,12 +2,6 @@
 
 namespace Valkey.Glide.Commands;
 
-// ATTENTION: Methods should only be added to this interface if they are implemented
-// by both Valkey GLIDE clients and StackExchange.Redis databases with the same signature.
-// Methods with different naming conventions between GLIDE and SER should NOT be here:
-// - GLIDE-style methods (DeleteAsync, ExistsAsync, etc.) go in IBaseClient.GenericCommands.cs
-// - SER-style methods (KeyDeleteAsync, KeyExistsAsync, etc.) go in IDatabaseAsync.GenericCommands.cs
-
 /// <summary>
 /// Generic commands shared between Valkey GLIDE clients and StackExchange.Redis-compatible databases.
 /// </summary>

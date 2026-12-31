@@ -318,7 +318,7 @@ public static partial class Ft
     /// <seealso href="https://valkey.io/commands/ft.aggregate/">Valkey commands – FT.AGGREGATE</seealso>
     public sealed class AggregateReducer
     {
-        // TODO #685: Remove ReducerFunction and the public Function, Expressions and Name in the next major release.
+        // TODO #685: Remove ReducerFunction and the public Function, Expressions and Name.
         /// <summary>
         /// The reduction function to apply (<c>REDUCE</c>).
         /// </summary>
@@ -398,6 +398,7 @@ public static partial class Ft
         public static AggregateReducer Stddev(ValkeyValue expression)
             => new() { Function = ReducerFunction.Stddev, Expressions = [expression] };
 
+        // TODO #704: Remove the AggregateAsync JSON array note.
         /// <summary>
         /// Creates a reducer that returns an approximation of the value at the given quantile of an expression (<c>QUANTILE</c>).
         /// </summary>
@@ -412,6 +413,20 @@ public static partial class Ft
         /// </summary>
         /// <param name="expression">The expression to reduce.</param>
         /// <returns>The reducer.</returns>
+        /// <remarks>
+        /// <para>
+        /// <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, AggregateOptions)"/> without a cursor returns
+        /// rows of <see cref="ValkeyValue"/>, which cannot hold an array, so it returns the values as a JSON array string
+        /// that must be deserialized to read them (e.g. for <c>ToList("@color").As("colors")</c>,
+        /// <c>JsonSerializer.Deserialize&lt;string[]&gt;(row["colors"].ToString())</c>).
+        /// </para>
+        /// <para>
+        /// As a result, it does not support values that are not valid UTF-8 (such as binary data). These values
+        /// are returned as the text <c>Value isn't convertible to string: [...]</c>. To read binary values, use
+        /// <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, AggregateOptions, CursorOptions)"/>,
+        /// which returns the values as an array instead (e.g. <c>(byte[][])row["colors"]!</c>).
+        /// </para>
+        /// </remarks>
         public static AggregateReducer ToList(ValkeyValue expression)
             => new() { Function = ReducerFunction.ToList, Expressions = [expression] };
 
@@ -433,12 +448,27 @@ public static partial class Ft
         public static AggregateReducer FirstValue(ValkeyValue expression, AggregateSortExpression by)
             => new() { Function = ReducerFunction.FirstValue, Expressions = [expression, ValkeyLiterals.BY, .. by.ToArgs().Select(arg => (ValkeyValue)arg)] };
 
+        // TODO #704: Remove the AggregateAsync JSON array note.
         /// <summary>
         /// Creates a reducer that returns a uniform random sample of the values of an expression (<c>RANDOM_SAMPLE</c>).
         /// </summary>
         /// <param name="expression">The expression to sample.</param>
         /// <param name="size">The maximum number of values to sample.</param>
         /// <returns>The reducer.</returns>
+        /// <remarks>
+        /// <para>
+        /// <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, AggregateOptions)"/> without a cursor returns
+        /// rows of <see cref="ValkeyValue"/>, which cannot hold an array, so it returns the values as a JSON array string
+        /// that must be deserialized to read them (e.g. for <c>RandomSample("@color", 3).As("colors")</c>,
+        /// <c>JsonSerializer.Deserialize&lt;string[]&gt;(row["colors"].ToString())</c>).
+        /// </para>
+        /// <para>
+        /// As a result, it does not support values that are not valid UTF-8 (such as binary data). These values
+        /// are returned as the text <c>Value isn't convertible to string: [...]</c>. To read binary values, use
+        /// <see cref="AggregateAsync(BaseClient, ValkeyKey, ValkeyValue, AggregateOptions, CursorOptions)"/>,
+        /// which returns the values as an array instead (e.g. <c>(byte[][])row["colors"]!</c>).
+        /// </para>
+        /// </remarks>
         public static AggregateReducer RandomSample(ValkeyValue expression, long size)
             => new() { Function = ReducerFunction.RandomSample, Expressions = [expression, size] };
 
@@ -607,7 +637,7 @@ public static partial class Ft
         /// </summary>
         public bool InOrder { get; init; }
 
-        // TODO #689: Change LoadFields to IEnumerable<LoadField>? defaulting to Ft.LoadNone in the next major release.
+        // TODO #689: Change LoadFields to IEnumerable<LoadField>? defaulting to Ft.LoadNone.
 
         /// <summary>
         /// Fields to load from the document hash.
@@ -615,7 +645,7 @@ public static partial class Ft
         /// </summary>
         public IEnumerable<ValkeyValue>? LoadFields { get; init; } = LoadNone;
 
-        // TODO #689: Remove LoadFieldEntries in the next major release.
+        // TODO #689: Remove LoadFieldEntries.
 
         /// <summary>
         /// Fields to load from the document hash, optionally renamed via <see cref="LoadField.Alias"/>,
@@ -639,7 +669,12 @@ public static partial class Ft
         /// Timeout for the aggregate operation,
         /// or <see langword="null"/> to use the server default.
         /// </summary>
-        public TimeSpan? Timeout { get; init; }
+        /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is negative.</exception>
+        public TimeSpan? Timeout
+        {
+            get => TimeoutMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
+            init => TimeoutMs = value.HasValue ? TimeUtils.ToULongMs(value.Value, nameof(Timeout)) : null;
+        }
 
         /// <summary>
         /// Disables stemming on text terms in the query (<c>VERBATIM</c>).
@@ -655,6 +690,14 @@ public static partial class Ft
         /// Whether to expose the relevance score as a pipeline field named <c>__score</c> (<c>ADDSCORES</c>).
         /// </summary>
         public bool AddScores { get; init; }
+
+        #endregion
+        #region Internal Properties
+
+        /// <summary>
+        /// The timeout in milliseconds.
+        /// </summary>
+        internal ulong? TimeoutMs { get; private init; }
 
         #endregion
     }

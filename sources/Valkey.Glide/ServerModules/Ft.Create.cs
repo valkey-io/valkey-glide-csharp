@@ -216,9 +216,10 @@ public static partial class Ft
         public bool NoStem { get; init; }
 
         /// <summary>
-        /// Whether to enable the suffix trie optimization for this field (<c>WITHSUFFIXTRIE</c>/<c>NOSUFFIXTRIE</c>).
+        /// Whether to use a suffix trie to implement suffix-based wildcard queries (<c>WITHSUFFIXTRIE</c>/<c>NOSUFFIXTRIE</c>).
+        /// By default, suffix queries are not supported.
         /// </summary>
-        public bool WithSuffixTrie { get; init; } = true;
+        public bool WithSuffixTrie { get; init; } = false;
     }
 
     /// <summary>

@@ -974,7 +974,7 @@ public class ServerManagementCommandTests(ClientFixture fixture) : IClassFixture
         await client.ConfigSetAsync(new Dictionary<ValkeyValue, ValkeyValue> { { latencyThresholdParam, "1" } });
 
         // Trigger a latency spike for the "command" event.
-        GlideString[] debugSleepArgs = ["DEBUG", "SLEEP", "0.05"];
+        GlideString[] debugSleepArgs = ["DEBUG", "SLEEP", "0.01"];
         _ = isCluster
             ? await ClusterClient.CustomCommand(debugSleepArgs, AllNodes)
             : await StandaloneClient.CustomCommand(debugSleepArgs);
@@ -1015,7 +1015,7 @@ public class ServerManagementCommandTests(ClientFixture fixture) : IClassFixture
             {
                 var args = new[] { Section.PERSISTENCE };
                 IEnumerable<string> infoValues = clusterMode
-                    ? (await ClusterClient.InfoAsync(args)).Values
+                    ? (await ClusterClient.InfoAsync(args, AllNodes)).MultiValue.Values
                     : [await StandaloneClient.InfoAsync(args)];
 
                 return infoValues.All(info =>

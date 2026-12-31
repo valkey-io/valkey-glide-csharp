@@ -16,6 +16,9 @@
     <NuspecFile>Valkey.Glide.nuspec</NuspecFile>
     <IncludeBuildOutput>true</IncludeBuildOutput>
     <Version>255.255.255</Version>
+    <!-- TODO #776: Remove AssemblyVersion and FileVersion -->
+    <AssemblyVersion>255.255.255.0</AssemblyVersion>
+    <FileVersion>$(Version.Split('-')[0])</FileVersion>
     <GenerateAssemblyFileVersionAttribute>true</GenerateAssemblyFileVersionAttribute>
     <Deterministic>true</Deterministic>
     <BuildInParallel>false</BuildInParallel>
@@ -41,7 +44,7 @@
   <!-- Workaround for https://github.com/dotnet/roslyn/issues/41640 -->
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1573;CS1587</NoWarn>
+    <!-- Required by LibraryImport source-generated marshalling (SYSLIB1062). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
@@ -56,15 +59,15 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Meziantou.Analyzer" Version="3.0.344">
+    <PackageReference Include="Meziantou.Analyzer" Version="3.0.359">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Roslynator.Analyzers" Version="5.0.1">
+    <PackageReference Include="Roslynator.Analyzers" Version="5.1.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Roslynator.Formatting.Analyzers" Version="5.0.1">
+    <PackageReference Include="Roslynator.Formatting.Analyzers" Version="5.1.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>

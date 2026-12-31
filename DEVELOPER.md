@@ -356,7 +356,7 @@ If the environment variable is not set, DNS tests will be skipped.
 ## Documentation
 
 - [Valkey GLIDE](<https://glide.valkey.io/getting-started/quickstart/?lang=c%23>) – Official Valkey GLIDE documentation for users, including quick start guides, tutorials, and how-to guides.
-- [Documentation Guidelines](docs/documentation.md) – Project documentation guidelines for developers.
+- [Guidelines](docs/guidelines.md) – Guidelines for developers, including documentation, structure, and option types.
 
 ## Benchmarking
 
@@ -373,6 +373,5 @@ We encourage you to join our community to support, share feedback, and ask quest
 Quick links to important project documentation:
 
 - [Reviewing Pull Requests](docs/reviewing.md) – How pull requests are reviewed and merged.
-- [Documentation Guidelines](docs/documentation.md) – Guidelines for documentation.
-- [Coverage](docs/coverage.md) – How to collect, report, and update test coverage baselines.
+- [Guidelines](docs/guidelines.md) – Guidelines for coverage, documentation, option types, StackExchange.Redis compatibility, and structure.
 - [Contributing Guidelines](CONTRIBUTING.md) – Introduction to the contribution process.

@@ -14,7 +14,7 @@ public sealed class StreamClaimOptions
 
     private StreamClaimOptions(TimeSpan minIdleTime)
     {
-        MinIdleTime = minIdleTime;
+        MinIdleTimeMs = ToULongMs(minIdleTime, nameof(minIdleTime));
     }
 
     #endregion
@@ -23,12 +23,12 @@ public sealed class StreamClaimOptions
     /// <summary>
     /// The minimum idle time an entry must have to be claimed.
     /// </summary>
-    public TimeSpan MinIdleTime { get; }
+    public TimeSpan MinIdleTime => TimeSpan.FromMilliseconds(MinIdleTimeMs);
 
     /// <summary>
     /// The idle time for the message (IDLE).
     /// </summary>
-    public TimeSpan? Idle { get; private set; }
+    public TimeSpan? Idle => IdleMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
 
     /// <summary>
     /// The idle time for the message as a timestamp (TIME).
@@ -46,6 +46,19 @@ public sealed class StreamClaimOptions
     public bool Force { get; private set; }
 
     #endregion
+    #region Internal Properties
+
+    /// <summary>
+    /// The minimum idle time in milliseconds.
+    /// </summary>
+    internal ulong MinIdleTimeMs { get; }
+
+    /// <summary>
+    /// The idle time for the message in milliseconds.
+    /// </summary>
+    internal ulong? IdleMs { get; private set; }
+
+    #endregion
     #region Public Methods
 
     /// <summary>
@@ -53,6 +66,7 @@ public sealed class StreamClaimOptions
     /// </summary>
     /// <param name="minIdleTime">The minimum idle time.</param>
     /// <returns>Options that claim entries idle for at least the given time.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="minIdleTime"/> is negative.</exception>
     public static StreamClaimOptions From(TimeSpan minIdleTime)
         => new(minIdleTime);
 
@@ -62,9 +76,10 @@ public sealed class StreamClaimOptions
     /// </summary>
     /// <param name="idle">The idle time to set.</param>
     /// <returns>The same <see cref="StreamClaimOptions"/> instance, for chaining.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="idle"/> is negative.</exception>
     public StreamClaimOptions WithIdle(TimeSpan idle)
     {
-        Idle = idle;
+        IdleMs = ToULongMs(idle, nameof(idle));
         IdleUnix = null;
         return this;
     }
@@ -78,7 +93,7 @@ public sealed class StreamClaimOptions
     public StreamClaimOptions WithIdleUnix(DateTimeOffset idleUnix)
     {
         IdleUnix = idleUnix;
-        Idle = null;
+        IdleMs = null;
         return this;
     }
 
@@ -112,12 +127,12 @@ public sealed class StreamClaimOptions
     /// <param name="messageIds">The message IDs to claim.</param>
     internal GlideString[] ToArgs(IEnumerable<ValkeyValue> messageIds)
     {
-        List<GlideString> args = [ToULongMs(MinIdleTime, nameof(MinIdleTime)).ToGlideString(), .. messageIds];
+        List<GlideString> args = [MinIdleTimeMs.ToGlideString(), .. messageIds];
 
-        if (Idle.HasValue)
+        if (IdleMs.HasValue)
         {
             args.Add(ValkeyLiterals.IDLE);
-            args.Add(ToULongMs(Idle.Value, nameof(Idle)).ToGlideString());
+            args.Add(IdleMs.Value.ToGlideString());
         }
 
         if (IdleUnix.HasValue)
