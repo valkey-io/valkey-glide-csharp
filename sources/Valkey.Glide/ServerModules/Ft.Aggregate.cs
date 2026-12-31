@@ -243,7 +243,6 @@ public static partial class Ft
         #region Public Properties
 
         // TODO #685: Remove ReducerFunction and the public Function, Expressions and Name.
-        // TODO #686: Add the COUNT_DISTINCTISH and QUANTILE reducers.
         /// <summary>
         /// The reduction function to apply (<c>REDUCE</c>).
         /// </summary>
@@ -263,14 +262,14 @@ public static partial class Ft
         #region Public Methods
 
         /// <summary>
-        /// Creates a reducer that counts the records in each group (<c>COUNT</c>).
+        /// Creates a reducer that returns the number of records in each group (<c>COUNT</c>).
         /// </summary>
         /// <returns>The reducer.</returns>
         public static AggregateReducer Count()
             => new() { Function = ReducerFunction.Count };
 
         /// <summary>
-        /// Creates a reducer that counts the distinct values of an expression (<c>COUNT_DISTINCT</c>).
+        /// Creates a reducer that returns the number of distinct values of an expression (<c>COUNT_DISTINCT</c>).
         /// </summary>
         /// <param name="expression">The expression to reduce.</param>
         /// <returns>The reducer.</returns>
@@ -278,7 +277,16 @@ public static partial class Ft
             => new() { Function = ReducerFunction.CountDistinct, Expressions = [expression] };
 
         /// <summary>
-        /// Creates a reducer that sums the values of an expression (<c>SUM</c>).
+        /// Creates a reducer that returns the approximate number of distinct values of an expression
+        /// (<c>COUNT_DISTINCTISH</c>), using less memory than <see cref="CountDistinct"/> for large groups.
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer CountDistinctish(ValkeyValue expression)
+            => new() { Function = ReducerFunction.CountDistinctish, Expressions = [expression] };
+
+        /// <summary>
+        /// Creates a reducer that returns the sum of the values of an expression (<c>SUM</c>).
         /// </summary>
         /// <param name="expression">The expression to reduce.</param>
         /// <returns>The reducer.</returns>
@@ -316,6 +324,15 @@ public static partial class Ft
         /// <returns>The reducer.</returns>
         public static AggregateReducer Stddev(ValkeyValue expression)
             => new() { Function = ReducerFunction.Stddev, Expressions = [expression] };
+
+        /// <summary>
+        /// Creates a reducer that returns an approximation of the value at the given quantile of an expression (<c>QUANTILE</c>).
+        /// </summary>
+        /// <param name="expression">The expression to reduce.</param>
+        /// <param name="quantile">The quantile, from 0 (the smallest value) to 1 (the largest).</param>
+        /// <returns>The reducer.</returns>
+        public static AggregateReducer Quantile(ValkeyValue expression, double quantile)
+            => new() { Function = ReducerFunction.Quantile, Expressions = [expression, quantile] };
 
         // TODO #704: Remove the AggregateAsync JSON array note.
         // TODO #786: Document that AggregateAsync throws for values that are not valid UTF-8.

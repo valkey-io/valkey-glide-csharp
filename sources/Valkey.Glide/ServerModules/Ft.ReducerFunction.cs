@@ -65,6 +65,16 @@ public static partial class Ft
         /// Returns a random sample of the values of an expression (<c>RANDOM_SAMPLE</c>).
         /// </summary>
         RandomSample,
+
+        /// <summary>
+        /// Returns the approximate number of distinct values of an expression (<c>COUNT_DISTINCTISH</c>).
+        /// </summary>
+        CountDistinctish,
+
+        /// <summary>
+        /// Returns an approximation of the value at a given quantile of an expression (<c>QUANTILE</c>).
+        /// </summary>
+        Quantile,
     }
 }
 
@@ -92,6 +102,8 @@ internal static class FtReducerFunctionExtensions
             Ft.ReducerFunction.ToList => [ValkeyLiterals.TOLIST],
             Ft.ReducerFunction.FirstValue => [ValkeyLiterals.FIRST_VALUE],
             Ft.ReducerFunction.RandomSample => [ValkeyLiterals.RANDOM_SAMPLE],
+            Ft.ReducerFunction.CountDistinctish => [ValkeyLiterals.COUNT_DISTINCTISH],
+            Ft.ReducerFunction.Quantile => [ValkeyLiterals.QUANTILE],
             _ => throw new ArgumentOutOfRangeException(nameof(function)),
         };
     }
