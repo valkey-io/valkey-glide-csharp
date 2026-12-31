@@ -2199,3 +2199,15 @@ pub extern "C" fn get_statistics() -> Statistics {
         subscription_last_sync_timestamp: Telemetry::subscription_last_sync_timestamp(),
     }
 }
+
+/// Get the version this library was built as.
+///
+/// The C# layer compares it with its own version to reject a native library from another release.
+///
+/// # Returns
+///
+/// A pointer to a static, null-terminated string. The caller must not free it.
+#[unsafe(no_mangle)]
+pub extern "C" fn get_native_version() -> *const c_char {
+    concat!(env!("GLIDE_VERSION"), "\0").as_ptr().cast()
+}

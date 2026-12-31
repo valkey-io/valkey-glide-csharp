@@ -188,6 +188,11 @@ task build             # Build the solution
 task build target=lib  # Build only Valkey.Glide
 ```
 
+The client refuses to use a native library from a different release. When you set the `Version`
+property, the build passes it to Cargo so that both report it. If you build the native library
+yourself, for example with `SkipCargo`, set the `GLIDE_VERSION` environment variable to the same
+value. Builds from source that keep the default version (`255.255.255`) are not checked.
+
 ### Checks
 
 Run checks to validate examples, links, and TODOs.

@@ -26,7 +26,7 @@ public sealed class Script : IDisposable
     /// <param name="code">The Lua script code.</param>
     /// <exception cref="ArgumentNullException">Thrown if code is null.</exception>
     /// <exception cref="ArgumentException">Thrown if code is empty.</exception>
-    /// <exception cref="InvalidOperationException">Thrown if script storage in Rust core fails.</exception>
+    /// <exception cref="InvalidOperationException">Thrown if script storage in Rust core fails, or the native library is from a different release than this assembly.</exception>
     public Script(string code)
     {
         if (code == null)
@@ -38,6 +38,8 @@ public sealed class Script : IDisposable
         {
             throw new ArgumentException("Script code cannot be empty or whitespace", nameof(code));
         }
+
+        Internals.NativeVersion.Verify();
 
         Code = code;
         _hash = Internals.FFI.StoreScript(code);

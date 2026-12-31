@@ -184,8 +184,11 @@ public abstract partial class BaseClient : IBaseClient
     /// Gets statistics for the client.
     /// </summary>
     /// <returns>Statistics for the client.</returns>
+    /// <exception cref="InvalidOperationException">Thrown if the native library is from a different release than this assembly.</exception>
     public static Statistics GetStatistics()
     {
+        NativeVersion.Verify();
+
         var stats = GetStatisticsFfi();
         return new Statistics(
             stats.TotalConnections,
@@ -450,8 +453,11 @@ public abstract partial class BaseClient : IBaseClient
     /// <param name="ctor">A factory function that creates a new instance of the client.</param>
     /// <returns>The initialized client instance.</returns>
     /// <exception cref="ConnectionException">Thrown if the client fails to connect to the server.</exception>
+    /// <exception cref="InvalidOperationException">Thrown if the native library is from a different release than this assembly.</exception>
     protected static async Task<T> CreateClient<T>(BaseClientConfiguration config, Func<T> ctor) where T : BaseClient
     {
+        NativeVersion.Verify();
+
         T client = ctor();
 
         nint successCallbackPointer = Marshal.GetFunctionPointerForDelegate(client._successCallbackDelegate);

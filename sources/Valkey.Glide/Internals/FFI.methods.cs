@@ -126,6 +126,10 @@ internal partial class FFI
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void GetCacheMetricsFfi(IntPtr client, ulong index, uint metricsType);
 
+    [LibraryImport("libglide_rs", EntryPoint = "get_native_version")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial IntPtr GetNativeVersionFfi();
+
     #region OpenTelemetry
 
     [LibraryImport("libglide_rs", EntryPoint = "init_otel")]

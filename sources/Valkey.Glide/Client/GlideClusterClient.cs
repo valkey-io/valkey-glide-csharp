@@ -30,6 +30,7 @@ public sealed partial class GlideClusterClient :
     /// </summary>
     /// <param name="config">The configuration options for the client.</param>
     /// <returns>A task that resolves to a connected <see cref="GlideClusterClient" /> instance.</returns>
+    /// <exception cref="InvalidOperationException">Thrown if the native library is from a different release than this assembly.</exception>
     public static async Task<GlideClusterClient> CreateClient(ClusterClientConfiguration config)
         => await CreateClient(config, () => new GlideClusterClient());
 
