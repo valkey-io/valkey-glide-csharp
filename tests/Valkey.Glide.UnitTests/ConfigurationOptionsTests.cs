@@ -108,7 +108,7 @@ public class ConfigurationOptionsTests
         var options = new ConfigurationOptions();
         options.TrustIssuer(Certificate);
 
-        Assert.Equal(new[] { WithNewline(CertificateData) }, options.TrustedIssuers);
+        Assert.Equal(new[] { CertificateData }, options.TrustedIssuers);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public class ConfigurationOptionsTests
         options.TrustIssuer(Certificate);
         options.TrustIssuer(OtherCertificate);
 
-        Assert.Equal(new[] { WithNewline(CertificateData), WithNewline(OtherCertificateData) }, options.TrustedIssuers);
+        Assert.Equal(new[] { CertificateData, OtherCertificateData }, options.TrustedIssuers);
     }
 
     #endregion
@@ -173,8 +173,6 @@ public class ConfigurationOptionsTests
 
     #endregion
     #region Helpers
-
-    private static byte[] WithNewline(byte[] data) => [.. data, (byte)'\n'];
 
     private static X509Certificate2 CreateTestCertificate()
     {
