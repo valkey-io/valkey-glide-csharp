@@ -2,6 +2,7 @@
 
 namespace Valkey.Glide.UnitTests;
 
+[Collection(typeof(LuaScriptTests))]
 public class LoadedLuaScriptTests
 {
     [Fact]
