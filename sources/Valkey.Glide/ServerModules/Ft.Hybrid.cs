@@ -8,26 +8,6 @@ namespace Valkey.Glide.ServerModules;
 
 public static partial class Ft
 {
-    #region Nested Enums
-
-    /// <summary>
-    /// Controls how a VSIM pre-filter (see <see cref="HybridVsimFilter"/>) is applied against the vector search.
-    /// </summary>
-    /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
-    public enum HybridFilterPolicy
-    {
-        /// <summary>
-        /// Applies the filter to each candidate as it is produced (<c>ADHOC</c>).
-        /// </summary>
-        Adhoc,
-
-        /// <summary>
-        /// Applies the filter to batches of candidates drawn from the vector index (<c>BATCHES</c>).
-        /// </summary>
-        Batches,
-    }
-
-    #endregion
     #region Public Methods
 
     /// <summary>
@@ -114,25 +94,10 @@ public static partial class Ft
         => client.Command(Request.FtHybridWithCursor(index, options, cursorOptions));
 
     #endregion
-    #region Internal Methods
-
-    /// <summary>
-    /// Converts the given <see cref="HybridFilterPolicy"/> to the corresponding command arguments.
-    /// </summary>
-    /// <param name="policy">The filter policy to convert.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="policy"/> is not a supported <see cref="HybridFilterPolicy"/> value.</exception>
-    internal static GlideString[] ToArgs(this HybridFilterPolicy policy) => policy switch
-    {
-        HybridFilterPolicy.Adhoc => [ValkeyLiterals.ADHOC],
-        HybridFilterPolicy.Batches => [ValkeyLiterals.BATCHES],
-        _ => throw new ArgumentOutOfRangeException(nameof(policy)),
-    };
-
-    #endregion
     #region Nested Types
 
     /// <summary>
-    /// Base class for the COMBINE clause of FT.HYBRID, which fuses the two scores into one ranking.
+    /// The fusion method of an FT.HYBRID command (<c>COMBINE</c>), which fuses the two scores into one ranking.
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public abstract class HybridCombine
@@ -150,25 +115,32 @@ public static partial class Ft
         /// </summary>
         public ValkeyValue YieldScoreAs { get; init; }
 
-        private protected abstract GlideString Method { get; }
+        /// <summary>
+        /// Converts this fusion method to command arguments.
+        /// </summary>
+        internal abstract GlideString[] ToArgs();
 
-        internal GlideString[] ToArgs()
+        /// <summary>
+        /// Builds the command arguments for the given fusion method and method-specific arguments.
+        /// </summary>
+        /// <param name="method">The fusion method keyword.</param>
+        /// <param name="methodArgs">The arguments specific to the fusion method.</param>
+        private protected GlideString[] ToArgs(GlideString method, params GlideString[] methodArgs)
         {
-            List<GlideString> subArgs = [.. MethodArgs()];
+            List<GlideString> args = [.. methodArgs];
+
             if (Window.HasValue)
             {
-                subArgs.AddRange([ValkeyLiterals.WINDOW, Window.Value.ToGlideString()]);
+                args.AddRange([ValkeyLiterals.WINDOW, Window.Value.ToGlideString()]);
             }
 
             if (!YieldScoreAs.IsNull)
             {
-                subArgs.AddRange([ValkeyLiterals.YIELD_SCORE_AS, YieldScoreAs]);
+                args.AddRange([ValkeyLiterals.YIELD_SCORE_AS, YieldScoreAs]);
             }
 
-            return [ValkeyLiterals.COMBINE, Method, subArgs.Count.ToGlideString(), .. subArgs];
+            return [ValkeyLiterals.COMBINE, method, args.Count.ToGlideString(), .. args];
         }
-
-        private protected abstract IEnumerable<GlideString> MethodArgs();
     }
 
     /// <summary>
@@ -182,25 +154,26 @@ public static partial class Ft
         /// </summary>
         public double? Constant { get; init; }
 
-        private protected override GlideString Method => ValkeyLiterals.RRF;
-
-        private protected override IEnumerable<GlideString> MethodArgs()
-            => Constant.HasValue ? [ValkeyLiterals.CONSTANT, Constant.Value.ToGlideString()] : [];
+        /// <inheritdoc/>
+        internal override GlideString[] ToArgs()
+            => Constant.HasValue
+            ? ToArgs(ValkeyLiterals.RRF, ValkeyLiterals.CONSTANT, Constant.Value.ToGlideString())
+            : ToArgs(ValkeyLiterals.RRF);
     }
 
     /// <summary>
-    /// Fuses the two result lists linearly as <c>alpha * search_score + beta * vsim_score</c> (<c>LINEAR</c>).
+    /// Fuses the two result lists linearly (<c>LINEAR</c>).
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public sealed class HybridLinear : HybridCombine
     {
         /// <summary>
-        /// Creates a linear fusion with the server's default weights.
+        /// Creates a linear fusion method with the server's default weights.
         /// </summary>
         public HybridLinear() { }
 
         /// <summary>
-        /// Creates a linear fusion with the given weights (<c>ALPHA alpha BETA beta</c>).
+        /// Creates a linear fusion method with the given weights (<c>ALPHA alpha BETA beta</c>).
         /// </summary>
         /// <param name="alpha">The weight of the text, tag or numeric query's score.</param>
         /// <param name="beta">The weight of the vector search's score.</param>
@@ -220,29 +193,27 @@ public static partial class Ft
         /// </summary>
         public double? Beta { get; }
 
-        private protected override GlideString Method => ValkeyLiterals.LINEAR;
-
-        private protected override IEnumerable<GlideString> MethodArgs()
+        /// <inheritdoc/>
+        internal override GlideString[] ToArgs()
             => Alpha.HasValue && Beta.HasValue
-                ? [ValkeyLiterals.ALPHA, Alpha.Value.ToGlideString(), ValkeyLiterals.BETA, Beta.Value.ToGlideString()]
-                : [];
+            ? ToArgs(ValkeyLiterals.LINEAR, ValkeyLiterals.ALPHA, Alpha.Value.ToGlideString(), ValkeyLiterals.BETA, Beta.Value.ToGlideString())
+            : ToArgs(ValkeyLiterals.LINEAR);
     }
 
     /// <summary>
-    /// Fuses the two result lists using a caller-supplied expression (<c>FUNCTION</c>), written in the same language as
-    /// <see cref="AggregateApply.Expression"/>. Each score is reachable through its <c>YieldScoreAs</c> name, if one is set.
+    /// Fuses the two result lists using a caller-supplied expression (<c>FUNCTION</c>).
     /// </summary>
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public sealed class HybridFunction : HybridCombine
     {
         /// <summary>
-        /// The fusion expression, such as <c>@search_score + @vsim_score</c> (<c>EXPR</c>).
+        /// The fusion expression (<c>EXPR</c>).
         /// </summary>
         public required ValkeyValue Expression { get; init; }
 
-        private protected override GlideString Method => ValkeyLiterals.FUNCTION;
-
-        private protected override IEnumerable<GlideString> MethodArgs() => [ValkeyLiterals.EXPR, Expression];
+        /// <inheritdoc/>
+        internal override GlideString[] ToArgs()
+            => ToArgs(ValkeyLiterals.FUNCTION, ValkeyLiterals.EXPR, Expression);
     }
 
     /// <summary>
@@ -251,6 +222,14 @@ public static partial class Ft
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public sealed class HybridOptions
     {
+        #region Private Fields
+
+        /// <inheritdoc cref="Timeout" path="/summary"/>
+        private readonly ulong? _timeoutMs;
+
+        #endregion
+        #region Public Properties
+
         /// <summary>
         /// The text, tag or numeric query (<c>SEARCH</c>).
         /// </summary>
@@ -262,14 +241,14 @@ public static partial class Ft
         public required HybridVsimOptions Vsim { get; init; }
 
         /// <summary>
-        /// The score fusion method (<see cref="HybridRrf"/>, <see cref="HybridLinear"/> or
-        /// <see cref="HybridFunction"/>), or <see langword="null"/> for the server default (<c>COMBINE</c>).
+        /// The fusion method (see <see cref="HybridCombine"/>),
+        /// or <see langword="null"/> for the server default (<c>COMBINE</c>).
         /// </summary>
         public HybridCombine? Combine { get; init; }
 
         /// <summary>
-        /// Fields to load, using the same <see cref="LoadField"/> entries as FT.AGGREGATE,
-        /// <see cref="LoadAll"/>, or <see cref="LoadNone"/> (the default).
+        /// Fields to load, <see cref="LoadAll"/>, or <see cref="LoadNone"/>.
+        /// Defaults to <see cref="LoadNone"/>.
         /// </summary>
         public IEnumerable<LoadField>? LoadFields { get; init; } = LoadNone;
 
@@ -284,17 +263,46 @@ public static partial class Ft
         /// <exception cref="ArgumentOutOfRangeException">Thrown if the value is negative.</exception>
         public TimeSpan? Timeout
         {
-            get => TimeoutMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
-            init => TimeoutMs = value.HasValue ? TimeUtils.ToULongMs(value.Value, nameof(Timeout)) : null;
+            get => _timeoutMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null;
+            init => _timeoutMs = value.HasValue ? TimeUtils.ToULongMs(value.Value, nameof(Timeout)) : null;
         }
 
+        // TODO #725: Change to IEnumerable<AggregateClause>.
         /// <summary>
-        /// The FILTER, LIMIT, GROUPBY, SORTBY and APPLY clauses applied after fusion.
-        /// FT.HYBRID applies a LIMIT of 10 rows when no <see cref="AggregateLimit"/> clause is given.
+        /// The aggregate clauses applied after fusion.
         /// </summary>
         public IEnumerable<IAggregateClause> Clauses { get; init; } = [];
 
-        internal ulong? TimeoutMs { get; private init; }
+        #endregion
+        #region Internal Methods
+
+        /// <summary>
+        /// Converts these options to command arguments.
+        /// </summary>
+        internal GlideString[] ToArgs()
+        {
+            List<GlideString> args = [.. Search.ToArgs(), .. Vsim.ToArgs()];
+
+            if (Combine is not null)
+            {
+                args.AddRange(Combine.ToArgs());
+            }
+
+            args.AddRange(LoadField.ToArgs(LoadFields));
+            args.AddRange(Request.ToParams(Params));
+
+            if (_timeoutMs.HasValue)
+            {
+                args.Add(ValkeyLiterals.TIMEOUT);
+                args.Add(_timeoutMs.Value.ToGlideString());
+            }
+
+            args.AddRange(Clauses.SelectMany(clause => clause.ToArgs()));
+
+            return [.. args];
+        }
+
+        #endregion
     }
 
     /// <summary>
@@ -340,6 +348,8 @@ public static partial class Ft
     /// <seealso href="https://valkey.io/commands/ft.hybrid/">Valkey commands – FT.HYBRID</seealso>
     public sealed class HybridVsimOptions
     {
+        #region Public Properties
+
         /// <summary>
         /// The vector attribute to search, as an attribute reference such as <c>@vec</c> (<c>VSIM @field</c>).
         /// </summary>
@@ -352,12 +362,14 @@ public static partial class Ft
         public required ValkeyValue Vector { get; init; }
 
         /// <summary>
-        /// The number of nearest neighbours to return, or <see langword="null"/> for the server default (<c>K</c>).
+        /// The number of nearest neighbours the vector search retrieves for fusion,
+        /// or <see langword="null"/> for the server default (<c>K</c>).
         /// </summary>
         public long? K { get; init; }
 
         /// <summary>
-        /// The HNSW search-time effort, or <see langword="null"/> for the server default (<c>EF_RUNTIME</c>).
+        /// The HNSW search-time effort, or <see langword="null"/>
+        /// for the HNSW field's value (<c>EF_RUNTIME</c>).
         /// </summary>
         public long? EfRuntime { get; init; }
 
@@ -371,6 +383,9 @@ public static partial class Ft
         /// The name must differ from the fused score's name and from any column <see cref="HybridOptions.LoadFields"/> emits.
         /// </summary>
         public ValkeyValue YieldScoreAs { get; init; }
+
+        #endregion
+        #region Internal Methods
 
         internal GlideString[] ToArgs()
         {
@@ -389,7 +404,7 @@ public static partial class Ft
 
             if (knnArgs.Count > 0)
             {
-                args.AddRange([ValkeyLiterals.KNN, knnArgs.Count.ToGlideString(), .. knnArgs]);
+                args.AddRange(Request.ToKeywordCountArgs(ValkeyLiterals.KNN, knnArgs));
             }
 
             if (Filter is not null)
@@ -404,6 +419,8 @@ public static partial class Ft
 
             return [.. args];
         }
+
+        #endregion
     }
 
     /// <summary>
