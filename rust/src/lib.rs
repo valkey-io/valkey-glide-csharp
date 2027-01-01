@@ -909,9 +909,13 @@ pub unsafe extern "C" fn init_logger(
         }
     };
 
-    let logger_level = glide_logger::init(level.map(|level| level.into()), file_name_as_str);
-    unsafe { *level_out = logger_level.into() };
-    std::ptr::null_mut()
+    match glide_logger::try_init(level.map(|level| level.into()), file_name_as_str) {
+        Ok(logger_level) => {
+            unsafe { *level_out = logger_level.into() };
+            std::ptr::null_mut()
+        }
+        Err(error_msg) => CString::new(error_msg).unwrap().into_raw(),
+    }
 }
 
 #[repr(C)]
